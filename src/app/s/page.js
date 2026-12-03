@@ -1,0 +1,55 @@
+// Share page for social posts: each post links here with its own card params, so every post
+// gets a distinct preview image (X caches cards per URL). Humans are sent on to `to`.
+// Usage: /s?to=/x402-demand&title=...&kicker=...&subtitle=...&kpi=12:new%20endpoints,3:protocols&theme=cyan&v=<post-id>
+
+const SITE = 'https://agentcrush.xyz'
+
+// Only same-site relative paths; blocks open redirects (//evil.com, /\evil.com, schemes).
+function safePath(raw) {
+  if (typeof raw !== 'string' || !/^\/(?![\/\\])[A-Za-z0-9\-._~\/?=&%#:+,]*$/.test(raw)) return '/'
+  return raw
+}
+
+function str(v, max) {
+  return (Array.isArray(v) ? v[0] : v || '').toString().slice(0, max)
+}
+
+function cardUrl(sp) {
+  const q = new URLSearchParams()
+  for (const [k, max] of [['title', 80], ['kicker', 40], ['subtitle', 120], ['kpi', 200], ['theme', 12]]) {
+    const v = str(sp[k], max)
+    if (v) q.set(k, v)
+  }
+  return `${SITE}/api/og?${q.toString()}`
+}
+
+export async function generateMetadata({ searchParams }) {
+  const sp = await searchParams
+  const title = str(sp.title, 80) || 'AgentCrush'
+  const description = str(sp.subtitle, 160) || 'Market intelligence for the agent economy.'
+  const to = safePath(str(sp.to, 300))
+  return {
+    title: `${title} · AgentCrush`,
+    description,
+    alternates: { canonical: `${SITE}${to.split(/[?#]/)[0]}` },
+    robots: { index: false, follow: true },
+    openGraph: {
+      title, description, url: `${SITE}${to}`, siteName: 'AgentCrush', type: 'article',
+      images: [{ url: cardUrl(sp), width: 1200, height: 630, alt: title }],
+    },
+    twitter: { card: 'summary_large_image', title, description, images: [cardUrl(sp)] },
+  }
+}
+
+export default async function SharePage({ searchParams }) {
+  const sp = await searchParams
+  const to = safePath(str(sp.to, 300))
+  return (
+    <main style={{ padding: '48px 16px', textAlign: 'center' }}>
+      <meta httpEquiv="refresh" content={`0;url=${to}`} />
+      <p>
+        Opening <a href={to}>{`agentcrush.xyz${to}`}</a>…
+      </p>
+    </main>
+  )
+}
