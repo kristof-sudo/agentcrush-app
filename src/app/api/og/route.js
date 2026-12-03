@@ -4,8 +4,17 @@ export const runtime = 'edge'
 
 const W = 1200
 const H = 630
-const ACCENT = '#e91e80'
-const BG = '#08080f'
+const DEFAULT_ACCENT = '#e91e80'
+const DEFAULT_BG = '#08080f'
+// Named themes so social share cards don't all look identical in a feed.
+const THEMES = {
+  pink: ['#e91e80', '#08080f'],
+  cyan: ['#22d3ee', '#06121a'],
+  amber: ['#f59e0b', '#120d05'],
+  violet: ['#a78bfa', '#0d0a1a'],
+  green: ['#34d399', '#05130e'],
+  red: ['#f87171', '#150707'],
+}
 
 function parseKpis(raw) {
   if (!raw) return []
@@ -29,6 +38,7 @@ export async function GET(req) {
   const kicker = (searchParams.get('kicker') || 'AGENTCRUSH').slice(0, 40).toUpperCase()
   const subtitle = (searchParams.get('subtitle') || '').slice(0, 120)
   const kpis = parseKpis(searchParams.get('kpi'))
+  const [ACCENT, BG] = THEMES[searchParams.get('theme')] || [DEFAULT_ACCENT, DEFAULT_BG]
 
   const titleFontSize = title.length > 48 ? 56 : title.length > 28 ? 72 : 88
 
