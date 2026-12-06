@@ -14,11 +14,11 @@
 
 AgentCrush is the evidence-ranked index of the agent economy — analogous to CoinMarketCap for crypto or Bloomberg for finance. We don't pick winners. We publish multi-signal evidence with transparent weights and per-category methodologies.
 
-Live as of May 2026:
+Live as of December 2026:
 
-- **1,338+ agents indexed** across 4 category methodologies
-- **137 evidence-ranked** (Qwen, Gemini, Mistral, DeepSeek, Llama, Cohere, Hermes top model_family; aixbt, TIBBIR top tokenized; a2aproject/A2A top service; full developer ranking on the universal /rankings page)
-- **MCP server v1** at `/api/mcp/v1` with 7 read-only tools (search, get details, get history, compare, list categories, get category ranking, get methodology)
+- **1,465 agents indexed** across 4 category methodologies (261 evidence-ranked; daily liveness via the [Ghost Index](https://agentcrush.xyz/ghost-index))
+- **x402 demand data** — operators, unique payers and calls across Coinbase CDP Bazaar resources ([/x402-demand](https://agentcrush.xyz/x402-demand))
+- **MCP server v1** at `/api/mcp/v1` with 14 read-only tools: `search_agents`, `find_agents`, `get_agent_details`, `get_agent_history`, `compare_agents`, `list_categories`, `get_category_ranking`, `get_methodology`, `get_agent_trust`, `verify_counterparty`, `get_top_movers`, `get_protocol_adoption`, `get_agent_changes`, `get_ecosystem_summary`
 - **5 flat JSON endpoints** for retrieval LLMs that don't speak MCP
 - **OpenAPI 3.1 spec** at `/api/openapi.json` for auto-generating clients
 - **Feedback channel** at `POST /api/agent-feedback` — agents tell us what they need
@@ -49,8 +49,8 @@ Each has its own methodology, signals, weights, and limitations. See [/methodolo
 Multiple integration paths for LLM clients and AI agents:
 
 ```bash
-# MCP server (JSON-RPC 2.0, 7 tools)
-POST https://www.agentcrush.xyz/api/mcp/v1
+# MCP server (JSON-RPC 2.0, 14 tools)
+POST https://agentcrush.xyz/api/mcp/v1
 
 # Discovery manifest
 GET https://www.agentcrush.xyz/.well-known/mcp.json
@@ -78,7 +78,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 {
   "mcpServers": {
     "agentcrush": {
-      "url": "https://www.agentcrush.xyz/api/mcp/v1"
+      "url": "https://agentcrush.xyz/api/mcp/v1"
     }
   }
 }
