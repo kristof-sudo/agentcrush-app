@@ -107,10 +107,12 @@ try {
   if (paidTotal > 0) issues.push(`🚨 PAID CONVERSION — ${paidTotal} paid/pro pass(es) since ${yday}. Wake-up trigger T1 fired: start a Claude strategy session ("AgentCrush T1 fired").`)
 } catch { /* telemetry table absent = nothing to report */ }
 
-const header = issues.length ? `⚠️ AgentCrush lighthouse — ACTION NEEDED (${issues.length})` : `🗼 Lighthouse ON — all OK`
+const header = `⚠️ AgentCrush VPS — ACTION NEEDED (${issues.length})`
 const message = (issues.length ? issues.join('\n\n') + '\n\n— — —\n' : '') + ok.join(' · ')
 
 if (DRY) { console.log(header + '\n' + message); process.exit(0) }
+// CEO mode (2026-12-07): the daily CEO brief is Kris's summary; this check pings only on failure.
+if (!issues.length) { console.log(`[health-check] all OK — silent: ${ok.join(' · ')}`); process.exit(0) }
 await new Promise((resolve, reject) => {
   const child = spawn('node', [SENDER, '--message', message, '--header', header], { stdio: ['ignore', 'inherit', 'inherit'], env: process.env })
   child.on('exit', (c) => c === 0 ? resolve() : reject(new Error(`telegram-sender exit ${c}`)))
