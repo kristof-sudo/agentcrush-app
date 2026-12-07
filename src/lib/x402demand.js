@@ -166,9 +166,42 @@ export function rankOperators(items, { days = 14, top = 25, chain = null } = {})
   return { operators, active_resources: scanned, chain_breakdown }
 }
 
+// In-process cache of the slim Bazaar index. A cold fetch is ~40 sequential
+// pages (~50s on the VPS, close to the 60s route limit), and on the VPS nothing
+// honours the route's s-maxage (that was Vercel's edge). So: keep the last
+// index for 1h, serve it stale while one background refresh runs, and dedupe
+// concurrent cold fetches. Only the slim records are held (see slim()).
+const INDEX_TTL_MS = 60 * 60 * 1000
+const indexCache = new Map() // maxPages -> { at, value, inflight }
+
+async function cachedBazaarIndex({ maxPages }) {
+  const entry = indexCache.get(maxPages) || {}
+  indexCache.set(maxPages, entry)
+  const refresh = () => {
+    if (!entry.inflight) {
+      entry.inflight = fetchBazaarIndex({ maxPages })
+        .then((value) => {
+          entry.value = value
+          entry.at = Date.now()
+          return value
+        })
+        .finally(() => {
+          entry.inflight = null
+        })
+    }
+    return entry.inflight
+  }
+  if (entry.value) {
+    if (Date.now() - entry.at > INDEX_TTL_MS) refresh().catch(() => {}) // stale-while-revalidate
+    return { ...entry.value, fetched_at: new Date(entry.at).toISOString() }
+  }
+  const value = await refresh()
+  return { ...value, fetched_at: new Date(entry.at).toISOString() }
+}
+
 /** Convenience: fetch + rank in one call. */
 export async function demandLeaderboard({ days = 14, top = 25, maxPages = 40, chain = null } = {}) {
-  const { items, total } = await fetchBazaarIndex({ maxPages })
+  const { items, total, fetched_at } = await cachedBazaarIndex({ maxPages })
   const { operators, active_resources, chain_breakdown } = rankOperators(items, { days, top, chain })
   return {
     source: 'coinbase-cdp-bazaar',
@@ -176,6 +209,7 @@ export async function demandLeaderboard({ days = 14, top = 25, maxPages = 40, ch
     chain: chain || 'all',
     resources_scanned: items.length,
     resources_total: total,
+    bazaar_fetched_at: fetched_at,
     active_resources,
     chain_breakdown,
     operators,
