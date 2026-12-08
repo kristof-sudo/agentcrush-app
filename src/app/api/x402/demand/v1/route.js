@@ -12,7 +12,7 @@
  *   ?top=25    — number of operators (default 25, max 100)
  *
  * x402 pricing: FREE — open to maximize citation (same policy as Ghost Index/PCS).
- * Cache: 1h (ISR) — one cold compute per hour, served from edge otherwise.
+ * Cache: in-process 1h SWR of the full Bazaar index (src/lib/x402demand.js).
  */
 
 import { trackHit } from '@/lib/telemetry'

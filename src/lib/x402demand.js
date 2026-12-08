@@ -79,27 +79,57 @@ function slim(r) {
   }
 }
 
-/** Fetch the full live Bazaar index (paginated). */
-export async function fetchBazaarIndex({ maxPages = 40 } = {}) {
-  let offset = 0
-  let total = null
-  let pages = 0
+async function fetchPage(offset, limit) {
+  let lastErr
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(`${ENDPOINT}?limit=${limit}&offset=${offset}`, {
+        headers: { Accept: 'application/json' },
+      })
+      if (!res.ok) throw new Error(`CDP Bazaar HTTP ${res.status}`)
+      return await res.json()
+    } catch (e) {
+      lastErr = e
+    }
+  }
+  throw lastErr
+}
+
+/**
+ * Fetch the full live Bazaar index (paginated, bounded concurrency).
+ * Page 0 tells us the total; the remaining pages are fetched `concurrency` at a
+ * time. Sequential paging took ~50s for 40 pages on the VPS and stopped at
+ * 40,000 resources; parallel paging covers the whole index (~47K, 2026-12-08)
+ * in a few seconds. maxPages is only a safety cap.
+ */
+export async function fetchBazaarIndex({ maxPages = 150, concurrency = 3, limit = 1000 } = {}) {
+  const first = await fetchPage(0, limit)
+  const total = first.pagination?.total ?? null
+  const pageSize = (first.items || []).length || limit
+  const seen = new Set()
   const all = []
-  for (;;) {
-    const res = await fetch(`${ENDPOINT}?limit=1000&offset=${offset}`, {
-      headers: { Accept: 'application/json' },
-    })
-    if (!res.ok) throw new Error(`CDP Bazaar HTTP ${res.status}`)
-    const body = await res.json()
-    const items = body.items || []
-    // Keep only the fields rankOperators/chainsOf read. Full Bazaar records carry
-    // input/output schemas (~KBs each); holding 40k of them blew the Node heap
-    // (build OOM on /x402-demand + repeated runtime OOM restarts on the 1GB VPS).
-    for (const r of items) all.push(slim(r))
-    total = body.pagination?.total ?? total
-    offset += items.length
-    pages += 1
-    if (!items.length || (total != null && offset >= total) || pages >= maxPages) break
+  // Keep only the fields rankOperators/chainsOf read. Full Bazaar records carry
+  // input/output schemas (~KBs each); holding 40k of them blew the Node heap
+  // (build OOM on /x402-demand + repeated runtime OOM restarts on the 1GB VPS).
+  const add = (items) => {
+    for (const r of items || []) {
+      if (!r?.resource || seen.has(r.resource)) continue // pages can shift while we read
+      seen.add(r.resource)
+      all.push(slim(r))
+    }
+  }
+  add(first.items)
+  if (total != null && pageSize > 0) {
+    const offsets = []
+    for (let o = pageSize; o < total && offsets.length < maxPages - 1; o += pageSize) offsets.push(o)
+    let next = 0
+    const worker = async () => {
+      while (next < offsets.length) {
+        const body = await fetchPage(offsets[next++], pageSize)
+        add(body.items)
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(concurrency, offsets.length) }, worker))
   }
   return { items: all, total }
 }
@@ -166,8 +196,8 @@ export function rankOperators(items, { days = 14, top = 25, chain = null } = {})
   return { operators, active_resources: scanned, chain_breakdown }
 }
 
-// In-process cache of the slim Bazaar index. A cold fetch is ~40 sequential
-// pages (~50s on the VPS, close to the 60s route limit), and on the VPS nothing
+// In-process cache of the slim Bazaar index. A cold fetch is ~50 pages (a few
+// seconds with parallel paging; it was ~50s sequential), and on the VPS nothing
 // honours the route's s-maxage (that was Vercel's edge). So: keep the last
 // index for 1h, serve it stale while one background refresh runs, and dedupe
 // concurrent cold fetches. Only the slim records are held (see slim()).
@@ -200,7 +230,7 @@ async function cachedBazaarIndex({ maxPages }) {
 }
 
 /** Convenience: fetch + rank in one call. */
-export async function demandLeaderboard({ days = 14, top = 25, maxPages = 40, chain = null } = {}) {
+export async function demandLeaderboard({ days = 14, top = 25, maxPages = 150, chain = null } = {}) {
   const { items, total, fetched_at } = await cachedBazaarIndex({ maxPages })
   const { operators, active_resources, chain_breakdown } = rankOperators(items, { days, top, chain })
   return {
