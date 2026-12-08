@@ -1,6 +1,7 @@
 // Share page for social posts: each post links here with its own card params, so every post
 // gets a distinct preview image (X caches cards per URL). Humans are sent on to `to`.
 // Usage: /s?to=/x402-demand&title=...&kicker=...&subtitle=...&kpi=12:new%20endpoints,3:protocols&theme=cyan&v=<post-id>
+// Optional &img=<slug>.png uses a purpose-made image (1200x630) from our storage instead of the text card.
 
 const SITE = 'https://agentcrush.xyz'
 
@@ -14,7 +15,16 @@ function str(v, max) {
   return (Array.isArray(v) ? v[0] : v || '').toString().slice(0, max)
 }
 
+// Optional purpose-made post image, hosted by us: img=<slug>.png → /storage/v1/object/public/social/<slug>.png
+function customImage(sp) {
+  const img = str(sp.img, 100)
+  return /^[a-z0-9][a-z0-9-]{0,90}\.(png|jpg|jpeg|webp)$/.test(img)
+    ? `${SITE}/storage/v1/object/public/social/${img}` : null
+}
+
 function cardUrl(sp) {
+  const custom = customImage(sp)
+  if (custom) return custom
   const q = new URLSearchParams()
   for (const [k, max] of [['title', 80], ['kicker', 40], ['subtitle', 120], ['kpi', 200], ['theme', 12]]) {
     const v = str(sp[k], max)
