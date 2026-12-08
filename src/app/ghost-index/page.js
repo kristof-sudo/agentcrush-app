@@ -23,12 +23,14 @@ export const metadata = {
     description: 'The % of indexed AI agents showing signs of life. Updated daily.',
     url: 'https://agentcrush.xyz/ghost-index',
     siteName: 'AgentCrush',
+    images: [{ url: 'https://agentcrush.xyz/og-default.png', width: 1200, height: 630, alt: 'AgentCrush Ghost Index' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'AgentCrush Ghost Index',
     description: 'What % of the agent economy is actually alive?',
+    images: ['https://agentcrush.xyz/og-default.png'],
   },
 }
 
