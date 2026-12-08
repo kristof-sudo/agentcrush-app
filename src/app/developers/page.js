@@ -261,6 +261,28 @@ export default function DevelopersPage() {
             PayAPI Market
           </a>
           <span className="text-xs text-white/20 ml-3">Verification status route, settled-payment verified</span>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <a
+              href="https://app.coinstancy.com/agents/services/agentcrush"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono text-xs text-violet-400/60 hover:text-violet-300 transition-colors"
+            >
+              Coinstancy
+            </a>
+            <a
+              href="https://mcptry.com/servers/io.github.kristof-sudo/agentcrush-app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono text-xs text-violet-400/60 hover:text-violet-300 transition-colors"
+            >
+              mcptry
+            </a>
+            <a href="https://serverdex.io/server/io-github-kristof-sudo-agentcrush-app?utm_source=badge" target="_blank" rel="noopener">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="https://serverdex.io/brand/badge.svg" alt="AgentCrush — listed on Serverdex" width="123" height="40" loading="lazy" />
+            </a>
+          </div>
         </div>
       </section>
 
