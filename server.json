@@ -4,11 +4,27 @@
   "title": "AgentCrush",
   "description": "Agent-economy market intelligence: rankings, liveness, x402 demand, counterparty checks. 14 tools.",
   "websiteUrl": "https://agentcrush.xyz",
+  "icons": [
+    {
+      "src": "https://agentcrush.xyz/agentcrush-icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    },
+    {
+      "src": "https://agentcrush.xyz/agentcrush-icon-192.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "192x192"
+      ]
+    }
+  ],
   "repository": {
     "url": "https://github.com/kristof-sudo/agentcrush-app",
     "source": "github"
   },
-  "version": "1.4.0",
+  "version": "1.4.1",
   "remotes": [
     {
       "type": "streamable-http",
