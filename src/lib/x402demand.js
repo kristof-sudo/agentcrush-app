@@ -102,7 +102,7 @@ async function fetchPage(offset, limit) {
  * 40,000 resources; parallel paging covers the whole index (~47K, 2026-12-08)
  * in a few seconds. maxPages is only a safety cap.
  */
-export async function fetchBazaarIndex({ maxPages = 150, concurrency = 3, limit = 1000 } = {}) {
+export async function fetchBazaarIndex({ maxPages = 300, concurrency = 2, limit = 500 } = {}) {
   const first = await fetchPage(0, limit)
   const total = first.pagination?.total ?? null
   const pageSize = (first.items || []).length || limit
@@ -230,7 +230,7 @@ async function cachedBazaarIndex({ maxPages }) {
 }
 
 /** Convenience: fetch + rank in one call. */
-export async function demandLeaderboard({ days = 14, top = 25, maxPages = 150, chain = null } = {}) {
+export async function demandLeaderboard({ days = 14, top = 25, maxPages = 300, chain = null } = {}) {
   const { items, total, fetched_at } = await cachedBazaarIndex({ maxPages })
   const { operators, active_resources, chain_breakdown } = rankOperators(items, { days, top, chain })
   return {
