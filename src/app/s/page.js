@@ -33,6 +33,12 @@ function cardUrl(sp) {
   return `${SITE}/api/og?${q.toString()}`
 }
 
+function selfUrl(sp) {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(sp || {})) if (typeof v === 'string') q.set(k, v.slice(0, 300))
+  return `${SITE}/s?${q.toString()}`
+}
+
 export async function generateMetadata({ searchParams }) {
   const sp = await searchParams
   const title = str(sp.title, 80) || 'AgentCrush'
@@ -41,10 +47,12 @@ export async function generateMetadata({ searchParams }) {
   return {
     title: `${title} · AgentCrush`,
     description,
-    alternates: { canonical: `${SITE}${to.split(/[?#]/)[0]}` },
+    // The share card is its own object: og:url is this /s URL (not the target page). X keys its card cache on
+    // og:url/canonical, so pointing at the target would reuse a stale (e.g. image-less) card for that page.
+    // No canonical: the page is noindex and only exists to carry the card and redirect.
     robots: { index: false, follow: true },
     openGraph: {
-      title, description, url: `${SITE}${to}`, siteName: 'AgentCrush', type: 'article',
+      title, description, url: selfUrl(sp), siteName: 'AgentCrush', type: 'article',
       images: [{ url: cardUrl(sp), width: 1200, height: 630, alt: title }],
     },
     twitter: { card: 'summary_large_image', title, description, images: [cardUrl(sp)] },
