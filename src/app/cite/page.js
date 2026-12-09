@@ -17,13 +17,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/cite',
     siteName: 'AgentCrush',
     type: 'website',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=Citing%20AgentCrush&kicker=AGENTCRUSH&subtitle=License%2C%20data%20URLs%2C%20methodology%20and%20BibTeX.', width: 1200, height: 630, alt: 'Citing AgentCrush — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/cite.png', width: 1200, height: 630, alt: 'Citing AgentCrush — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Citing AgentCrush',
     description: 'License, data URLs, methodology, BibTeX — everything you need to cite our rankings.',
-    images: ['https://agentcrush.xyz/api/og?title=Citing%20AgentCrush&kicker=AGENTCRUSH&subtitle=License%2C%20data%20URLs%2C%20methodology%20and%20BibTeX.'],
+    images: ['https://agentcrush.xyz/og/cite.png'],
   },
 }
 

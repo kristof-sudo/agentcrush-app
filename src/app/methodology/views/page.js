@@ -22,13 +22,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/methodology/views',
     siteName: 'AgentCrush',
     type: 'website',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=Scoring%20views%2C%20open%20source&kicker=METHODOLOGY&subtitle=The%20Postgres%20views%20behind%20every%20ranking%2C%20published%20verbatim.', width: 1200, height: 630, alt: 'Scoring views, open source — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/methodology-views.png', width: 1200, height: 630, alt: 'Scoring views, open source — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Scoring views, open source',
     description: 'The Postgres views that produce every ranking, published verbatim. Auditable methodology.',
-    images: ['https://agentcrush.xyz/api/og?title=Scoring%20views%2C%20open%20source&kicker=METHODOLOGY&subtitle=The%20Postgres%20views%20behind%20every%20ranking%2C%20published%20verbatim.'],
+    images: ['https://agentcrush.xyz/og/methodology-views.png'],
   },
 }
 

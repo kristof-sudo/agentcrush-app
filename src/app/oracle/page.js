@@ -28,13 +28,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/oracle',
     siteName: 'AgentCrush',
     type: 'website',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=AgentCrush%20Oracle&kicker=RESOLUTION-GRADE%20DATA&subtitle=Signed%2C%20timestamped%20attestations%20for%20agent%20liveness%20and%20the%20Ghost%20Index.', width: 1200, height: 630, alt: 'AgentCrush Oracle — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/oracle.png', width: 1200, height: 630, alt: 'AgentCrush Oracle — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'AgentCrush Oracle',
     description: 'Signed, timestamped, on-chain-anchored attestations for agent liveness, tier, and the Ghost Index. Market-rule templates included.',
-    images: ['https://agentcrush.xyz/api/og?title=AgentCrush%20Oracle&kicker=RESOLUTION-GRADE%20DATA&subtitle=Signed%2C%20timestamped%20attestations%20for%20agent%20liveness%20and%20the%20Ghost%20Index.'],
+    images: ['https://agentcrush.xyz/og/oracle.png'],
   },
 }
 

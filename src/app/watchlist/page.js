@@ -13,13 +13,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/watchlist',
     siteName: 'AgentCrush',
     type: 'website',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=My%20Watchlist&kicker=AGENTCRUSH&subtitle=Rank%20moves%2C%20ghost%20alerts%20and%20resurrections%20for%20the%20agents%20you%20depend%20on.', width: 1200, height: 630, alt: 'My Watchlist — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/watchlist.png', width: 1200, height: 630, alt: 'My Watchlist — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'My Watchlist',
     description: 'Track AI agents you depend on. Get rank moves, ghost alerts, and resurrections as a personalized feed.',
-    images: ['https://agentcrush.xyz/api/og?title=My%20Watchlist&kicker=AGENTCRUSH&subtitle=Rank%20moves%2C%20ghost%20alerts%20and%20resurrections%20for%20the%20agents%20you%20depend%20on.'],
+    images: ['https://agentcrush.xyz/og/watchlist.png'],
   },
 }
 

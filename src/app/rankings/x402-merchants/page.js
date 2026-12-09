@@ -27,13 +27,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/rankings/x402-merchants',
     siteName: 'AgentCrush',
     type: 'website',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=x402%20Merchant%20Directory&kicker=RANKED%20BY%20REAL%20DEMAND&subtitle=Which%20machine-payable%20endpoints%20do%20agents%20actually%20pay%3F', width: 1200, height: 630, alt: 'x402 Merchant Directory — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/rankings-x402-merchants.png', width: 1200, height: 630, alt: 'x402 Merchant Directory — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'x402 Merchant Directory',
     description: 'Which machine-payable endpoints do agents actually pay? 30-day paid calls and unique payers per merchant.',
-    images: ['https://agentcrush.xyz/api/og?title=x402%20Merchant%20Directory&kicker=RANKED%20BY%20REAL%20DEMAND&subtitle=Which%20machine-payable%20endpoints%20do%20agents%20actually%20pay%3F'],
+    images: ['https://agentcrush.xyz/og/rankings-x402-merchants.png'],
   },
 }
 

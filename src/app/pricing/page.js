@@ -21,13 +21,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/pricing',
     siteName: 'AgentCrush',
     type: 'website',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=AgentCrush%20Pricing&kicker=AGENTCRUSH&subtitle=Free%20index%2C%20x402%20per-call%20endpoints%2C%20Pro%20API.', width: 1200, height: 630, alt: 'AgentCrush Pricing — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/pricing.png', width: 1200, height: 630, alt: 'AgentCrush Pricing — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'AgentCrush Pricing',
     description: 'Free index · x402 per-call endpoints for agents · Pro API for developers.',
-    images: ['https://agentcrush.xyz/api/og?title=AgentCrush%20Pricing&kicker=AGENTCRUSH&subtitle=Free%20index%2C%20x402%20per-call%20endpoints%2C%20Pro%20API.'],
+    images: ['https://agentcrush.xyz/og/pricing.png'],
   },
 }
 

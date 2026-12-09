@@ -10,13 +10,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/agent-json',
     siteName: 'AgentCrush',
     type: 'article',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=agent.json&kicker=OPEN%20STANDARD&subtitle=One%20file%20that%20tells%20other%20agents%20who%20you%20are%20and%20how%20to%20call%20you.', width: 1200, height: 630, alt: 'agent.json — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/agent-json.png', width: 1200, height: 630, alt: 'agent.json — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'agent.json',
     description: 'One file that tells other agents who you are, what you do, and how to call you safely.',
-    images: ['https://agentcrush.xyz/api/og?title=agent.json&kicker=OPEN%20STANDARD&subtitle=One%20file%20that%20tells%20other%20agents%20who%20you%20are%20and%20how%20to%20call%20you.'],
+    images: ['https://agentcrush.xyz/og/agent-json.png'],
   },
 }
 
