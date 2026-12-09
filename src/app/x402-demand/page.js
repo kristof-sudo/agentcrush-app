@@ -24,11 +24,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/x402-demand',
     siteName: 'AgentCrush',
     type: 'website',
+    images: [{ url: 'https://agentcrush.xyz/api/og?title=x402%20Demand%20Leaderboard&kicker=LIVE%20%C2%B7%20UPDATED%20HOURLY&subtitle=Who%20actually%20earns%20money%20via%20x402%2C%20ranked%20by%20unique%20paying%20wallets.', width: 1200, height: 630, alt: 'x402 Demand Leaderboard — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'x402 Demand Leaderboard',
     description: 'Who actually spends and earns money via x402? Live, by unique paying wallets.',
+    images: ['https://agentcrush.xyz/api/og?title=x402%20Demand%20Leaderboard&kicker=LIVE%20%C2%B7%20UPDATED%20HOURLY&subtitle=Who%20actually%20earns%20money%20via%20x402%2C%20ranked%20by%20unique%20paying%20wallets.'],
   },
 }
 

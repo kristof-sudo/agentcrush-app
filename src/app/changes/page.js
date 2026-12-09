@@ -29,6 +29,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/changes',
     siteName: 'AgentCrush',
     type: 'website',
+    images: [{ url: 'https://agentcrush.xyz/api/og?title=What%20Changed%20Today&kicker=DAILY&subtitle=Rank%20movers%2C%20new%20agents%2C%20deaths%20and%20resurrections.', width: 1200, height: 630, alt: 'What Changed Today — AgentCrush' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'What Changed Today',
+    description: 'Rank movers, new agents, promotions, deaths and resurrections across the agent economy index.',
+    images: ['https://agentcrush.xyz/api/og?title=What%20Changed%20Today&kicker=DAILY&subtitle=Rank%20movers%2C%20new%20agents%2C%20deaths%20and%20resurrections.'],
   },
 }
 

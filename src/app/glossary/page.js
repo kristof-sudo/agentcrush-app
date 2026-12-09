@@ -21,6 +21,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/glossary',
     siteName: 'AgentCrush',
     type: 'website',
+    images: [{ url: 'https://agentcrush.xyz/api/og?title=AgentCrush%20Glossary&kicker=AGENTCRUSH&subtitle=Ghost%20Agent%2C%20Liveness%20Score%2C%20Evidence-Ranked%2C%20and%20more.', width: 1200, height: 630, alt: 'AgentCrush Glossary — AgentCrush' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AgentCrush Glossary',
+    description: 'Terminology for the AI agent economy index: Ghost Agent, Liveness Score, Evidence-Ranked, and more.',
+    images: ['https://agentcrush.xyz/api/og?title=AgentCrush%20Glossary&kicker=AGENTCRUSH&subtitle=Ghost%20Agent%2C%20Liveness%20Score%2C%20Evidence-Ranked%2C%20and%20more.'],
   },
 }
 
