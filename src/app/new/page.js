@@ -22,13 +22,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/new',
     siteName: 'AgentCrush',
     type: 'website',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=New%20Agents%20Radar&kicker=AGENTCRUSH&subtitle=The%20freshest%20additions%20to%20the%20AI%20agent%20economy%20index.', width: 1200, height: 630, alt: 'New Agents Radar — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/new.png', width: 1200, height: 630, alt: 'New Agents Radar — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'New Agents Radar',
     description: 'The freshest additions to the AI agent economy index.',
-    images: ['https://agentcrush.xyz/api/og?title=New%20Agents%20Radar&kicker=AGENTCRUSH&subtitle=The%20freshest%20additions%20to%20the%20AI%20agent%20economy%20index.'],
+    images: ['https://agentcrush.xyz/og/new.png'],
   },
 }
 

@@ -23,13 +23,13 @@ export const metadata = {
     url: 'https://agentcrush.xyz/dataset',
     siteName: 'AgentCrush',
     type: 'website',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=The%20AgentCrush%20Dataset&kicker=OPEN%20DATA%20%C2%B7%20CC-BY-4.0&subtitle=Daily%20AI%20agent%20snapshots%2C%20on-chain%20anchored%2C%20free%20public%20APIs.', width: 1200, height: 630, alt: 'The AgentCrush Dataset — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/dataset.png', width: 1200, height: 630, alt: 'The AgentCrush Dataset — AgentCrush' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'The AgentCrush Dataset',
     description: 'Daily AI agent snapshots — on-chain anchored, free public APIs, CC-BY-4.0.',
-    images: ['https://agentcrush.xyz/api/og?title=The%20AgentCrush%20Dataset&kicker=OPEN%20DATA%20%C2%B7%20CC-BY-4.0&subtitle=Daily%20AI%20agent%20snapshots%2C%20on-chain%20anchored%2C%20free%20public%20APIs.'],
+    images: ['https://agentcrush.xyz/og/dataset.png'],
   },
 }
 
