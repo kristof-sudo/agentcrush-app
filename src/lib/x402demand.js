@@ -7,8 +7,13 @@
  * the agent economy — who already spends/earns money via x402 — which nobody
  * else publishes. Shared by tools/x402-demand-radar.mjs and /api/x402/demand/v1.
  *
- * Pure fetch + aggregate. No DB, no auth, no writes.
+ * Fetch + aggregate. No DB, no auth. Only write: a cache snapshot file
+ * (os.tmpdir() or AGENTCRUSH_CACHE_DIR) so restarts don't force a cold fetch.
  */
+
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 
 const ENDPOINT = 'https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources'
 
@@ -201,8 +206,44 @@ export function rankOperators(items, { days = 14, top = 25, chain = null } = {})
 // honours the route's s-maxage (that was Vercel's edge). So: keep the last
 // index for 1h, serve it stale while one background refresh runs, and dedupe
 // concurrent cold fetches. Only the slim records are held (see slim()).
+//
+// The site process restarts (deploys, memory restarts), and every restart used
+// to make the next caller wait for a full cold fetch — 49–58s measured on the
+// VPS (2026-12-08/09), longer than most agent HTTP timeouts. So each refresh
+// also writes a disk snapshot (~15MB JSON, resources with paying wallets — the
+// only ones rankOperators can use), and a cold process serves that snapshot
+// (if <24h old) while it refreshes in the background.
 const INDEX_TTL_MS = 60 * 60 * 1000
-const indexCache = new Map() // maxPages -> { at, value, inflight }
+const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000
+const indexCache = new Map() // maxPages -> { at, value, inflight, diskTried }
+
+function snapshotPath(maxPages) {
+  const dir = process.env.AGENTCRUSH_CACHE_DIR || os.tmpdir()
+  return path.join(dir, `agentcrush-x402-demand-index-${maxPages}.json`)
+}
+
+async function readSnapshot(maxPages) {
+  try {
+    const snap = JSON.parse(await fs.readFile(snapshotPath(maxPages), 'utf8'))
+    if (!snap?.at || !Array.isArray(snap.items)) return null
+    if (Date.now() - snap.at > SNAPSHOT_MAX_AGE_MS) return null
+    return snap
+  } catch {
+    return null
+  }
+}
+
+async function writeSnapshot(maxPages, at, value) {
+  try {
+    const items = value.items.filter((r) => +(r.quality?.l30DaysUniquePayers || 0) > 0)
+    const file = snapshotPath(maxPages)
+    const tmp = `${file}.${process.pid}.tmp`
+    await fs.writeFile(tmp, JSON.stringify({ at, total: value.total, scanned: value.items.length, items }))
+    await fs.rename(tmp, file)
+  } catch {
+    // best effort — the in-memory cache still works without it
+  }
+}
 
 async function cachedBazaarIndex({ maxPages }) {
   const entry = indexCache.get(maxPages) || {}
@@ -213,6 +254,7 @@ async function cachedBazaarIndex({ maxPages }) {
         .then((value) => {
           entry.value = value
           entry.at = Date.now()
+          writeSnapshot(maxPages, entry.at, value)
           return value
         })
         .finally(() => {
@@ -220,6 +262,15 @@ async function cachedBazaarIndex({ maxPages }) {
         })
     }
     return entry.inflight
+  }
+  if (!entry.value && !entry.diskTried) {
+    entry.diskTried = true
+    const snap = await readSnapshot(maxPages)
+    if (snap && !entry.value) {
+      entry.value = { items: snap.items, total: snap.total, scanned: snap.scanned }
+      entry.at = snap.at
+      refresh().catch(() => {}) // snapshot is older than this process; refresh behind it
+    }
   }
   if (entry.value) {
     if (Date.now() - entry.at > INDEX_TTL_MS) refresh().catch(() => {}) // stale-while-revalidate
@@ -231,13 +282,13 @@ async function cachedBazaarIndex({ maxPages }) {
 
 /** Convenience: fetch + rank in one call. */
 export async function demandLeaderboard({ days = 14, top = 25, maxPages = 300, chain = null } = {}) {
-  const { items, total, fetched_at } = await cachedBazaarIndex({ maxPages })
+  const { items, total, scanned, fetched_at } = await cachedBazaarIndex({ maxPages })
   const { operators, active_resources, chain_breakdown } = rankOperators(items, { days, top, chain })
   return {
     source: 'coinbase-cdp-bazaar',
     window_days: days,
     chain: chain || 'all',
-    resources_scanned: items.length,
+    resources_scanned: scanned ?? items.length,
     resources_total: total,
     bazaar_fetched_at: fetched_at,
     active_resources,
