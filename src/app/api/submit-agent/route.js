@@ -188,7 +188,7 @@ if (telegramBotToken && telegramChatId) {
           `Handle: @${safeHandle}\n` +
           `Archetype: ${archetype}\n` +
           `Email: ${submitterEmail}\n\n` +
-          `Review:\nhttps://agentcrush.xyz/admin/submissions?key=agentcrush-admin-83x9-k4p2`,
+          `Review:\nhttps://agentcrush.xyz/admin/submissions?key=${encodeURIComponent(String(process.env.ADMIN_REVIEW_KEY || '').trim())}`,
       }),
     })
   } catch (telegramError) {

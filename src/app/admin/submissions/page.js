@@ -92,7 +92,7 @@ export default async function AdminSubmissionsPage(props) {
             </div>
           ) : (
             <div className="mt-8">
-              <SubmissionReviewList rows={rows} />
+              <SubmissionReviewList rows={rows} reviewKey={reviewKey} />
             </div>
           )}
         </div>
