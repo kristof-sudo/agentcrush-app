@@ -1,9 +1,14 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { isAdminReviewAuthorized } from '@/lib/adminReviewAuth'
 
 export const runtime = 'nodejs'
 
-export async function POST(_req, context) {
+export async function POST(req, context) {
+  if (!isAdminReviewAuthorized(req)) {
+    return NextResponse.json({ error: 'Not found.' }, { status: 404 })
+  }
+
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY

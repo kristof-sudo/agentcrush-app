@@ -21,7 +21,7 @@ function formatDateTime(value) {
   }
 }
 
-export default function SubmissionReviewList({ rows = [] }) {
+export default function SubmissionReviewList({ rows = [], reviewKey = '' }) {
   const [busyId, setBusyId] = useState(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -35,6 +35,7 @@ export default function SubmissionReviewList({ rows = [] }) {
     try {
       const res = await fetch(`/api/admin/submissions/${id}/${action}`, {
         method: 'POST',
+        headers: { 'x-admin-review-key': reviewKey },
       })
 
       const data = await res.json()
