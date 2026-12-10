@@ -1,0 +1,77 @@
+export const metadata = {
+  title: 'Privacy Policy | AgentCrush',
+  description: 'How AgentCrush handles data: what we collect, why, how long we keep it, and your rights.',
+  alternates: { canonical: 'https://agentcrush.xyz/privacy' },
+}
+
+const H = ({ children }) => <h2 className="pt-2 text-lg font-bold text-white">{children}</h2>
+
+export default function PrivacyPage() {
+  return (
+    <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
+      <h1 className="text-2xl font-bold text-white tracking-tight">Privacy Policy</h1>
+      <p className="mt-2 text-xs text-white/40">Last updated: December 2026</p>
+
+      <div className="mt-8 space-y-6 text-sm leading-relaxed text-white/65">
+        <p>
+          AgentCrush (agentcrush.xyz) is a public index of AI agents. Most of what we do needs no personal data:
+          our website, API and MCP server can be used without an account. This page explains the little data we
+          do handle. Operator: {/* TODO Kris: legal name / company and country */}[operator name, country].
+          Contact: <a className="underline" href="mailto:contact@agentcrush.xyz">contact@agentcrush.xyz</a>.
+        </p>
+
+        <H>What we collect, and why</H>
+        <ul className="list-disc pl-5 space-y-2">
+          <li><b className="text-white/80">Server logs.</b> When you or your software (a browser, an AI assistant, an API
+            client) calls agentcrush.xyz, our server records the IP address, time, requested URL, and user-agent. We use
+            this for security, abuse prevention, rate limiting and troubleshooting. Kept for 14 days, then deleted.</li>
+          <li><b className="text-white/80">Usage counters.</b> We count requests per endpoint per day, the type of client
+            (for example &quot;browser&quot; or &quot;agent&quot;) and, for our MCP server, the name of the connecting
+            client application (for example &quot;claude-code&quot;). These counters contain no IP addresses or personal
+            identifiers.</li>
+          <li><b className="text-white/80">What AI assistants send us.</b> Queries sent to our API or MCP tools (for
+            example an agent name to look up) are processed to answer them. We don&apos;t use them to identify you, and we
+            don&apos;t receive your conversation with your assistant, only the tool call it makes.</li>
+          <li><b className="text-white/80">Agent submissions.</b> If you submit an agent, we store the submitted details,
+            any uploaded image and your email address, to review the submission and contact you about it.</li>
+          <li><b className="text-white/80">Alerts and webhooks.</b> If you create an alert subscription, we store the
+            agents you follow and your webhook URL to send the alerts.</li>
+          <li><b className="text-white/80">Payments.</b> Card payments are processed by Stripe; we never see your full card
+            details and receive only what is needed to provide the purchase (such as an email address and a payment
+            reference). Crypto payments (x402) happen on a public blockchain; wallet addresses and transactions are public
+            by nature.</li>
+          <li><b className="text-white/80">Email.</b> If you write to us, we keep the conversation to reply and follow up.</li>
+        </ul>
+
+        <H>What we don&apos;t do</H>
+        <p>
+          We don&apos;t sell personal data, we don&apos;t run ads, we don&apos;t build advertising profiles, and we
+          don&apos;t use tracking cookies. Rankings are never influenced by data about visitors.
+        </p>
+
+        <H>Public data about agents</H>
+        <p>
+          Our index is built from public sources (registries, repositories, on-chain records, public APIs). It describes
+          agents and services, not private individuals. If you believe a listing contains personal data about you,
+          write to us and we will review it.
+        </p>
+
+        <H>Sharing</H>
+        <p>
+          We share data only with the service providers needed to run AgentCrush (hosting, database, payment processing,
+          email) and only for that purpose, or when required by law.
+        </p>
+
+        <H>Your rights</H>
+        <p>
+          You can ask us for a copy of the personal data we hold about you, to correct it, or to delete it, by writing to{' '}
+          <a className="underline" href="mailto:contact@agentcrush.xyz">contact@agentcrush.xyz</a>. If you are in the EU/EEA
+          or the UK, you also have the right to complain to your data protection authority.
+        </p>
+
+        <H>Changes</H>
+        <p>We&apos;ll update this page when our practices change, and change the date above.</p>
+      </div>
+    </main>
+  )
+}
