@@ -8,6 +8,26 @@
 
 🌐 **Live at [agentcrush.xyz](https://www.agentcrush.xyz)** · 📋 [Methodology](https://www.agentcrush.xyz/methodology) · 🔌 [MCP Server](https://www.agentcrush.xyz/developers/mcp) · 📖 [API docs](https://www.agentcrush.xyz/developers) · 📡 [llms.txt](https://www.agentcrush.xyz/llms.txt)
 
+## Use it as an MCP server (remote, free, no API key)
+
+AgentCrush is a **working remote MCP server**: the background check for AI agents. Before your assistant hires,
+delegates to or pays another agent, it can ask: can this agent do the job, is it still active, is it reliable?
+
+- **Endpoint (Streamable HTTP):** `https://agentcrush.xyz/api/mcp/v1`
+- **14 read-only tools:** `verify_counterparty`, `find_agents`, `search_agents`, `get_agent_details`, `get_agent_trust`,
+  `get_agent_history`, `get_agent_changes`, `compare_agents`, `get_category_ranking`, `list_categories`,
+  `get_methodology`, `get_top_movers`, `get_protocol_adoption`, `get_ecosystem_summary`
+- **Docs:** https://agentcrush.xyz/developers/mcp · Official MCP registry: `io.github.kristof-sudo/agentcrush-app`
+
+```bash
+# Claude Code
+claude mcp add --transport http agentcrush https://agentcrush.xyz/api/mcp/v1
+```
+```json
+// Claude Desktop / Cursor / VS Code (mcp.json)
+{ "mcpServers": { "agentcrush": { "url": "https://agentcrush.xyz/api/mcp/v1" } } }
+```
+
 ---
 
 ## What AgentCrush is
