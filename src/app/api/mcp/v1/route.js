@@ -1126,6 +1126,18 @@ async function dispatchTool(id, params, rl) {
 
 // ── Route handlers ────────────────────────────────────────────────────────────
 
+// Known personal-assistant / IDE MCP clients get their own bucket; everything else is 'other' (keeps the
+// telemetry table small and avoids logging arbitrary strings). Directory/liveness bots usually send their own name.
+const PERSONAL_CLIENTS = ['claude-code', 'claude-ai', 'claude', 'codex', 'openai', 'chatgpt', 'cursor', 'windsurf',
+  'vscode', 'visual-studio-code', 'copilot', 'cline', 'roo', 'goose', 'zed', 'hermes', 'openclaw', 'grok', 'gemini',
+  'continue', 'jetbrains', 'warp', 'lm-studio', 'msty', 'librechat', 'n8n']
+function mcpClientBucket(name) {
+  const n = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
+  if (!n) return 'unknown'
+  const hit = PERSONAL_CLIENTS.find((c) => n === c || n.startsWith(c + '-') || (c.length >= 5 && n.startsWith(c)))
+  return hit ? `personal:${hit}` : 'other'
+}
+
 export async function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS })
 }
@@ -1163,6 +1175,9 @@ export async function POST(request) {
 
   switch (method) {
     case 'initialize':
+      // G-24 north-star measurement: which MCP CLIENT is connecting (claude-code, codex, cursor, hermes…).
+      // clientInfo.name is part of the MCP handshake; sanitized + bucketed into the existing daily telemetry.
+      trackHit(`/api/mcp/v1#initialize:${mcpClientBucket(params?.clientInfo?.name)}`, request, 'free_200')
       return jsonResult(id, {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {}, resources: {}, prompts: {} },
