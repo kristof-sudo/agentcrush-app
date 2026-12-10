@@ -31,6 +31,13 @@ export const runtime = 'nodejs'
 
 // ── DB ────────────────────────────────────────────────────────────────────────
 
+function snapshotDb() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !key) throw new Error('Supabase not configured')
+  return createClient(url, key)
+}
+
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -303,13 +310,13 @@ const TOOLS = [
   {
     name: 'get_agent_history',
     title: 'Get Agent Rank/Score History',
-    description: 'Get rank and score history for an AI agent over the past 1–90 days. Daily snapshots, deduplicated per calendar day. Returns trend summary (rising/falling/flat). Useful for showing how an agent\'s standing has evolved.',
+    description: 'Get an AI agent\'s track record: daily rank, score and alive/quiet status for up to its whole recorded life (1–1000 days; every day is fingerprinted on the Base blockchain and verifiable). Returns trend summary (rising/falling/flat). Useful for showing how an agent\'s standing has evolved.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         handle: { type: 'string', description: 'Agent handle slug.' },
-        days:   { type: 'number', description: 'Days of history to return (1-90, default 30).' },
+        days:   { type: 'number', description: 'Days of history to return (1-1000, default 30; use 1000 for the full record).' },
       },
       required: ['handle'],
     },
@@ -320,7 +327,10 @@ const TOOLS = [
         name:             { type: 'string' },
         days_requested:   { type: 'integer' },
         snapshot_count:   { type: 'integer' },
-        history:          { type: 'array', items: { type: 'object' } },
+        tracked_since:    { type: 'string', description: 'First day in the returned window (YYYY-MM-DD).' },
+        alive_days_pct:   { type: 'integer', description: 'Share of returned days the agent was active (0-100).' },
+        history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive.' },
+        verify:           { type: 'string', description: 'How to get an on-chain proof for any day.' },
         summary:          { type: 'object', description: 'rank_start, rank_current, score_start, score_current, trend (rising/falling/flat).' },
       },
     },
@@ -746,7 +756,7 @@ async function tool_get_agent_details(args) {
 async function tool_get_agent_history(args) {
   const handle = sanitizeHandle(args?.handle)
   if (!handle) return { error: 'handle is required', history: [] }
-  const days = clamp(args?.days, 30, 1, 90)
+  const days = clamp(args?.days, 30, 1, 1000)
 
   const supabase = db()
   const { data: agent } = await supabase
@@ -760,25 +770,26 @@ async function tool_get_agent_history(args) {
     return { error: `Agent not found: ${handle}`, suggestions, history: [] }
   }
 
+  // Daily snapshots (agent_snapshots) are the record that is fingerprinted and anchored on Base every day.
+  // (The rankings table only keeps the latest computation, which made history look like 1 day.)
+  // agent_snapshots is not anon-readable (RLS): read-only select with the service client, fixed columns only.
   const since = new Date()
   since.setDate(since.getDate() - days)
-
-  const { data: rows } = await supabase
-    .from('rankings')
-    .select('global_rank, score_total, score_visibility, score_reputation, computed_at')
+  const { data: rows } = await snapshotDb()
+    .from('agent_snapshots')
+    .select('snapshot_date, rank, score, is_alive')
     .eq('agent_id', agent.id)
-    .gte('computed_at', since.toISOString())
-    .order('computed_at', { ascending: true })
+    .gte('snapshot_date', since.toISOString().slice(0, 10))
+    .order('snapshot_date', { ascending: true })
+    .limit(1000)
 
-  const byDate = {}
-  for (const r of rows ?? []) byDate[r.computed_at.slice(0, 10)] = r
-  const history = Object.keys(byDate).sort().map((date) => ({
-    date,
-    rank: byDate[date].global_rank,
-    score_total: byDate[date].score_total ?? 0,
-    score_visibility: byDate[date].score_visibility ?? 0,
-    score_reputation: byDate[date].score_reputation ?? 0,
+  const history = (rows ?? []).map((r) => ({
+    date: r.snapshot_date,
+    rank: r.rank,
+    score_total: r.score ?? 0,
+    alive: r.is_alive,
   }))
+  const aliveDays = history.filter((h) => h.alive).length
 
   const s0 = history[0]?.score_total ?? 0
   const sN = history[history.length - 1]?.score_total ?? 0
@@ -794,7 +805,10 @@ async function tool_get_agent_history(args) {
     tier: agent.tier,
     days_requested: days,
     snapshot_count: history.length,
+    tracked_since: history[0]?.date ?? null,
+    alive_days_pct: history.length ? Math.round((aliveDays / history.length) * 100) : null,
     history,
+    verify: `Each day is part of that day's Merkle root anchored on Base. Proof for one day: https://agentcrush.xyz/api/verify/agent/${agent.handle}?date=YYYY-MM-DD`,
     summary: {
       rank_start: history[0]?.rank ?? null,
       rank_current: history[history.length - 1]?.rank ?? null,
