@@ -41,6 +41,15 @@ const jsonLd = {
   description: 'Operators taking x402 payments ranked by unique paying wallets, from the Coinbase CDP Bazaar discovery index. Updated hourly.',
   url: 'https://agentcrush.xyz/x402-demand',
   creator: { '@type': 'Organization', name: 'AgentCrush', url: 'https://agentcrush.xyz' },
+  license: 'https://creativecommons.org/licenses/by/4.0/',
+  isAccessibleForFree: true,
+  keywords: ['x402', 'agent payments', 'AI agents', 'agent economy', 'CDP Bazaar', 'stablecoin payments'],
+  isBasedOn: 'https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources',
+  distribution: {
+    '@type': 'DataDownload',
+    encodingFormat: 'application/json',
+    contentUrl: 'https://agentcrush.xyz/api/x402/demand/v1',
+  },
 }
 
 const nf = (n) => Number(n).toLocaleString('en-US')

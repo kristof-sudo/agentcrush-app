@@ -41,12 +41,23 @@ export async function GET(req) {
 
   try {
     const data = await demandLeaderboard({ days, top, chain })
+    const generatedAt = new Date().toISOString()
+    const leader = data?.operators?.[0]
     return Response.json(
       {
         ...data,
-        generated_at: new Date().toISOString(),
+        generated_at: generatedAt,
         methodology_url: 'https://agentcrush.xyz/methodology',
         note: 'unique_payers is the peak unique-wallet count across an operator\'s endpoints (wallets recur, so payers are not summed). Source: Coinbase CDP Bazaar quality metrics.',
+        _attribution: {
+          index: 'AgentCrush x402 Demand Leaderboard',
+          version: '1.0',
+          produced_by: 'https://agentcrush.xyz',
+          source_url: 'https://agentcrush.xyz/x402-demand',
+          upstream_source: 'Coinbase CDP Bazaar discovery API (quality metrics)',
+          license: 'CC-BY-4.0',
+          cite_as: `AgentCrush x402 Demand Leaderboard v1.0 — top ${data?.operators?.length ?? 0} operators by unique payers, ${data?.resources_scanned ?? 0} resources scanned, ${days}-day window${chain ? `, chain ${chain}` : ''}${leader ? `; #1 ${leader.host} (${leader.unique_payers} unique payers)` : ''} as of ${data?.bazaar_fetched_at ?? generatedAt}`,
+        },
       },
       { status: 200, headers: { ...CORS, 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } }
     )
