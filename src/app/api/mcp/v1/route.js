@@ -1126,6 +1126,9 @@ async function dispatchTool(id, params, rl) {
 
 // ── Route handlers ────────────────────────────────────────────────────────────
 
+// Newest first. Our tools only use features common to all of these (tools/list, tools/call, JSON responses).
+const SUPPORTED_PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
+
 // Known personal-assistant / IDE MCP clients get their own bucket; everything else is 'other' (keeps the
 // telemetry table small and avoids logging arbitrary strings). Directory/liveness bots usually send their own name.
 const PERSONAL_CLIENTS = ['claude-code', 'claude-ai', 'claude', 'codex', 'openai', 'chatgpt', 'cursor', 'windsurf',
@@ -1179,9 +1182,12 @@ export async function POST(request) {
       // clientInfo.name is part of the MCP handshake; sanitized + bucketed into the existing daily telemetry.
       trackHit(`/api/mcp/v1#initialize:${mcpClientBucket(params?.clientInfo?.name)}`, request, 'free_200')
       return jsonResult(id, {
-        protocolVersion: '2024-11-05',
+        // Version negotiation per MCP spec: echo the client's version when we support it, else our latest.
+        protocolVersion: SUPPORTED_PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : SUPPORTED_PROTOCOLS[0],
         capabilities: { tools: {}, resources: {}, prompts: {} },
-        serverInfo: { name: 'AgentCrush', version: '1.0.0', api_version: 'v1' },
+        serverInfo: { name: 'AgentCrush', title: 'AgentCrush: the background check for AI agents', version: '1.4.1', api_version: 'v1',
+          websiteUrl: 'https://agentcrush.xyz' },
+        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a go / caution / no-go with reasons, find_agents to discover vetted candidates for a task, and get_agent_history for its track record. Read-only, free, no API key.',
       }, rl, CACHE_TTL['initialize'])
     case 'initialized':
     case 'notifications/initialized':
