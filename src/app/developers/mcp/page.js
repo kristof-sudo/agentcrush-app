@@ -3,7 +3,7 @@ import Link from 'next/link'
 export const metadata = {
   title: 'MCP Server v1 | AgentCrush Developers',
   description:
-    'AgentCrush MCP Server v1 — read-only AI agent market intelligence across 5 category rankings. 14 tools, JSON-RPC 2.0 over HTTP, free, no auth.',
+    'The AgentCrush MCP server: the background check for AI agents inside your assistant. 14 read-only tools, free, no key.',
   alternates: { canonical: 'https://agentcrush.xyz/developers' },
 }
 
@@ -62,7 +62,7 @@ const TOOLS = [
   },
   {
     name: 'get_agent_history',
-    description: 'Daily rank + score snapshots over the past 1–90 days, with trend summary. Useful for showing how an agent\'s standing has evolved.',
+    description: 'The daily record: rank, score and active or quiet, day by day, with the trend.',
     args: `{ "handle": "crewai", "days": 30 }`,
   },
   {
@@ -128,9 +128,9 @@ const CATEGORIES = ['model_family', 'tokenized', 'service', 'developer', 'mcp_se
 
 export default function McpDocsPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12 md:px-6 text-white">
+    <main className="mx-auto max-w-3xl px-4 pb-24 pt-12 md:px-6 md:pt-16 text-[#eef0f5]">
 
-      <p className="text-xs font-mono text-white/25 mb-6">
+      <p className="text-[13px] text-[#7a8296] mb-6">
         <Link href="/developers" className="hover:text-white/50 transition-colors">Developers</Link>
         <span className="mx-2 text-white/15">/</span>
         MCP Server
@@ -138,77 +138,77 @@ export default function McpDocsPage() {
 
       {/* Header */}
       <div className="mb-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-violet-400 mb-2">
+        <p className="text-[13px] text-[#7a8296] mb-2">
           MCP Server · v1
         </p>
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-3">
+        <h1 className="text-[36px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-serif mb-4">
           AgentCrush MCP Server
         </h1>
-        <p className="text-base text-white/60 max-w-2xl leading-relaxed">
-          Connect AgentCrush as a live data layer in any MCP-compatible LLM client (Claude Desktop, Cursor, custom agents). 14 read-only tools spanning the 5 category rankings: model families, tokenized agents, service agents, developer agents, MCP servers.
+        <p className="text-[17px] text-[#a3a9b8] max-w-2xl leading-relaxed">
+          Give your assistant the background check for AI agents. Works in Claude, ChatGPT, Codex, Cursor and any app that supports MCP. 14 read-only tools, free, no key.
         </p>
       </div>
 
       {/* Quick facts */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-10">
         <div className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-white/35 mb-1">Protocol</p>
-          <p className="text-sm font-semibold text-white">MCP 2024-11-05</p>
+          <p className="text-[12px] text-[#7a8296] mb-1">Protocol</p>
+          <p className="text-[15px] text-[#eef0f5]">MCP 2024-11-05</p>
         </div>
         <div className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-white/35 mb-1">Transport</p>
-          <p className="text-sm font-semibold text-white">HTTP POST</p>
+          <p className="text-[12px] text-[#7a8296] mb-1">Transport</p>
+          <p className="text-[15px] text-[#eef0f5]">HTTP POST</p>
         </div>
         <div className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-white/35 mb-1">Auth</p>
-          <p className="text-sm font-semibold text-emerald-400">None</p>
+          <p className="text-[12px] text-[#7a8296] mb-1">Auth</p>
+          <p className="text-[15px] text-[#eef0f5]">None</p>
         </div>
         <div className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2.5">
-          <p className="text-[10px] font-mono uppercase tracking-wider text-white/35 mb-1">Rate limit</p>
-          <p className="text-sm font-semibold text-white">60/min · IP</p>
+          <p className="text-[12px] text-[#7a8296] mb-1">Rate limit</p>
+          <p className="text-[15px] text-[#eef0f5]">60/min · IP</p>
         </div>
       </div>
 
       {/* Endpoint */}
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-3">Endpoint</h2>
-        <div className="rounded-lg border border-white/[0.08] bg-[#0a0a14] px-4 py-3 mb-3 font-mono text-xs">
-          <span className="text-violet-400">POST</span> <span className="text-white">{ENDPOINT}</span>
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">Endpoint</h2>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3 mb-3 font-mono text-xs">
+          <span className="text-[#a3a9b8]">POST</span> <span className="text-white">{ENDPOINT}</span>
         </div>
-        <p className="text-xs text-white/45">
+        <p className="text-[13px] text-[#7a8296]">
           Discovery manifest:{' '}
-          <Link href="/.well-known/mcp.json" className="font-mono text-violet-300 hover:text-violet-200 underline underline-offset-2">{WELL_KNOWN}</Link>
+          <Link href="/.well-known/mcp.json" className="font-mono text-[#eef0f5] hover:text-white underline underline-offset-2">{WELL_KNOWN}</Link>
         </p>
       </section>
 
       {/* Claude Desktop config */}
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-2">Connect to Claude Desktop</h2>
-        <p className="text-sm text-white/55 leading-relaxed mb-3">
-          Add this to your <code className="bg-white/[0.05] px-1.5 py-0.5 rounded text-violet-300">claude_desktop_config.json</code>{' '}
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">Connect to Claude Desktop</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-3">
+          Add this to your <code className="bg-white/[0.05] px-1.5 py-0.5 rounded text-[#eef0f5]">claude_desktop_config.json</code>{' '}
           (macOS: <code className="bg-white/[0.05] px-1.5 py-0.5 rounded text-white/70">~/Library/Application Support/Claude/claude_desktop_config.json</code>).
         </p>
-        <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0a0a14] px-4 py-3 text-xs font-mono text-white/80">
+        <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 text-[13px] font-mono text-[#eef0f5]">
 {CONFIG_EXAMPLE}
         </pre>
-        <p className="text-xs text-white/45 mt-2">
+        <p className="text-[13px] text-[#7a8296] mt-2">
           Restart Claude Desktop. The 14 AgentCrush tools appear in the available tool list. Same config format works in Cursor and other MCP clients.
         </p>
       </section>
 
       {/* Tools */}
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-4">Tools (14)</h2>
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-4">Tools (14)</h2>
         <div className="space-y-3">
           {TOOLS.map((t) => (
-            <div key={t.name} className={`rounded-lg border px-4 py-3 ${t.highlight ? 'border-violet-400/30 bg-violet-400/[0.04]' : 'border-white/[0.08] bg-white/[0.02]'}`}>
+            <div key={t.name} className={`rounded-lg border px-4 py-3 ${t.highlight ? 'border-white/[0.1] bg-white/[0.04]' : 'border-white/[0.08] bg-white/[0.02]'}`}>
               <div className="flex items-baseline gap-2 mb-1.5">
-                <code className="text-sm font-mono font-semibold text-violet-300">{t.name}</code>
-                {t.highlight && <span className="text-[10px] font-mono uppercase tracking-wider text-violet-400 border border-violet-400/30 rounded px-1.5 py-0.5">agents-as-customers</span>}
+                <code className="text-sm font-mono font-semibold text-[#eef0f5]">{t.name}</code>
+                {t.highlight && <span className="text-[12px] text-[#7a8296]">agents-as-customers</span>}
               </div>
               <p className="text-xs text-white/55 leading-relaxed mb-2">{t.description}</p>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-white/35 mb-1">Example arguments</p>
-              <pre className="overflow-x-auto rounded bg-[#0a0a14] px-3 py-2 text-[11px] font-mono text-white/75">
+              <p className="text-[12px] text-[#7a8296] mb-1">Example arguments</p>
+              <pre className="overflow-x-auto rounded bg-[#11141c] px-3 py-2 text-[11px] font-mono text-white/75">
 {t.args}
               </pre>
             </div>
@@ -218,41 +218,41 @@ export default function McpDocsPage() {
 
       {/* Categories */}
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-3">Categories</h2>
-        <p className="text-sm text-white/55 leading-relaxed mb-3">
-          The <code className="bg-white/[0.05] px-1.5 py-0.5 rounded text-violet-300">category</code> argument accepts one of:
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">Categories</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-3">
+          The <code className="bg-white/[0.05] px-1.5 py-0.5 rounded text-[#eef0f5]">category</code> argument accepts one of:
         </p>
         <div className="flex flex-wrap gap-2 mb-3">
           {CATEGORIES.map((c) => (
             <code key={c} className="text-xs font-mono bg-white/[0.04] border border-white/[0.08] rounded px-2 py-1 text-white/80">{c}</code>
           ))}
         </div>
-        <p className="text-xs text-white/45">
-          Each category has its own methodology version (model_family v1.4-with-deployment, tokenized v1.1-tokenized-tvl, service v1.1-service-forks, developer v2.c-public, mcp_server v1.0-mcp). Call <code className="text-violet-300">get_methodology(category)</code> to retrieve weights, signals, evidence-ready rule, and limitations.
+        <p className="text-[13px] text-[#7a8296]">
+          Each category has its own methodology version (model_family v1.4-with-deployment, tokenized v1.1-tokenized-tvl, service v1.1-service-forks, developer v2.c-public, mcp_server v1.0-mcp). Call <code className="text-[#eef0f5]">get_methodology(category)</code> to retrieve weights, signals, evidence-ready rule, and limitations.
         </p>
       </section>
 
       {/* curl examples */}
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-4">curl examples</h2>
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-4">curl examples</h2>
 
         <div className="mb-5">
-          <p className="text-xs font-mono uppercase tracking-wider text-white/40 mb-2">List all tools (introspection)</p>
-          <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0a0a14] px-4 py-3 text-xs font-mono text-white/80">
+          <p className="text-[13px] text-[#7a8296] mb-2">List all tools (introspection)</p>
+          <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 text-[13px] font-mono text-[#eef0f5]">
 {CURL_LIST}
           </pre>
         </div>
 
         <div className="mb-5">
-          <p className="text-xs font-mono uppercase tracking-wider text-white/40 mb-2">Get full agent details (cross-category scores)</p>
-          <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0a0a14] px-4 py-3 text-xs font-mono text-white/80">
+          <p className="text-[13px] text-[#7a8296] mb-2">Get full agent details (cross-category scores)</p>
+          <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 text-[13px] font-mono text-[#eef0f5]">
 {CURL_DETAILS}
           </pre>
         </div>
 
         <div className="mb-5">
-          <p className="text-xs font-mono uppercase tracking-wider text-white/40 mb-2">Get methodology for a category (weights + limitations)</p>
-          <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0a0a14] px-4 py-3 text-xs font-mono text-white/80">
+          <p className="text-[13px] text-[#7a8296] mb-2">Get methodology for a category (weights + limitations)</p>
+          <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 text-[13px] font-mono text-[#eef0f5]">
 {CURL_METHODOLOGY}
           </pre>
         </div>
@@ -260,10 +260,10 @@ export default function McpDocsPage() {
 
       {/* Behaviors */}
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-3">Behaviors</h2>
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">Behaviors</h2>
         <ul className="space-y-3 text-sm text-white/55 list-disc list-outside pl-5">
           <li>
-            <span className="text-white/80">Fuzzy-match on not-found.</span> If <code className="text-violet-300">get_agent_details(handle: &quot;qwn&quot;)</code> can&apos;t find the agent, the response includes a <code className="text-violet-300">suggestions</code> array of similar handles. LLMs use this to avoid hallucinating &quot;agent doesn&apos;t exist.&quot;
+            <span className="text-white/80">Fuzzy-match on not-found.</span> If <code className="text-[#eef0f5]">get_agent_details(handle: &quot;qwn&quot;)</code> can&apos;t find the agent, the response includes a <code className="text-[#eef0f5]">suggestions</code> array of similar handles. LLMs use this to avoid hallucinating &quot;agent doesn&apos;t exist.&quot;
           </li>
           <li>
             <span className="text-white/80">Cache-Control headers.</span> Methodology endpoints cache 1h; ranking endpoints 5min; history 3min; search 1min. Stale-while-revalidate respected.
@@ -272,34 +272,34 @@ export default function McpDocsPage() {
             <span className="text-white/80">Standard JSON-RPC error codes.</span> -32700 parse, -32600 invalid request, -32601 unknown method, -32603 internal, -32029 rate-limit exceeded.
           </li>
           <li>
-            <span className="text-white/80">Structured filters.</span> <code className="text-violet-300">search_agents</code> takes <code className="text-violet-300">filters: &#123;...&#125;</code> as an object — new filter keys (date ranges, score thresholds) can be added without breaking existing callers.
+            <span className="text-white/80">Structured filters.</span> <code className="text-[#eef0f5]">search_agents</code> takes <code className="text-[#eef0f5]">filters: &#123;...&#125;</code> as an object — new filter keys (date ranges, score thresholds) can be added without breaking existing callers.
           </li>
           <li>
-            <span className="text-white/80">v0 still alive.</span> Legacy endpoint <code className="text-violet-300">/api/mcp</code> (4 tools, no category awareness) remains live for backward compatibility. Migrate to <code className="text-violet-300">/api/mcp/v1</code> for the full 14-tool surface.
+            <span className="text-white/80">v0 still alive.</span> Legacy endpoint <code className="text-[#eef0f5]">/api/mcp</code> (4 tools, no category awareness) remains live for backward compatibility. Migrate to <code className="text-[#eef0f5]">/api/mcp/v1</code> for the full 14-tool surface.
           </li>
         </ul>
       </section>
 
       {/* Rate limiting */}
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-3">Rate limits</h2>
-        <p className="text-sm text-white/55 leading-relaxed mb-3">
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">Rate limits</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-3">
           60 requests per minute per IP. Every response includes:
         </p>
         <ul className="space-y-1 text-xs text-white/55 font-mono list-disc list-outside pl-5">
-          <li><span className="text-violet-300">X-RateLimit-Limit</span> — always 60</li>
-          <li><span className="text-violet-300">X-RateLimit-Remaining</span> — remaining requests this window</li>
-          <li><span className="text-violet-300">X-RateLimit-Reset</span> — seconds until window resets</li>
+          <li><span className="text-[#eef0f5]">X-RateLimit-Limit</span> — always 60</li>
+          <li><span className="text-[#eef0f5]">X-RateLimit-Remaining</span> — remaining requests this window</li>
+          <li><span className="text-[#eef0f5]">X-RateLimit-Reset</span> — seconds until window resets</li>
         </ul>
-        <p className="text-xs text-white/40 mt-3">
-          Need a higher rate limit for a production agent? Email <a href="mailto:contact@agentcrush.xyz" className="text-violet-300 hover:text-violet-200 underline underline-offset-2">contact@agentcrush.xyz</a>.
+        <p className="text-[13px] text-[#7a8296] mt-3">
+          Need a higher rate limit for a production agent? Email <a href="mailto:contact@agentcrush.xyz" className="text-[#eef0f5] hover:text-white underline underline-offset-2">contact@agentcrush.xyz</a>.
         </p>
       </section>
 
       {/* For agents as first-class users */}
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-2">For agents using AgentCrush as a first-class user</h2>
-        <p className="text-sm text-white/55 leading-relaxed mb-4">
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">For agents using AgentCrush as a first-class user</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-4">
           The advice is real: AI agents will be the #1 users of the internet. AgentCrush is built so agents can integrate fast and ask for what they need.
         </p>
 
@@ -316,8 +316,8 @@ export default function McpDocsPage() {
           ].map((r) => (
             <div key={r.url} className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-4 py-3">
               <div className="flex items-center justify-between gap-3 mb-1">
-                <span className="text-sm font-semibold text-white">{r.label}</span>
-                <Link href={r.url} className="text-xs font-mono text-violet-300 hover:text-violet-200 underline underline-offset-2 truncate max-w-[60%] text-right">
+                <span className="text-[15px] text-[#eef0f5]">{r.label}</span>
+                <Link href={r.url} className="text-[13px] font-mono text-[#eef0f5] hover:text-white underline underline-offset-2 truncate max-w-[60%] text-right">
                   {r.url}
                 </Link>
               </div>
@@ -328,17 +328,17 @@ export default function McpDocsPage() {
       </section>
 
       {/* Methodology */}
-      <section className="mb-10 rounded-xl border border-violet-400/20 bg-violet-400/[0.04] px-5 py-4">
-        <h2 className="text-base font-bold mb-1">Methodology travels with data</h2>
+      <section className="mb-10 rounded-xl border border-white/[0.1] bg-white/[0.04] px-5 py-4">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-1">Methodology travels with data</h2>
         <p className="text-sm text-white/65 leading-relaxed">
-          When an LLM uses AgentCrush data and a user asks &quot;how does this ranking work?&quot;, the LLM can call <code className="bg-white/[0.05] px-1.5 py-0.5 rounded text-violet-300">get_methodology(category)</code> and answer accurately — weights, signal sources, evidence-ready rule, known limitations. We document our methodology because if it&apos;s not auditable, it&apos;s not a methodology.
+          When an LLM uses AgentCrush data and a user asks &quot;how does this ranking work?&quot;, the LLM can call <code className="bg-white/[0.05] px-1.5 py-0.5 rounded text-[#eef0f5]">get_methodology(category)</code> and answer accurately — weights, signal sources, evidence-ready rule, known limitations. We document our methodology because if it&apos;s not auditable, it&apos;s not a methodology.
         </p>
-        <Link href="/methodology" className="inline-flex items-center gap-1 mt-3 text-xs font-mono text-violet-300 hover:text-violet-200 transition-colors">
+        <Link href="/methodology" className="inline-flex items-center gap-1 mt-3 text-[13px] font-mono text-[#eef0f5] hover:text-white transition-colors">
           Full methodology hub →
         </Link>
       </section>
 
-      <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
+      <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
         <Link href="/developers" className="hover:text-white/70 transition-colors">All developer docs →</Link>
         <Link href="/methodology" className="hover:text-white/70 transition-colors">Methodology →</Link>
         <Link href="/rankings" className="hover:text-white/70 transition-colors">Rankings →</Link>
