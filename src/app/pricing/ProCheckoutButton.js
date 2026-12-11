@@ -29,11 +29,11 @@ export default function ProCheckoutButton() {
       <button
         onClick={startCheckout}
         disabled={loading}
-        className="w-full text-center text-sm font-medium rounded-lg bg-[#00d4ff]/90 text-black hover:bg-[#00d4ff] transition-colors px-4 py-2 disabled:opacity-50"
+        className="w-full h-10 text-center text-[15px] font-medium rounded-lg bg-[#e91e80] text-white hover:bg-[#d11a73] transition-colors px-4 disabled:opacity-50"
       >
         {loading ? 'Redirecting…' : 'Get a Pro key'}
       </button>
-      {error && <p className="text-xs text-red-400/80 mt-2">{error}</p>}
+      {error && <p className="text-[13px] text-[#e5484d] mt-2">{error}</p>}
     </div>
   )
 }

@@ -220,9 +220,7 @@ async function fetchLatestProof() {
 }
 
 export default async function MethodologyHubPage() {
-  const counts = await fetchCounts()
   const proof = await fetchLatestProof()
-  const totalEvidenceRanked = Object.values(counts).reduce((s, c) => s + c.evidence_ranked, 0)
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -258,137 +256,120 @@ export default async function MethodologyHubPage() {
     <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <p className="text-xs font-mono text-white/25 mb-6">
-        <Link href="/" className="hover:text-white/50 transition-colors">Home</Link>
-        <span className="mx-2 text-white/15">/</span>
+      <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+        <Link href="/" className="hover:text-[#a3a9b8] transition-colors">Home</Link>
+        <span className="mx-2 text-[#7a8296]">/</span>
         Methodology
       </p>
 
       <div className="mb-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-violet-400/70 mb-2">
+        <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">
           The methodology
         </p>
-        <h1 className="text-2xl font-bold text-white tracking-tight mb-3">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           How AgentCrush ranks the agent economy
         </h1>
-        <p className="text-sm text-white/55 max-w-2xl leading-relaxed">
-          AgentCrush is the evidence-ranked index of the agent economy. We don&apos;t pick winners — we publish multi-signal evidence with transparent weights. Different agent categories leave different evidence trails, so we run <span className="text-white/85">four category-specific methodologies</span>, each with its own signal sources, weights, and evidence-ready rule.
+        <p className="text-[15px] text-[#a3a9b8] max-w-2xl leading-relaxed">
+          AgentCrush is the background check for AI agents. We don&apos;t pick winners: we publish the evidence, with every signal and weight in the open. Different agent categories leave different evidence trails, so we run <span className="text-[#eef0f5]">four category-specific methodologies</span>, each with its own signal sources, weights, and evidence-ready rule.
         </p>
       </div>
 
       {/* Key principles */}
       <section className="mb-10">
-        <h2 className="text-lg font-bold text-white mb-4">Principles</h2>
-        <div className="space-y-4 text-sm text-white/65 leading-relaxed">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Principles</h2>
+        <div className="space-y-4 text-[15px] text-[#a3a9b8] leading-relaxed">
           <p>
-            <span className="text-white/90 font-semibold">Multi-signal corroboration.</span> No agent is evidence-ranked on a single signal. Every category requires at least 3 of N signals available, AND at least one of those signals must be a <em>capability</em> signal — not just popularity. Downloads and stars are vanity metrics on their own.
+            <span className="text-[#eef0f5] font-medium">Multi-signal corroboration.</span> No agent is evidence-ranked on a single signal. Every category requires at least 3 of N signals available, AND at least one of those signals must be a <em>capability</em> signal — not just popularity. Downloads and stars are vanity metrics on their own.
           </p>
           <p>
-            <span className="text-white/90 font-semibold">Per-category methodology.</span> A model family leaves HuggingFace downloads and LMArena scores; a tokenized agent leaves on-chain liquidity and holder distribution; a service agent leaves GitHub forks and Agentverse interactions. Running one universal scoring function across all of them would average away the truth.
+            <span className="text-[#eef0f5] font-medium">Per-category methodology.</span> A model family leaves HuggingFace downloads and LMArena scores; a tokenized agent leaves on-chain liquidity and holder distribution; a service agent leaves GitHub forks and Agentverse interactions. Running one universal scoring function across all of them would average away the truth.
           </p>
           <p>
-            <span className="text-white/90 font-semibold">Methodology travels with data.</span> Every category page publishes its full signal set, weights, formulas, evidence-ready rule, and scope notes. The same methodology is exposed via our <Link href="/api/mcp/v1" className="text-violet-300 hover:text-violet-200 underline underline-offset-2">MCP server</Link> so LLMs querying AgentCrush can correctly explain HOW a ranking was computed — not just what it is.
+            <span className="text-[#eef0f5] font-medium">Methodology travels with data.</span> Every category page publishes its full signal set, weights, formulas, evidence-ready rule, and scope notes. The same methodology is exposed via our <Link href="/api/mcp/v1" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">MCP server</Link> so LLMs querying AgentCrush can correctly explain HOW a ranking was computed — not just what it is.
           </p>
           <p>
-            <span className="text-white/90 font-semibold">Honest gaps.</span> Where a signal isn&apos;t yet populated for an agent (no LMArena coverage, no citations indexed, etc.), the methodology returns NULL — not 0. That distinction matters: NULL means &quot;unmeasured,&quot; 0 means &quot;measured at zero.&quot; The composite weights unmeasured signals as missing rather than failing.
+            <span className="text-[#eef0f5] font-medium">Honest gaps.</span> Where a signal isn&apos;t yet populated for an agent (no LMArena coverage, no citations indexed, etc.), the methodology returns NULL — not 0. That distinction matters: NULL means &quot;unmeasured,&quot; 0 means &quot;measured at zero.&quot; The composite weights unmeasured signals as missing rather than failing.
           </p>
         </div>
       </section>
 
-      {/* Live summary */}
+      {/* Categories */}
       <section className="mb-10">
-        <h2 className="text-lg font-bold text-white mb-4">Live coverage</h2>
-        <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-          <div className="grid grid-cols-[1fr_auto_auto_auto] gap-4 px-4 py-2.5 border-b border-white/[0.06] text-[10px] font-mono uppercase tracking-wider text-white/35">
-            <span>Category</span>
-            <span className="text-right">Tracked</span>
-            <span className="text-right">Evidence-ranked</span>
-            <span className="text-right">Methodology</span>
-          </div>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">The categories</h2>
+        <div className="rounded-xl border border-white/[0.08] bg-[#11141c] overflow-hidden divide-y divide-white/[0.06]">
           {METHODOLOGY.map((m) => (
-            <Link
-              key={m.slug}
-              href={m.page}
-              className="grid grid-cols-[1fr_auto_auto_auto] gap-4 px-4 py-3 items-center border-b border-white/[0.04] last:border-b-0 hover:bg-white/[0.025] transition-colors"
-            >
-              <span className="flex items-center gap-3">
-                <AccentDot accent={m.accent} />
-                <span className="text-sm font-semibold text-white">{m.name}</span>
-              </span>
-              <span className="text-sm font-mono tabular-nums text-white/55">{counts[m.slug]?.total.toLocaleString() || 0}</span>
-              <span className="text-sm font-mono tabular-nums text-emerald-400">{counts[m.slug]?.evidence_ranked || 0}</span>
-              <span className="text-[10px] font-mono text-violet-300/80">{m.version}</span>
+            <Link key={m.slug} href={m.page}
+              className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-white/[0.03] transition-colors">
+              <span className="text-[15px] text-[#eef0f5]">{m.name}</span>
+              <span className="text-[13px] font-mono text-[#7a8296]">{m.version}</span>
             </Link>
           ))}
         </div>
-        <p className="text-xs text-white/40 mt-3">
-          <span className="font-mono text-emerald-400">{totalEvidenceRanked}</span> total evidence-ranked agents across 5 categories.
-        </p>
       </section>
 
       {/* Open-source views callout */}
       <section className="mb-10">
         <Link href="/methodology/views"
-              className="block rounded-xl border border-[#00d4ff]/25 bg-[#00d4ff]/[0.04] px-5 py-4 hover:bg-[#00d4ff]/[0.08] transition-colors">
+              className="block rounded-xl border border-white/[0.08] bg-[#00d4ff]/[0.04] px-5 py-4 hover:bg-[#00d4ff]/[0.08] transition-colors">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#00d4ff]/80 mb-1">Open source</p>
-              <p className="text-sm font-bold text-white mb-1">Scoring views — read the SQL</p>
-              <p className="text-xs text-white/55">Every ranking comes from a Postgres view. Each one is published verbatim with weights, evidence-ready rules, and a GitHub link.</p>
+              <p className="text-[12px] font-mono font-medium text-[#a3a9b8] mb-1">Open source</p>
+              <p className="text-[15px] font-medium text-[#eef0f5] mb-1">Scoring views — read the SQL</p>
+              <p className="text-[13px] text-[#a3a9b8]">Every ranking comes from a Postgres view. Each one is published verbatim with weights, evidence-ready rules, and a GitHub link.</p>
             </div>
-            <span className="text-[#00d4ff]/70 font-mono text-sm shrink-0">→</span>
+            <span className="text-[#a3a9b8] font-mono text-[15px] shrink-0">→</span>
           </div>
         </Link>
       </section>
 
       {/* Proof of Index */}
       <section id="proof-of-index" className="mb-10 scroll-mt-24">
-        <h2 className="text-lg font-bold text-white mb-3">Proof of Index — on-chain data integrity</h2>
-        <p className="text-sm text-white/55 leading-relaxed mb-4">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-3">Proof of Index — on-chain data integrity</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-4">
           Every night, AgentCrush computes a SHA-256 digest over that day&apos;s full snapshot export
           and notarizes it on Base. Once a digest is on-chain, the historical archive behind every
           ranking and every Ghost Index reading is tamper-evident — you don&apos;t have to trust that
           we didn&apos;t rewrite history, you can check. Oracle attestations from{' '}
-          <code className="font-mono text-white/65 text-xs">/api/oracle/attest</code> reference the
+          <code className="font-mono text-[#a3a9b8] text-[13px]">/api/oracle/attest</code> reference the
           latest digest.
         </p>
-        <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3 mb-3">
+        <div className="rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 mb-3">
           {proof ? (
-            <div className="space-y-1.5 text-xs">
-              <p><span className="font-mono text-white/35">latest digest</span>{' '}
-                <code className="font-mono text-white/70 break-all">{proof.digest_sha256}</code></p>
-              <p><span className="font-mono text-white/35">covers</span>{' '}
-                <span className="text-white/60">{proof.record_count.toLocaleString()} snapshot rows · {proof.snapshot_date}</span></p>
+            <div className="space-y-1.5 text-[13px]">
+              <p><span className="font-mono text-[#7a8296]">latest digest</span>{' '}
+                <code className="font-mono text-[#a3a9b8] break-all">{proof.digest_sha256}</code></p>
+              <p><span className="font-mono text-[#7a8296]">covers</span>{' '}
+                <span className="text-[#a3a9b8]">{proof.snapshot_date}</span></p>
               {proof.tx_hash ? (
-                <p><span className="font-mono text-white/35">notarized</span>{' '}
+                <p><span className="font-mono text-[#7a8296]">notarized</span>{' '}
                   <a href={`https://basescan.org/tx/${proof.tx_hash}`} target="_blank" rel="noopener noreferrer"
-                     className="text-[#39ff14]/80 hover:text-[#39ff14] font-mono break-all underline underline-offset-2">{proof.tx_hash}</a></p>
+                     className="text-[#a3a9b8] hover:text-[#a3a9b8] font-mono break-all underline underline-offset-2">{proof.tx_hash}</a></p>
               ) : (
-                <p><span className="font-mono text-white/35">notarized</span>{' '}
-                  <span className="text-amber-300/70">queued — digest computed, on-chain posting pending</span></p>
+                <p><span className="font-mono text-[#7a8296]">notarized</span>{' '}
+                  <span className="text-[#d4a24c]">queued — digest computed, on-chain posting pending</span></p>
               )}
             </div>
           ) : (
-            <p className="text-xs text-white/40">Initializing — the first daily digest posts after the next snapshot run.</p>
+            <p className="text-[13px] text-[#7a8296]">Initializing — the first daily digest posts after the next snapshot run.</p>
           )}
         </div>
-        <p className="text-xs text-white/40 leading-relaxed">
+        <p className="text-[13px] text-[#7a8296] leading-relaxed">
           Verify: recompute the SHA-256 over the canonical JSON of the day&apos;s snapshot rows
           (recursively key-sorted, rows ordered by id) and compare with the tx calldata. Full history:{' '}
-          <Link href="/api/proof-of-index/v1?history=30" className="text-[#39ff14]/70 hover:text-[#39ff14] font-mono">/api/proof-of-index/v1</Link>
+          <Link href="/api/proof-of-index/v1?history=30" className="text-[#a3a9b8] hover:text-[#a3a9b8] font-mono">/api/proof-of-index/v1</Link>
         </p>
       </section>
 
       {/* Ghost Index ingestion coverage */}
       <section id="ingestion-coverage" className="mb-10 scroll-mt-24">
-        <h2 className="text-lg font-bold text-white mb-3">Ghost Index ingestion coverage</h2>
-        <p className="text-sm text-white/55 leading-relaxed mb-4">
-          The <Link href="/ghost-index" className="text-[#00d4ff]/80 hover:text-[#00d4ff] underline underline-offset-2">Ghost Index</Link> counts an agent as &ldquo;alive&rdquo; when{' '}
-          <span className="font-mono text-white/70">activity_status = &lsquo;active&rsquo;</span> or{' '}
-          <span className="font-mono text-white/70">last_event_at</span> is within 30 days. Whether that signal exists depends on whether a worker writes to it for that category. v1.0 wires activity ingestion for some categories, not others — and we surface that gap honestly instead of reporting 0% for categories we&apos;re not actually measuring.
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-3">Ghost Index ingestion coverage</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-4">
+          The <Link href="/ghost-index" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Ghost Index</Link> counts an agent as &ldquo;alive&rdquo; when{' '}
+          <span className="font-mono text-[#a3a9b8]">activity_status = &lsquo;active&rsquo;</span> or{' '}
+          <span className="font-mono text-[#a3a9b8]">last_event_at</span> is within 30 days. Whether that signal exists depends on whether a worker writes to it for that category. v1.0 wires activity ingestion for some categories, not others — and we surface that gap honestly instead of reporting 0% for categories we&apos;re not actually measuring.
         </p>
-        <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-          <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-2.5 border-b border-white/[0.06] text-[10px] font-mono uppercase tracking-wider text-white/35">
+        <div className="rounded-xl border border-white/[0.08] bg-[#11141c] overflow-hidden">
+          <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-2.5 border-b border-white/[0.08] text-[12px] font-mono text-[#7a8296]">
             <span>Category</span>
             <span className="text-right">Ingestion source</span>
             <span className="text-right">Status</span>
@@ -400,19 +381,15 @@ export default async function MethodologyHubPage() {
             { cat: 'Service',        src: 'A2A ecosystem crawl — worker pending',     status: 'pending' },
             { cat: 'Tokenized',      src: 'Virtuals on-chain — worker pending',       status: 'pending' },
           ].map(({ cat, src, status }) => (
-            <div key={cat} className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 items-center border-b border-white/[0.04] last:border-b-0">
-              <span className="text-sm font-semibold text-white">{cat}</span>
-              <span className="text-xs text-white/45 text-right">{src}</span>
-              <span className={`text-[10px] font-mono font-bold tracking-wider rounded px-1.5 py-0.5 border ${
-                status === 'live'
-                  ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'
-                  : 'border-amber-400/40 bg-amber-400/10 text-amber-300'
-              }`}>{status.toUpperCase()}</span>
+            <div key={cat} className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 items-center border-b border-white/[0.08] last:border-b-0">
+              <span className="text-[15px] font-medium text-[#eef0f5]">{cat}</span>
+              <span className="text-[13px] text-[#7a8296] text-right">{src}</span>
+              <span className={`text-[10px] font-mono font-medium tracking-wider rounded px-1.5 py-0.5 border ${ status === 'live' ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-amber-400/40 bg-amber-400/10 text-amber-300' }`}>{status.toUpperCase()}</span>
             </div>
           ))}
         </div>
-        <p className="text-xs text-white/40 mt-3 leading-relaxed">
-          For pending categories the index correctly shows the agents as indexed-but-no-activity-signal — surfaced on <Link href="/ghost-index" className="text-[#00d4ff]/70 hover:text-[#00d4ff]">/ghost-index</Link> as <span className="font-mono text-white/55">pending</span> rather than 0%. The aggregate headline liveness number includes all categories: it&apos;s a lower bound, and will rise as ingestion coverage grows.
+        <p className="text-[13px] text-[#7a8296] mt-3 leading-relaxed">
+          For pending categories the index correctly shows the agents as indexed-but-no-activity-signal — surfaced on <Link href="/ghost-index" className="text-[#a3a9b8] hover:text-[#a3a9b8]">/ghost-index</Link> as <span className="font-mono text-[#a3a9b8]">pending</span> rather than 0%. The aggregate headline liveness number includes all categories: it&apos;s a lower bound, and will rise as ingestion coverage grows.
         </p>
       </section>
 
@@ -421,58 +398,58 @@ export default async function MethodologyHubPage() {
         <section key={m.slug} id={m.slug} className="mb-12 scroll-mt-24">
           <div className="flex items-baseline gap-3 mb-2">
             <AccentDot accent={m.accent} />
-            <h2 className="text-xl font-bold text-white">{m.name}</h2>
-            <span className="text-[10px] font-mono text-violet-300/80">{m.version}</span>
+            <h2 className="text-[20px] font-medium text-[#eef0f5]">{m.name}</h2>
+            <span className="text-[12px] font-mono text-[#a3a9b8]">{m.version}</span>
           </div>
-          <p className="text-sm text-white/55 leading-relaxed mb-5 max-w-2xl">{m.description}</p>
+          <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-5 max-w-2xl">{m.description}</p>
 
           <div className="mb-5">
-            <p className="text-xs font-mono uppercase tracking-widest text-white/35 mb-3">Signals</p>
+            <p className="text-[13px] font-mono text-[#7a8296] mb-3">Signals</p>
             <div className="space-y-2">
               {m.signals.map((s) => (
-                <div key={s.label} className="grid grid-cols-[auto_1fr] md:grid-cols-[200px_64px_1fr] gap-3 rounded-lg border border-white/[0.06] bg-white/[0.015] px-4 py-3">
-                  <span className="text-sm font-semibold text-white">{s.label}</span>
-                  <span className="text-xs font-mono tabular-nums text-violet-300 hidden md:inline">{s.weight != null ? `${s.weight}%` : 'dynamic'}</span>
-                  <div className="text-xs text-white/55 leading-relaxed">
-                    <span className="block md:hidden text-[10px] font-mono text-violet-300 mb-1">{s.weight != null ? `${s.weight}% weight` : 'dynamic weight'}</span>
+                <div key={s.label} className="grid grid-cols-[auto_1fr] md:grid-cols-[200px_64px_1fr] gap-3 rounded-lg border border-white/[0.08] bg-white/[0.015] px-4 py-3">
+                  <span className="text-[15px] font-medium text-[#eef0f5]">{s.label}</span>
+                  <span className="text-[13px] font-mono tabular-nums text-[#a3a9b8] hidden md:inline">{s.weight != null ? `${s.weight}%` : 'dynamic'}</span>
+                  <div className="text-[13px] text-[#a3a9b8] leading-relaxed">
+                    <span className="block md:hidden text-[12px] font-mono text-[#a3a9b8] mb-1">{s.weight != null ? `${s.weight}% weight` : 'dynamic weight'}</span>
                     <span>{s.note}</span>
-                    <code className="block mt-1.5 px-2 py-1 bg-white/[0.03] text-white/45 rounded font-mono text-[10px] overflow-x-auto">{s.formula}</code>
+                    <code className="block mt-1.5 px-2 py-1 bg-[#11141c] text-[#7a8296] rounded font-mono text-[12px] overflow-x-auto">{s.formula}</code>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="mb-5 rounded-lg border border-emerald-400/15 bg-emerald-400/[0.03] px-4 py-3">
-            <p className="text-xs font-semibold text-emerald-300/80 mb-1">Evidence-ready rule</p>
-            <p className="text-xs text-white/55 leading-relaxed">{m.rule}</p>
+          <div className="mb-5 rounded-lg border border-white/[0.08] bg-white/[0.04] px-4 py-3">
+            <p className="text-[13px] font-medium text-[#4cc38a] mb-1">Evidence-ready rule</p>
+            <p className="text-[13px] text-[#a3a9b8] leading-relaxed">{m.rule}</p>
           </div>
 
-          <div className="mb-3 rounded-lg border border-white/[0.07] bg-white/[0.015] px-4 py-3">
-            <p className="text-xs font-semibold text-white/50 mb-2">Scope &amp; coverage <span className="font-normal text-white/30">— what this version measures, and what&apos;s next</span></p>
-            <ul className="space-y-1.5 text-xs text-white/55 leading-relaxed list-disc list-inside">
+          <div className="mb-3 rounded-lg border border-white/[0.08] bg-white/[0.015] px-4 py-3">
+            <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">Scope &amp; coverage <span className="font-normal text-[#7a8296]">— what this version measures, and what&apos;s next</span></p>
+            <ul className="space-y-1.5 text-[13px] text-[#a3a9b8] leading-relaxed list-disc list-inside">
               {m.limitations.map((l, i) => <li key={i}>{l}</li>)}
             </ul>
           </div>
 
           {m.changelog && m.changelog.length > 0 && (
-            <div className="mb-5 rounded-lg border border-white/[0.06] bg-white/[0.01] overflow-hidden">
-              <p className="text-[10px] font-mono uppercase tracking-widest text-white/30 px-4 pt-3 pb-2 border-b border-white/[0.05]">
+            <div className="mb-5 rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
+              <p className="text-[12px] font-mono text-[#7a8296] px-4 pt-3 pb-2 border-b border-white/[0.08]">
                 Changelog
               </p>
               <div className="divide-y divide-white/[0.04]">
                 {m.changelog.map((entry) => (
                   <div key={entry.version} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
-                    <span className="text-[10px] font-mono font-bold text-violet-300/80 shrink-0">{entry.version}</span>
-                    <span className="text-[10px] font-mono text-white/25 shrink-0">{entry.date}</span>
-                    <span className="text-xs text-white/45 leading-relaxed">{entry.summary}</span>
+                    <span className="text-[12px] font-mono font-medium text-[#a3a9b8] shrink-0">{entry.version}</span>
+                    <span className="text-[12px] font-mono text-[#7a8296] shrink-0">{entry.date}</span>
+                    <span className="text-[13px] text-[#7a8296] leading-relaxed">{entry.summary}</span>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          <Link href={m.page} className="inline-flex items-center gap-1 text-xs font-mono text-violet-300 hover:text-violet-200 transition-colors">
+          <Link href={m.page} className="inline-flex items-center gap-1 text-[13px] font-mono text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
             See the {m.name.toLowerCase()} ranking →
           </Link>
         </section>
@@ -480,27 +457,27 @@ export default async function MethodologyHubPage() {
 
       {/* For LLMs / developers */}
       <section className="mb-10">
-        <h2 className="text-lg font-bold text-white mb-3">For machine consumers</h2>
-        <p className="text-sm text-white/55 leading-relaxed mb-4">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-3">For machine consumers</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-4">
           The same methodology is exposed via our MCP server. LLMs (Claude Desktop, Cursor, custom agents) can query AgentCrush as a live data layer and explain ranking decisions accurately.
         </p>
-        <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3 mb-4">
-          <p className="text-xs font-mono text-white/40 mb-2">Endpoint</p>
-          <code className="text-xs text-white/75 font-mono">POST https://agentcrush.xyz/api/mcp/v1</code>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3 mb-4">
+          <p className="text-[13px] font-mono text-[#7a8296] mb-2">Endpoint</p>
+          <code className="text-[13px] text-[#a3a9b8] font-mono">POST https://agentcrush.xyz/api/mcp/v1</code>
         </div>
-        <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3 mb-4">
-          <p className="text-xs font-mono text-white/40 mb-2">Discovery</p>
-          <code className="text-xs text-white/75 font-mono">GET https://agentcrush.xyz/.well-known/mcp.json</code>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3 mb-4">
+          <p className="text-[13px] font-mono text-[#7a8296] mb-2">Discovery</p>
+          <code className="text-[13px] text-[#a3a9b8] font-mono">GET https://agentcrush.xyz/.well-known/mcp.json</code>
         </div>
-        <Link href="/developers/mcp" className="inline-flex items-center gap-1 text-xs font-mono text-violet-300 hover:text-violet-200 transition-colors">
+        <Link href="/developers/mcp" className="inline-flex items-center gap-1 text-[13px] font-mono text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
           Full MCP docs →
         </Link>
       </section>
 
       {/* Version diff archive */}
       <section className="mb-10">
-        <h2 className="text-lg font-bold text-white mb-4">Version history</h2>
-        <p className="text-sm text-white/50 leading-relaxed mb-5">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Version history</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-5">
           Each version bump changes signal weights, adds new signals, or adjusts the evidence-ready rule. Agents that were borderline evidence-ranked may move when a methodology version changes.
         </p>
         <div className="space-y-4">
@@ -551,24 +528,20 @@ export default async function MethodologyHubPage() {
               ],
             },
           ].map((ver) => (
-            <div key={ver.version} className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-              <div className="flex flex-wrap items-baseline gap-3 px-4 py-3 border-b border-white/[0.05]"
+            <div key={ver.version} className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
+              <div className="flex flex-wrap items-baseline gap-3 px-4 py-3 border-b border-white/[0.08]"
                 style={{ borderLeftColor: ver.color, borderLeftWidth: 2 }}>
-                <span className="font-mono text-sm font-bold" style={{ color: ver.color }}>{ver.version}</span>
-                <span className="text-xs text-white/40">{ver.category}</span>
-                <span className="text-xs font-mono text-white/25 ml-auto">{ver.date}</span>
+                <span className="font-mono text-[15px] font-medium" style={{ color: ver.color }}>{ver.version}</span>
+                <span className="text-[13px] text-[#7a8296]">{ver.category}</span>
+                <span className="text-[13px] font-mono text-[#7a8296] ml-auto">{ver.date}</span>
               </div>
               <div className="px-4 py-3 space-y-2">
                 {ver.changes.map((c, i) => (
-                  <div key={i} className="flex gap-3 text-xs leading-relaxed">
-                    <span className={`shrink-0 font-mono font-bold mt-0.5 ${
-                      c.type === 'added' ? 'text-emerald-400' :
-                      c.type === 'adjusted' ? 'text-amber-400' :
-                      'text-violet-400'
-                    }`}>
+                  <div key={i} className="flex gap-3 text-[13px] leading-relaxed">
+                    <span className={`shrink-0 font-mono font-medium mt-0.5 ${ c.type === 'added' ? 'text-emerald-400' : c.type === 'adjusted' ? 'text-amber-400' : 'text-violet-400' }`}>
                       {c.type === 'added' ? '+ added' : c.type === 'adjusted' ? '~ adjusted' : '→ impact'}
                     </span>
-                    <span className="text-white/50">{c.text}</span>
+                    <span className="text-[#a3a9b8]">{c.text}</span>
                   </div>
                 ))}
               </div>
@@ -577,10 +550,10 @@ export default async function MethodologyHubPage() {
         </div>
       </section>
 
-      <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-        <Link href="/rankings" className="hover:text-white/70 transition-colors">All Rankings →</Link>
-        <Link href="/labs" className="hover:text-white/70 transition-colors">Labs →</Link>
-        <Link href="/developers" className="hover:text-white/70 transition-colors">Developer docs →</Link>
+      <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+        <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All Rankings →</Link>
+        <Link href="/labs" className="hover:text-[#a3a9b8] transition-colors">Labs →</Link>
+        <Link href="/developers" className="hover:text-[#a3a9b8] transition-colors">Developer docs →</Link>
       </div>
 
     </main>
