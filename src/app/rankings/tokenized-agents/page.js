@@ -1,3 +1,5 @@
+import RankingShell from '@/components/rankings/RankingShell'
+import RankingList from '@/components/rankings/RankingList'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
 
@@ -150,189 +152,16 @@ export default async function TokenizedRankingsPage() {
     })),
   }
 
+  const listRows = rows.filter((r) => r.evidence_ready_for_public_rank).sort((a, b) => (a.rank_in_tokenized ?? 1e9) - (b.rank_in_tokenized ?? 1e9)).map((r) => ({ handle: r.handle, name: r.display_name || r.virtuals_name, avatar: null, rank: r.rank_in_tokenized, score: r.tokenized_score, delta: r.weekly_delta || 0, signals: { mc: r.market_cap_score, liq: r.liquidity_volume_score, hold: r.holders_basket_score, mom: r.price_momentum_score } }))
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
+    <RankingShell
+      active="/rankings/tokenized-agents"
+      title="Tokenized agents"
+      intro="Agents with an on-chain token, ranked on market data rather than marketing."
+      signalsNote="Signals: market value, liquidity and trading volume, how widely the token is held, and price momentum. A rank is not investment advice."
+    >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-
-      {/* Header */}
-      <div className="mb-4">
-        <div className="flex items-center gap-3 mb-3">
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest" style={{ color: CAT_COLOR }}>TIER 02 · CATEGORY · TOKENIZED</span>
-          <div style={{ flex: 1, height: 1, background: `${CAT_COLOR_RGBA}0.2)` }} />
-        </div>
-        <h1 className="text-2xl font-bold text-white tracking-tight" style={{ fontFamily: "var(--font-michroma,'Michroma',sans-serif)" }}>
-          Tokenized <span style={{ color: CAT_COLOR, textShadow: `0 0 20px ${CAT_COLOR_RGBA}0.5)` }}>Rankings</span>
-        </h1>
-        <p className="mt-1 font-mono text-xs text-white/40">
-          {evidenceReadyCount} evidence-ranked ·{' '}{trackedCount} total tracked ·{' '}
-          <span style={{ color: '#4ade80' }}>{risingCount} rising</span>
-          {' · '}
-          <Link href="/methodology#tokenized" className="text-white/35 hover:text-white/60 transition-colors underline underline-offset-2">methodology v1.1 →</Link>
-        </p>
-      </div>
-
-      {/* Breadcrumb */}
-      <div className="mb-4 flex items-center gap-2 font-mono text-[11px]">
-        <Link href="/rankings" className="text-white/35 hover:text-white/60 transition-colors">← All rankings</Link>
-        <span className="text-white/15">·</span>
-        <span className="text-white/50">Tokenized</span>
-      </div>
-
-      {/* Evidence explanation */}
-      <div className="mb-4 rounded-lg border px-4 py-3 font-mono text-[11px] text-white/50 leading-relaxed"
-        style={{ borderColor: `${CAT_COLOR_RGBA}0.15)`, background: `${CAT_COLOR_RGBA}0.03)` }}>
-        Economics-first ranking. ≥3 of 6 signals AND ≥1 economic signal (market cap, liquidity, or holders &gt; 0). A $100M market cap with $5K liquidity does not outrank a $5M cap with $500K liquidity — honeypot protection.{' '}
-        <Link href="/methodology#tokenized" className="text-white/40 hover:text-white/70 transition-colors underline underline-offset-2">Full methodology →</Link>
-      </div>
-
-      {/* Weekly Narrative */}
-      {weeklyStory && (
-        <div className="mb-4 relative rounded-lg bg-[#0a0a14] border border-white/[0.08] px-4 py-3 overflow-hidden">
-          <CornerAccent />
-          <div className="flex items-center gap-1.5 mb-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: CAT_COLOR }}>◆ WEEKLY NARRATIVE</span>
-          </div>
-          <p className="font-mono text-sm text-white/80 leading-relaxed">{weeklyStory}</p>
-        </div>
-      )}
-
-      {/* Movers strip */}
-      {(topRisers.length > 0 || topFallers.length > 0) && (
-        <div className="my-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {topRisers.length > 0 && (
-            <div className="relative rounded-lg bg-[#0a0a14] border border-white/[0.08] px-3 py-2.5 overflow-hidden">
-              <CornerAccent />
-              <div className="font-mono text-[9px] font-bold uppercase tracking-widest mb-2" style={{ color: CAT_COLOR }}>↑ RISING NOW</div>
-              <div className="space-y-1.5">
-                {topRisers.map(r => (
-                  <div key={r.handle} className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-mono text-[10px] text-white/30 tabular-nums w-4 text-right shrink-0">
-                        {r.rank_in_tokenized ? `#${r.rank_in_tokenized}` : '—'}
-                      </span>
-                      <span className="font-mono text-sm text-white/70 truncate">{r.virtuals_name || r.display_name || r.handle}</span>
-                    </div>
-                    <span className="font-mono text-sm font-bold tabular-nums shrink-0" style={{ color: '#4ade80', textShadow: '0 0 8px rgba(74,222,128,0.6)' }}>+{r.weekly_delta}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {topFallers.length > 0 && (
-            <div className="relative rounded-lg bg-[#0a0a14] border border-white/[0.08] px-3 py-2.5 overflow-hidden">
-              <CornerAccent />
-              <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-red-400/60 mb-2">↓ BIGGEST FALLERS</div>
-              <div className="space-y-1.5">
-                {topFallers.map(r => (
-                  <div key={r.handle} className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-mono text-[10px] text-white/30 tabular-nums w-4 text-right shrink-0">
-                        {r.rank_in_tokenized ? `#${r.rank_in_tokenized}` : '—'}
-                      </span>
-                      <span className="font-mono text-sm text-white/70 truncate">{r.virtuals_name || r.display_name || r.handle}</span>
-                    </div>
-                    <span className="font-mono text-sm font-bold text-red-400 tabular-nums shrink-0">{r.weekly_delta}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Signals reference — condensed */}
-      <div className="mb-4">
-        <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-white/30 mb-2">Signals</div>
-        <div className="flex flex-wrap gap-1.5">
-          {SIGNAL_SOURCES.map(s => (
-            <span key={s.name} className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.02] px-2 py-1 font-mono text-[11px]">
-              <span style={{ color: CAT_COLOR }}>{s.name}</span>
-              <span className="text-white/30 tabular-nums">{s.weight}%</span>
-              <StatusBadge status={s.status} />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {viewMissing && (
-        <div className="mb-4 rounded-lg border border-amber-400/20 bg-amber-400/[0.03] px-4 py-3 text-xs text-amber-300/80">
-          Scoring view not yet applied — showing agent metadata only.
-        </div>
-      )}
-
-      {rows.length === 0 ? (
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-5 py-8 text-center mb-6">
-          <p className="text-sm text-white/55">No tokenized agents tracked yet.</p>
-        </div>
-      ) : (
-        <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] overflow-hidden mb-6">
-          <div className="hidden md:grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto_auto_auto] gap-3 px-4 py-2.5 border-b border-white/[0.06] text-[10px] font-mono uppercase tracking-wider text-white/35">
-            <span>#</span><span>Agent</span>
-            <span className="text-right" title="Market Cap">MC</span>
-            <span className="text-right" title="Liquidity + Volume">L+V</span>
-            <span className="text-right" title="Holders">HLD</span>
-            <span className="text-right" title="Momentum">MOM</span>
-            <span className="text-right" title="TVL">TVL</span>
-            <span className="text-right" title="Social">SOC</span>
-            <span className="text-right">Score</span>
-          </div>
-
-          {rows.map(r => (
-            <Link key={r.agent_id} href={`/agent/${encodeURIComponent(r.handle)}`}
-              className="block border-b border-white/[0.04] last:border-b-0 hover:bg-white/[0.025] transition-colors">
-              <div className="grid grid-cols-[auto_1fr_auto_auto_auto_auto_auto_auto_auto] gap-3 items-center px-4 py-3">
-                <span className="text-xs font-mono text-white/35 w-6 tabular-nums">
-                  {r.evidence_ready_for_public_rank ? `#${r.rank_in_tokenized}` : '—'}
-                </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-sm font-semibold text-white truncate">{r.virtuals_name || r.display_name || r.handle}</span>
-                    {r.virtuals_ticker && <span className="text-[10px] font-mono text-violet-400">${r.virtuals_ticker}</span>}
-                    {r.evidence_ready_for_public_rank ? (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 rounded px-1.5 py-0.5">evidence-ranked</span>
-                    ) : (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-white/40 bg-white/[0.04] border border-white/[0.07] rounded px-1.5 py-0.5">indexed</span>
-                    )}
-                    {(r.weekly_delta || 0) > 0 && <span className="font-mono text-[10px] font-bold text-emerald-400">+{r.weekly_delta}</span>}
-                    {(r.weekly_delta || 0) < 0 && <span className="font-mono text-[10px] font-bold text-red-400">{r.weekly_delta}</span>}
-                    {r.secondary_categories?.includes('tokenized') && r.primary_category !== 'tokenized' && (
-                      <span className="text-[10px] uppercase tracking-wider text-white/35">secondary</span>
-                    )}
-                  </div>
-                  <div className="text-[11px] text-white/35 mt-0.5 truncate">
-                    MC {formatUsd(r.market_cap_usd)} · Liq {formatUsd(r.liquidity_usd)} · TVL {formatUsd(r.tvl_usd)}
-                    {r.holders ? <span className="text-white/25"> · {r.holders.toLocaleString()} holders</span> : null}
-                  </div>
-                </div>
-                <span className="text-xs font-mono tabular-nums text-white/55 w-10 text-right">{r.market_cap_score != null ? r.market_cap_score : <CoverageDot />}</span>
-                <span className="text-xs font-mono tabular-nums w-10 text-right">{r.liquidity_volume_score != null ? r.liquidity_volume_score : <CoverageDot />}</span>
-                <span className="text-xs font-mono tabular-nums w-10 text-right">{r.holders_basket_score != null ? r.holders_basket_score : <CoverageDot />}</span>
-                <span className="text-xs font-mono tabular-nums w-10 text-right">{r.price_momentum_score != null ? r.price_momentum_score : <CoverageDot />}</span>
-                <span className="text-xs font-mono tabular-nums w-10 text-right">{r.tvl_score != null ? r.tvl_score : <CoverageDot />}</span>
-                <span className="text-xs font-mono tabular-nums w-10 text-right">{r.social_score != null ? r.social_score : <CoverageDot />}</span>
-                <span className="text-sm font-mono font-bold tabular-nums text-white w-12 text-right">{r.tokenized_score || '—'}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {/* Cross-link strip */}
-      <div className="mt-8 border-t border-white/[0.06] pt-5">
-        <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-white/30 mb-3">Other rankings</div>
-        <div className="flex flex-wrap gap-2">
-          {OTHER_CATS.map(c => (
-            <Link key={c.href} href={c.href}
-              className="rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 font-mono text-xs hover:border-white/20 transition-colors"
-              style={{ color: c.color }}>
-              {c.label} →
-            </Link>
-          ))}
-          <Link href="/methodology#tokenized" className="rounded-md border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 font-mono text-xs text-white/40 hover:text-white/70 hover:border-white/20 transition-colors">
-            Methodology →
-          </Link>
-        </div>
-      </div>
-    </main>
+      <RankingList rows={listRows} signals={[{ key: 'mc', label: 'Market value' }, { key: 'liq', label: 'Liquidity' }, { key: 'hold', label: 'Holders' }, { key: 'mom', label: 'Momentum' }]} initialQuery={''} />
+    </RankingShell>
   )
 }

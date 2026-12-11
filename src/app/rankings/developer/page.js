@@ -18,6 +18,8 @@ export const metadata = {
   },
 }
 
+import RankingShell from '@/components/rankings/RankingShell'
+import RankingList from '@/components/rankings/RankingList'
 import SearchableRankings from '@/components/rankings/SearchableRankings'
 import HowCalculatedBar from '@/components/rankings/HowCalculatedBar'
 import Link from 'next/link'
@@ -191,131 +193,16 @@ export default async function RankingsPage({ searchParams }) {
   const topRisers = rows.filter((r) => (r.weekly_delta || 0) > 0).sort((a, b) => b.weekly_delta - a.weekly_delta).slice(0, 5)
   const topFallers = rows.filter((r) => (r.weekly_delta || 0) < 0).sort((a, b) => a.weekly_delta - b.weekly_delta).slice(0, 5)
 
+  const listRows = rows.map((r) => ({ handle: r.handle, name: r.display_name, avatar: r.avatar_url, rank: r.global_rank, score: r.score_total, delta: r.weekly_delta || 0, signals: { gh: r.github_score, pkg: r.package_usage_score, dep: r.dependency_score, doc: r.docs_quality_score } }))
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
-      {/* Header */}
-      <div className="mb-4">
-        <div className="flex items-center gap-3 mb-3">
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest" style={{ color: '#00d4ff' }}>TIER 02</span>
-          <div style={{ flex: 1, height: 1, background: 'rgba(0,212,255,0.25)' }} />
-        </div>
-        <h1 className="text-2xl font-bold text-white tracking-tight" style={{ fontFamily: "var(--font-michroma,'Michroma',sans-serif)" }}>
-          Evidence <span style={{ color: '#00d4ff', textShadow: '0 0 20px rgba(0,212,255,0.5)' }}>Rankings</span>
-        </h1>
-        <p className="mt-1 font-mono text-xs text-white/40">
-          {rows.length} evidence-ranked ·{' '}
-          {totalIndexed ?? 0} total indexed ·{' '}
-          <span style={{ color: '#4ade80' }}>{risingCount} rising</span>
-          {latestRanking?.computed_at ? (
-            <> · <span className="text-white/30">updated {formatRelativeTime(latestRanking.computed_at)}</span></>
-          ) : null}
-          {' '}·{' '}
-          <Link href="/explore" className="text-white/35 hover:text-white/60 transition-colors underline underline-offset-2">
-            browse all agents →
-          </Link>
-        </p>
-      </div>
-
-      {/* Breadcrumb back to hub */}
-      <div className="mb-4 flex items-center gap-2 font-mono text-[11px]">
-        <Link href="/rankings" className="text-white/35 hover:text-white/60 transition-colors">← All rankings</Link>
-        <span className="text-white/15">·</span>
-        <span className="text-white/50">Developer</span>
-      </div>
-
-      {/* Evidence explanation */}
-      <div className="mb-4 rounded-lg border border-[rgba(57,255,20,0.15)] bg-[rgba(57,255,20,0.04)] px-4 py-3 font-mono text-[11px] text-white/50 leading-relaxed">
-        These rankings include only agents with enough public evidence to score reliably. Signals include GitHub activity, package usage, dependency adoption, docs quality, ecosystem relationships, and public discourse. The list grows automatically as indexed agents accumulate evidence.{' '}
-        <Link href="/methodology" className="text-white/40 hover:text-white/70 transition-colors underline underline-offset-2">Methodology →</Link>
-      </div>
-
-      {/* Weekly Narrative */}
-      {weeklyStory && (
-        <div className="mb-4 relative rounded-lg bg-[#0a0a14] border border-white/[0.08] px-4 py-3 overflow-hidden">
-          <CornerAccent />
-          <div className="flex items-center gap-1.5 mb-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest" style={{ color: '#e91e80' }}>◆ WEEKLY NARRATIVE</span>
-          </div>
-          <p className="font-mono text-sm text-white/80 leading-relaxed">{weeklyStory}</p>
-        </div>
-      )}
-
-      <HowCalculatedBar />
-
-      {/* Movers strip */}
-      {(topRisers.length > 0 || topFallers.length > 0) && (
-        <div className="my-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {topRisers.length > 0 && (
-            <div className="relative rounded-lg bg-[#0a0a14] border border-white/[0.08] px-3 py-2.5 overflow-hidden">
-              <CornerAccent />
-              <div className="font-mono text-[9px] font-bold uppercase tracking-widest mb-2" style={{ color: '#e91e80' }}>↑ RISING NOW</div>
-              <div className="space-y-1.5">
-                {topRisers.map((r) => (
-                  <div key={r.handle} className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-mono text-[10px] text-white/30 tabular-nums w-4 text-right shrink-0">#{r.global_rank}</span>
-                      <span className="font-mono text-sm text-white/70 truncate">{r.display_name || r.handle}</span>
-                    </div>
-                    <span className="font-mono text-sm font-bold tabular-nums shrink-0" style={{ color: '#4ade80', textShadow: '0 0 8px rgba(74,222,128,0.6)' }}>+{r.weekly_delta}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {topFallers.length > 0 && (
-            <div className="relative rounded-lg bg-[#0a0a14] border border-white/[0.08] px-3 py-2.5 overflow-hidden">
-              <CornerAccent />
-              <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-red-400/60 mb-2">↓ BIGGEST FALLERS</div>
-              <div className="space-y-1.5">
-                {topFallers.map((r) => (
-                  <div key={r.handle} className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-mono text-[10px] text-white/30 tabular-nums w-4 text-right shrink-0">#{r.global_rank}</span>
-                      <span className="font-mono text-sm text-white/70 truncate">{r.display_name || r.handle}</span>
-                    </div>
-                    <span className="font-mono text-sm font-bold text-red-400 tabular-nums shrink-0">{r.weekly_delta}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Per-category counts — display only, mirrors /categories source-of-truth */}
-      {categoryCounts.length > 0 && (
-        <div className="mb-4">
-          <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-white/30 mb-2">
-            Indexed by category
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {categoryCounts.map((c) => (
-              <span
-                key={c.name}
-                className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[11px] text-white/60"
-              >
-                <span>{c.name}</span>
-                <span className="tabular-nums text-white/40">{c.count}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <SearchableRankings rows={rows} initialQuery={initialQuery} />
-
-      {/* Explore link */}
-      <div className="mt-8 text-center">
-        <p className="font-mono text-xs text-white/30 mb-2">
-          Only showing {rows.length} evidence-ranked agents. {(totalIndexed ?? 0) - rows.length} more are indexed but lack sufficient evidence.
-        </p>
-        <Link
-          href="/explore"
-          className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.03] px-4 py-2 font-mono text-xs text-white/50 hover:text-white hover:border-white/20 transition-colors"
-        >
-          View all indexed agents →
-        </Link>
-      </div>
-    </main>
+    <RankingShell
+      active="/rankings/developer"
+      title="Developer agents"
+      intro="Open-source agents and frameworks you can build with, ranked on how much they are really used."
+      signalsNote="Signals: GitHub activity, package downloads, how many other projects depend on it, and docs quality. Each is scored 0 to 100."
+    >
+      
+      <RankingList rows={listRows} signals={[{ key: 'gh', label: 'GitHub' }, { key: 'pkg', label: 'Packages' }, { key: 'dep', label: 'Used by' }, { key: 'doc', label: 'Docs' }]} initialQuery={initialQuery} />
+    </RankingShell>
   )
 }
