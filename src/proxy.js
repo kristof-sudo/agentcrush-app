@@ -117,6 +117,44 @@ const x402Handler = paymentProxy(
       },
     },
 
+    '/api/agent/:handle/deep-check': {
+      accepts: [
+        {
+          scheme: 'exact',
+          price: '$0.02',
+          network: 'eip155:8453',
+          payTo: PAY_TO,
+        },
+      ],
+      description:
+        'AgentCrush deep check: the background check for an AI agent before you hire or pay it. Verdict (go/caution/no-go), risk flags, raw signals, 90-day daily record (active days, rank range, score trend) and on-chain proof (latest day anchored on Base, inclusion flag). Free basic verdict at /api/trust/evaluate.',
+      mimeType: 'application/json',
+      extensions: {
+        bazaar: {
+          discoverable: true,
+          category: 'reputation',
+          tags: ['ai-agents', 'background-check', 'trust', 'verification', 'due-diligence', 'kya'],
+          ...declareDiscoveryExtension({
+            method: 'GET',
+            pathParams: { handle: 'crewai' },
+            pathParamsSchema: {
+              properties: { handle: { type: 'string', description: 'Agent handle slug (e.g. "crewai")' } },
+              required: ['handle'],
+            },
+            output: {
+              example: {
+                product: 'AgentCrush deep check',
+                handle: 'crewai',
+                verdict: 'go',
+                record: { window_days: 90, days_recorded: 90, active_days: 88, best_rank: 3, worst_rank: 7, score_trend: 'flat' },
+                proof: { anchored_day: '2026-12-10', agent_included: true, chain: 'base', tx_url: 'https://basescan.org/tx/0x…' },
+              },
+            },
+          }).bazaar,
+        },
+      },
+    },
+
     '/api/agent/:handle/trust-summary': {
       accepts: [
         {
@@ -441,6 +479,7 @@ export const config = {
     '/api/claim-requests/:path*',
     '/api/admin/:path*',
     '/api/build-approvals/:path*',
+    '/api/agent/:path*/deep-check',
     '/api/agent/:path*/trust-summary',
     '/api/agent/:path*/history',
     '/api/agent/:path*/verification-status',

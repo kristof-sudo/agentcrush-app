@@ -1,0 +1,106 @@
+/**
+ * GET /api/agent/:handle/deep-check
+ *
+ * The paid background check: everything an agent needs before it hires or pays
+ * another agent, in one call.
+ *   - verdict (go / caution / no-go) + risk flags + raw signals (full trust evaluation)
+ *   - daily record for the last 90 days: active days, rank range, score trend
+ *   - on-chain proof: the latest day anchored on Base and whether this agent is in it
+ *
+ * Payment: $0.02 per call via x402 (gated in src/proxy.js). Price approved by Kris 2026-12-11.
+ * The free basic verdict stays at /api/trust/evaluate.
+ */
+import { createClient } from '@supabase/supabase-js'
+import { evaluateTrust, TRUST_EVAL_CORS as CORS } from '@/lib/trustEval'
+import { latestAnchor, agentInSnapshot } from '@/lib/anchorProof'
+
+export const runtime = 'nodejs'
+const DAYS = 90
+
+export async function OPTIONS() {
+  return new Response(null, { status: 204, headers: CORS })
+}
+
+function service() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    { global: { fetch: (url, opts = {}) => fetch(url, { ...opts, cache: 'no-store' }) } }
+  )
+}
+
+export async function GET(_req, context) {
+  const { handle } = await context.params
+  if (!handle || !handle.trim()) {
+    return Response.json({ error: 'Missing agent handle.' }, { status: 400, headers: CORS })
+  }
+
+  const evalRes = await evaluateTrust({ handle: handle.trim(), depth: 'full' })
+  if (evalRes.status !== 200) {
+    return Response.json(evalRes.body, { status: evalRes.status, headers: CORS })
+  }
+
+  const db = service()
+  const { data: agent } = await db.from('agents').select('id, handle').ilike('handle', handle.trim()).maybeSingle()
+
+  let record = null
+  let proof = null
+  if (agent) {
+    const since = new Date(Date.now() - DAYS * 86400e3).toISOString().slice(0, 10)
+    const { data: rows } = await db
+      .from('agent_snapshots')
+      .select('snapshot_date, rank, score, is_alive')
+      .eq('agent_id', agent.id)
+      .gt('snapshot_date', since)
+      .order('snapshot_date', { ascending: true })
+    const days = (rows || []).map(r => ({ date: r.snapshot_date, rank: r.rank, score: r.score, active: r.is_alive }))
+    const ranks = days.map(d => d.rank).filter(r => r != null)
+    const first = days[0], last = days[days.length - 1]
+    let trend = 'flat'
+    if (first?.score > 0 && last?.score != null) {
+      if (last.score > first.score * 1.05) trend = 'rising'
+      else if (last.score < first.score * 0.95) trend = 'falling'
+    }
+    const activeDays = days.filter(d => d.active).length
+    const aliveNow = evalRes.body.liveness === 'alive'
+    // Same rule as the homepage check card: go = active now and on 80%+ of recorded days.
+    const recordVerdict = !aliveNow ? 'no-go'
+      : days.length && activeDays / days.length >= 0.8 ? 'go'
+      : 'caution'
+    record = {
+      verdict: recordVerdict,
+      verdict_rule: 'go = active now and active on 80%+ of recorded days; caution = active now; no-go = not active',
+      window_days: DAYS,
+      days_recorded: days.length,
+      active_days: activeDays,
+      best_rank: ranks.length ? Math.min(...ranks) : null,
+      worst_rank: ranks.length ? Math.max(...ranks) : null,
+      score_trend: trend,
+      daily: days,
+    }
+
+    const anchor = await latestAnchor(db)
+    if (anchor) {
+      proof = {
+        anchored_day: anchor.snapshot_date,
+        agent_included: await agentInSnapshot(db, agent.id, anchor.snapshot_date),
+        merkle_root: anchor.merkle_root,
+        chain: anchor.chain || 'base',
+        tx_hash: anchor.tx_hash,
+        tx_url: anchor.tx_hash ? `https://basescan.org/tx/${anchor.tx_hash}` : null,
+        verify_url: `https://agentcrush.xyz/api/verify/agent/${agent.handle}`,
+      }
+    }
+  }
+
+  return Response.json(
+    {
+      product: 'AgentCrush deep check',
+      ...evalRes.body,
+      record,
+      proof,
+      methodology: 'https://agentcrush.xyz/methodology',
+    },
+    { status: 200, headers: { ...CORS, 'Cache-Control': 'no-store' } }
+  )
+}
