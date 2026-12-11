@@ -100,7 +100,7 @@ export default function DayVerifier({ days = [] }) {
         <select
           value={date}
           onChange={(e) => { setDate(e.target.value); setState('idle'); setResult(null) }}
-          className="rounded-lg border border-white/[0.12] bg-black/30 px-3 py-2.5 font-mono text-sm text-white outline-none focus:border-[#39ff14]/50"
+          className="rounded-lg border border-white/[0.12] bg-black/30 px-3 py-2.5 font-mono text-[15px] text-[#eef0f5] outline-none focus:border-white/[0.08]"
         >
           {days.map((d) => (
             <option key={d.snapshot_date} value={d.snapshot_date} className="bg-black">
@@ -111,34 +111,34 @@ export default function DayVerifier({ days = [] }) {
         <button
           onClick={verify}
           disabled={busy || !date}
-          className="rounded-lg bg-[#39ff14]/90 px-5 py-2.5 font-mono text-sm font-bold text-black transition-all hover:brightness-110 disabled:opacity-40"
+          className="h-10 rounded-lg bg-[#e91e80] px-5 text-[15px] font-medium text-white transition-colors hover:bg-[#d11a73] disabled:opacity-40"
         >
           {busy ? 'Verifying…' : 'Verify this day →'}
         </button>
       </div>
 
       {busy && (
-        <p className="mt-3 font-mono text-[11px] text-white/45 animate-pulse">
+        <p className="mt-3 font-mono text-[12px] text-[#7a8296]">
           ⟳ {progress}
         </p>
       )}
 
       {state === 'error' && result?.error && (
-        <p className="mt-3 font-mono text-xs text-red-400/80">Could not verify: {result.error}</p>
+        <p className="mt-3 font-mono text-[13px] text-[#e5484d]">Could not verify: {result.error}</p>
       )}
 
       {state === 'done' && result && result.match && (
-        <div className="mt-4 rounded-lg border border-[#39ff14]/30 bg-[rgba(57,255,20,0.06)] px-4 py-3">
-          <div className="font-mono text-sm font-bold text-[#39ff14]">✓ ROOT MATCHES</div>
-          <div className="mt-1 font-mono text-[10px] text-white/50 break-all">
+        <div className="mt-4 rounded-lg border border-white/[0.08] bg-[rgba(57,255,20,0.06)] px-4 py-3">
+          <div className="text-[15px] font-medium text-[#4cc38a]">The fingerprint matches. This day has not been changed.</div>
+          <div className="mt-1 font-mono text-[12px] text-[#a3a9b8] break-all">
             Your browser hashed {result.rowCount.toLocaleString()} rows and computed{' '}
-            <span className="text-white/80">{result.computed}</span> — identical to the stored root.
+            <span className="text-[#eef0f5]">{result.computed}</span> — identical to the stored root.
           </div>
           {result.txHash && (
             <a
               href={`https://basescan.org/tx/${result.txHash}`}
               target="_blank" rel="noopener noreferrer"
-              className="mt-2 inline-block font-mono text-[11px] text-[#00d4ff] underline underline-offset-2 hover:brightness-125"
+              className="mt-2 inline-block font-mono text-[12px] text-[#a3a9b8] underline underline-offset-2 hover:brightness-125"
             >
               see it on Base →
             </a>
@@ -147,13 +147,13 @@ export default function DayVerifier({ days = [] }) {
       )}
 
       {state === 'done' && result && !result.match && (
-        <div className="mt-4 rounded-lg border border-red-500/40 bg-red-500/[0.06] px-4 py-3">
-          <div className="font-mono text-sm font-bold text-red-400">✗ ROOT MISMATCH</div>
-          <div className="mt-1 font-mono text-[10px] text-white/50 break-all space-y-1">
-            <div>computed: <span className="text-white/80">{result.computed}</span></div>
-            <div>stored:&nbsp;&nbsp; <span className="text-white/80">{result.stored}</span></div>
+        <div className="mt-4 rounded-lg border border-white/[0.08] bg-white/[0.04] px-4 py-3">
+          <div className="text-[15px] font-medium text-[#e5484d]">The fingerprint does not match.</div>
+          <div className="mt-1 font-mono text-[12px] text-[#a3a9b8] break-all space-y-1">
+            <div>computed: <span className="text-[#eef0f5]">{result.computed}</span></div>
+            <div>stored:&nbsp;&nbsp; <span className="text-[#eef0f5]">{result.stored}</span></div>
           </div>
-          <p className="mt-2 font-mono text-[10px] text-red-300/70">
+          <p className="mt-2 font-mono text-[12px] text-[#e5484d]">
             This should never happen — it means the stored record and the live data disagree.
             Please tell us: the whole point of this system is that you can catch us.
           </p>

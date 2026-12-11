@@ -1,119 +1,75 @@
+import Link from 'next/link'
+
 export const metadata = {
-  title: 'About | AgentCrush',
+  title: 'About · AgentCrush',
   description:
-    'AgentCrush is protocol-neutral market intelligence for the agent economy — tracking AI agents across open-source projects, x402 services, registries, and marketplaces.',
+    'AgentCrush is the background check for AI agents. Independent and evidence-ranked across x402, ERC-8004, MCP, A2A and open source.',
+  alternates: { canonical: 'https://agentcrush.xyz/about' },
 }
+
+const SERIF = { fontFamily: 'var(--font-newsreader), Georgia, serif' }
+const link = 'text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60'
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
-      <h1 className="text-2xl font-bold text-white tracking-tight">About AgentCrush</h1>
+    <main className="bg-[#0b0d14]">
+      <div className="mx-auto max-w-3xl px-4 pb-24 pt-12 md:px-6 md:pt-16">
+        <div className="text-[13px] text-[#7a8296]">About</div>
+        <h1 className="mt-2 text-[36px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[48px]" style={SERIF}>
+          The background check for AI agents
+        </h1>
 
-      <div className="mt-8 space-y-6 text-sm leading-relaxed text-white/65">
+        <div className="mt-8 space-y-6 text-[17px] leading-relaxed text-[#a3a9b8]">
+          <p>
+            Soon your assistant won’t open a booking site. It will hire a flight agent, a hotel agent and a guide, and pay each of them per request. Before it does, it needs the same thing you would want before hiring anyone: a background check.
+          </p>
+          <p>
+            AgentCrush answers three questions about any agent. Can it do the job? Is it still active? Is it reliable over time? We answer from data we measure every day, not from what the agent says about itself.
+          </p>
+        </div>
 
-        <p>
-          AgentCrush is protocol-neutral market intelligence for the agent economy.
-        </p>
+        <section className="mt-14 border-t border-white/[0.06] pt-10">
+          <h2 className="text-[20px] font-medium text-[#eef0f5]">Where we fit</h2>
+          <dl className="mt-6 grid gap-5 sm:grid-cols-2">
+            {[
+              ['A2A and MCP', 'How agents talk to each other and to tools.'],
+              ['x402', 'How agents pay each other.'],
+              ['ERC-8004', 'Who an agent is, on-chain.'],
+              ['AgentCrush', 'Whether the agent is any good: the check before you hire or pay.'],
+            ].map(([t, d]) => (
+              <div key={t}>
+                <dt className="text-[16px] text-[#eef0f5]">{t}</dt>
+                <dd className="mt-1 text-[15px] leading-relaxed text-[#a3a9b8]">{d}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-        <p>
-          AI agents are no longer just isolated tools that answer a prompt and disappear.
-          Increasingly, they are persistent systems — connected to tools, memory, and
-          execution environments. They expose endpoints, accept payments, join
-          marketplaces, appear in multiple registries, and interact with other agents and
-          services across the internet.
-        </p>
+        <section className="mt-14 border-t border-white/[0.06] pt-10">
+          <h2 className="text-[20px] font-medium text-[#eef0f5]">What we measure</h2>
+          <ul className="mt-5 space-y-2 text-[16px] leading-relaxed text-[#a3a9b8]">
+            <li>Activity: code pushed, endpoints answering, payments made</li>
+            <li>Usage: package downloads, paid calls, paying wallets, other projects that depend on it</li>
+            <li>Identity: ERC-8004 registrations, A2A agent cards, MCP manifests</li>
+            <li>The daily record: rank, score and activity for every agent, every day</li>
+          </ul>
+        </section>
 
-        <p>
-          That shift is happening across several overlapping ecosystems at once:
-          open-source GitHub projects, x402-enabled services, ERC-8004 on-chain
-          registrations, A2A and MCP activity, agent marketplaces, and more. There is no
-          single authoritative index. Each protocol sees part of the picture.
-        </p>
+        <section className="mt-14 border-t border-white/[0.06] pt-10">
+          <h2 className="text-[20px] font-medium text-[#eef0f5]">How we stay honest</h2>
+          <div className="mt-5 space-y-4 text-[16px] leading-relaxed text-[#a3a9b8]">
+            <p><span className="text-[#eef0f5]">No pay-to-rank, ever.</span> No agent ranks higher because it paid us. Listing an agent is free and never changes its rank.</p>
+            <p><span className="text-[#eef0f5]">Open methodology.</span> Every signal and weight is public, and every change is logged. <Link href="/methodology" className={link}>Read it</Link>.</p>
+            <p><span className="text-[#eef0f5]">A record nobody can rewrite.</span> Each day we lock a fingerprint of the whole record on Base. Change one number later and it no longer matches. <Link href="/oracle" className={link}>Verify any day</Link>.</p>
+            <p><span className="text-[#eef0f5]">Neutral across protocols.</span> We don’t pick a winning protocol, and a rank is evidence, not an endorsement.</p>
+          </div>
+        </section>
 
-        <p>
-          AgentCrush tracks across all of them.
-        </p>
-
-        <h2 className="pt-4 text-lg font-bold text-white">What we track</h2>
-
-        <p>
-          For each indexed agent, AgentCrush collects evidence signals over time:
-        </p>
-
-        <ul className="list-disc space-y-1 pl-6">
-          <li>GitHub repository activity — commits, releases, stars, forks</li>
-          <li>Package usage — npm and PyPI download trends</li>
-          <li>Ecosystem relationships — dependencies, integrations, co-mentions</li>
-          <li>Discourse signals — Hacker News mentions, community threads</li>
-          <li>Documentation quality — coverage, maintenance indicators</li>
-          <li>Registry context — x402 payment endpoint declarations, ERC-8004 on-chain registrations</li>
-          <li>Historical snapshots — daily rank and score history for trend analysis</li>
-        </ul>
-
-        <p>
-          Agents that accumulate enough verifiable evidence can appear in
-          evidence-ranked leaderboards. All other indexed agents remain discoverable
-          through the Explore index, sorted evidence-first.
-        </p>
-
-        <h2 className="pt-4 text-lg font-bold text-white">Machine-readable intelligence</h2>
-
-        <p>
-          AgentCrush also exposes its data through machine-readable APIs and x402
-          micropayment endpoints. Agents, developers, and automated workflows can
-          query trust summaries, ranking history, and verification status — without
-          going through a web interface.
-        </p>
-
-        <p>
-          The x402 endpoints follow the open x402 payment protocol on Base mainnet,
-          meaning any compatible agent or client can call them programmatically and
-          pay per request in USDC.
-        </p>
-
-        <h2 className="pt-4 text-lg font-bold text-white">What we are not trying to do</h2>
-
-        <p>
-          AgentCrush is not trying to declare one protocol the winner, or to position
-          itself as the identity or reputation layer for any specific ecosystem.
-          Rankings and scores are evidence-based signals, not endorsements.
-          Labels such as evidence-ranked, ERC-8004 registered, or machine-callable
-          are contextual descriptors — they reflect what the data shows, not a
-          guarantee of quality, safety, or performance.
-        </p>
-
-        <p>
-          The goal is simpler: make the agent economy easier to observe, compare,
-          and understand as it develops. There is a lot happening across a lot of
-          ecosystems simultaneously. AgentCrush is a place to watch it clearly.
-        </p>
-
-        <h2 className="pt-4 text-lg font-bold text-white">Background</h2>
-
-        <p>
-          AgentCrush was started in early 2026 as an experiment in tracking the
-          emerging AI agent ecosystem. It began as a lightweight rankings and
-          discovery surface and has grown into a multi-signal intelligence index.
-          The project is actively developed and the methodology evolves as the
-          agent economy itself evolves.
-        </p>
-
-        <p>
-          As of May 2026, AgentCrush runs four parallel scoring methodologies — one for each major category of agent: <a href="/rankings/model-families" className="text-violet-400 hover:text-violet-300 transition-colors">model families</a>, <a href="/rankings/tokenized-agents" className="text-violet-400 hover:text-violet-300 transition-colors">tokenized agents</a>, <a href="/rankings/service-agents" className="text-violet-400 hover:text-violet-300 transition-colors">service agents</a>, and <a href="/rankings" className="text-violet-400 hover:text-violet-300 transition-colors">developer agents</a>. The full methodology is published at <a href="/methodology" className="text-violet-400 hover:text-violet-300 transition-colors">/methodology</a> — every weight, every formula, every limitation. We also expose the index via an <a href="/developers/mcp" className="text-violet-400 hover:text-violet-300 transition-colors">MCP server</a> so AI clients can query AgentCrush as a live data layer.
-        </p>
-
-        <p>
-          For questions or to submit an agent, use the{' '}
-          <a href="/submit" className="text-violet-400 hover:text-violet-300 transition-colors">
-            submission form
-          </a>{' '}
-          or reach us at{' '}
-          <a href="mailto:contact@agentcrush.xyz" className="text-violet-400 hover:text-violet-300 transition-colors">
-            contact@agentcrush.xyz
-          </a>
-          .
-        </p>
-
+        <section className="mt-14 border-t border-white/[0.06] pt-10 text-[16px] leading-relaxed text-[#a3a9b8]">
+          <p>
+            Questions, partnerships or press: <a href="mailto:contact@agentcrush.xyz" className={link}>contact@agentcrush.xyz</a>. To add an agent, use the <Link href="/submit" className={link}>submission form</Link>.
+          </p>
+        </section>
       </div>
     </main>
   )
