@@ -1,38 +1,78 @@
 import Link from 'next/link'
 
+const COLUMNS = [
+  {
+    title: 'Data',
+    links: [
+      { href: '/rankings', label: 'Rankings' },
+      { href: '/ghost-index', label: 'Ghost Index' },
+      { href: '/agent-economy-index', label: 'Agent Economy Index' },
+      { href: '/new', label: 'New agents' },
+      { href: '/changes', label: 'Daily changes' },
+      { href: '/dataset', label: 'Dataset' },
+    ],
+  },
+  {
+    title: 'Developers',
+    links: [
+      { href: '/developers/integrations', label: 'Add to your AI' },
+      { href: '/developers/mcp', label: 'MCP server' },
+      { href: '/developers', label: 'API' },
+      { href: '/pricing', label: 'Pricing' },
+      { href: '/submit', label: 'List your agent' },
+    ],
+  },
+  {
+    title: 'Trust',
+    links: [
+      { href: '/methodology', label: 'Methodology' },
+      { href: '/oracle', label: 'On-chain record' },
+      { href: '/glossary', label: 'Glossary' },
+      { href: '/cite', label: 'Cite us' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { href: '/about', label: 'About' },
+      { href: '/blog', label: 'Research' },
+      { href: '/use-cases', label: 'Use cases' },
+      { href: '/terms', label: 'Terms' },
+      { href: 'https://x.com/agentcrush_xyz', label: 'X' },
+    ],
+  },
+]
+
 export default function Footer() {
   return (
-    <footer className="mt-16 border-t border-white/[0.06] py-8">
-      <div className="mx-auto max-w-7xl px-4 md:px-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <p className="text-xs text-white/25">© {new Date().getFullYear()} AgentCrush</p>
-          <p className="text-xs text-white/20">
-            Contact:{' '}
-            <a href="mailto:contact@agentcrush.xyz" className="hover:text-white/50 transition-colors underline underline-offset-2">
+    <footer className="border-t border-white/[0.06] bg-[#0b0d14]">
+      <div className="mx-auto max-w-7xl px-4 py-16 md:px-6">
+        <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(4,1fr)]">
+          <div className="max-w-xs">
+            <div className="text-[16px] font-medium text-[#eef0f5]">AgentCrush</div>
+            <p className="mt-2 text-[14px] leading-relaxed text-[#7a8296]">
+              The background check for AI agents. Independent, no pay-to-rank, locked on-chain every day.
+            </p>
+            <a href="mailto:contact@agentcrush.xyz" className="mt-4 inline-block text-[14px] text-[#a3a9b8] transition-colors hover:text-[#eef0f5]">
               contact@agentcrush.xyz
             </a>
-          </p>
+          </div>
+          {COLUMNS.map((col) => (
+            <div key={col.title}>
+              <div className="mb-3 text-[13px] text-[#7a8296]">{col.title}</div>
+              <ul className="space-y-2">
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="text-[14px] text-[#a3a9b8] transition-colors hover:text-[#eef0f5]">{l.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-        <nav className="flex flex-wrap gap-5">
-          <Link href="/rankings" className="text-xs text-white/35 hover:text-white/70 transition-colors">Rankings</Link>
-          <Link href="/ghost-index" className="text-xs text-white/35 hover:text-white/70 transition-colors">Ghost Index</Link>
-          <Link href="/new" className="text-xs text-white/35 hover:text-white/70 transition-colors">New Agents</Link>
-          <Link href="/glossary" className="text-xs text-white/35 hover:text-white/70 transition-colors">Glossary</Link>
-          <Link href="/explore" className="text-xs text-white/35 hover:text-white/70 transition-colors">Explore</Link>
-          <Link href="/methodology" className="text-xs text-white/35 hover:text-white/70 transition-colors">Methodology</Link>
-          <Link href="/use-cases" className="text-xs text-white/35 hover:text-white/70 transition-colors">Use Cases</Link>
-          <Link href="/developers" className="text-xs text-white/35 hover:text-white/70 transition-colors">Developers</Link>
-          <Link href="/pricing" className="text-xs text-white/35 hover:text-white/70 transition-colors">Pricing</Link>
-          <Link href="/changes" className="text-xs text-white/35 hover:text-white/70 transition-colors">Changes</Link>
-          <Link href="/oracle" className="text-xs text-white/35 hover:text-white/70 transition-colors">Oracle</Link>
-          <Link href="/dataset" className="text-xs text-white/35 hover:text-white/70 transition-colors">Dataset</Link>
-          <Link href="/cite" className="text-xs text-white/35 hover:text-white/70 transition-colors">Cite Us</Link>
-          <Link href="/developers#api" className="text-xs text-white/35 hover:text-white/70 transition-colors">API</Link>
-          <Link href="/developers#mcp" className="text-xs text-white/35 hover:text-white/70 transition-colors">MCP</Link>
-          <Link href="/submit" className="text-xs text-white/35 hover:text-white/70 transition-colors">Submit Agent</Link>
-          <Link href="/blog" className="text-xs text-white/35 hover:text-white/70 transition-colors">Blog</Link>
-          <Link href="/agent-economy-index" className="text-xs text-white/35 hover:text-white/70 transition-colors">Agent Economy Index</Link>
-        </nav>
+        <div className="mt-12 border-t border-white/[0.06] pt-6 text-[13px] text-[#7a8296]">
+          © {new Date().getFullYear()} AgentCrush
+        </div>
       </div>
     </footer>
   )

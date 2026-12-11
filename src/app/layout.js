@@ -1,4 +1,4 @@
-import { Geist, Geist_Mono, Michroma } from 'next/font/google'
+import { Geist, Geist_Mono, Michroma, Newsreader } from 'next/font/google'
 import './globals.css'
 import Header from '@/components/nav/Header'
 import Footer from '@/components/nav/Footer'
@@ -12,6 +12,12 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
+})
+
+const newsreader = Newsreader({
+  variable: '--font-newsreader',
+  subsets: ['latin'],
+  weight: ['400', '500'],
 })
 
 const michroma = Michroma({
@@ -52,7 +58,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} ${michroma.variable} antialiased bg-[#0B0F1A] text-white`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${michroma.variable} ${newsreader.variable} antialiased bg-[#0b0d14] text-white`}>
         <Header />
         {children}
         <Footer />
