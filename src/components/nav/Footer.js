@@ -37,6 +37,7 @@ const COLUMNS = [
       { href: '/blog', label: 'Research' },
       { href: '/use-cases', label: 'Use cases' },
       { href: '/terms', label: 'Terms' },
+      { href: '/privacy', label: 'Privacy' },
       { href: 'https://x.com/agentcrush_xyz', label: 'X' },
     ],
   },
