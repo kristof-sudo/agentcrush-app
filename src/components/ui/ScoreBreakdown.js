@@ -1,59 +1,42 @@
-const FONT = "var(--font-mono,'Geist Mono',monospace)"
-
+// Evidence breakdown: one neutral bar per signal, mono figures. Unslop pass 2026-12-11.
 export const DIMS = [
-  { key: 'gh',  label: 'GitHub',    short: 'GH',  col: '#00d4ff' },
-  { key: 'pkg', label: 'Packages',  short: 'PKG', col: '#a78bfa' },
-  { key: 'dep', label: 'Deps',      short: 'DEP', col: '#e91e80' },
-  { key: 'doc', label: 'Docs',      short: 'DOC', col: '#39ff14' },
-  { key: 'dis', label: 'Discourse', short: 'DIS', col: '#fbbf24' },
-  { key: 'eco', label: 'Ecosystem', short: 'ECO', col: '#fb7185' },
+  { key: 'gh',  label: 'GitHub activity', short: 'GitHub' },
+  { key: 'pkg', label: 'Package usage',   short: 'Packages' },
+  { key: 'dep', label: 'Used by other projects', short: 'Deps' },
+  { key: 'doc', label: 'Docs quality',    short: 'Docs' },
+  { key: 'dis', label: 'Discussion',      short: 'Discussion' },
+  { key: 'eco', label: 'Ecosystem',       short: 'Ecosystem' },
 ]
 
-// scores: { gh, pkg, dep, doc, dis, eco } — values 0-100, null = no data (shows empty track)
+// scores: { gh, pkg, dep, doc, dis, eco } — values 0-100, null = no data
 export default function ScoreBreakdown({ scores = {}, compact = false, showThreshold = false }) {
+  if (compact) {
+    return (
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {DIMS.map((d) => {
+          const val = scores[d.key] ?? null
+          return (
+            <span key={d.key} className="text-[12px] text-[#7a8296]">
+              {d.short} <span className="font-mono tabular-nums text-[#a3a9b8]">{val ?? '—'}</span>
+            </span>
+          )
+        })}
+      </div>
+    )
+  }
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: compact ? 'row' : 'column',
-      gap: compact ? 10 : 5,
-      flexWrap: 'wrap',
-    }}>
+    <div className="flex flex-col gap-3">
       {DIMS.map((d) => {
         const val = scores[d.key] ?? null
         const pct = val != null ? Math.min(100, Math.max(0, val)) : 0
         return (
-          <div key={d.key} style={{
-            display: 'flex', alignItems: 'center', gap: 6,
-            flex: compact ? '1 1 30%' : '1 1 auto',
-            minWidth: compact ? 90 : 'auto',
-          }}>
-            <span style={{
-              fontFamily: FONT, fontSize: 8, color: 'rgba(255,255,255,0.3)',
-              width: 24, letterSpacing: '.05em', textTransform: 'uppercase', flexShrink: 0,
-            }}>
-              {d.short}
-            </span>
-            <div style={{ flex: 1, height: 3, borderRadius: 9, background: 'rgba(255,255,255,0.06)', position: 'relative' }}>
-              {val != null && (
-                <div style={{
-                  height: 3, borderRadius: 9, background: d.col,
-                  width: `${pct}%`,
-                  boxShadow: `0 0 6px ${d.col}66`,
-                }} />
-              )}
-              {showThreshold && (
-                <div style={{
-                  position: 'absolute', left: '70%', top: -2,
-                  width: 1, height: 7, background: 'rgba(255,255,255,0.4)',
-                }} />
-              )}
+          <div key={d.key} className="grid grid-cols-[140px_1fr_40px] items-center gap-3 md:grid-cols-[180px_1fr_44px]">
+            <span className="text-[14px] text-[#a3a9b8]">{d.label}</span>
+            <div className="relative h-1.5 rounded-full bg-white/[0.06]">
+              {val != null && <div className="h-1.5 rounded-full bg-[#a3a9b8]" style={{ width: `${pct}%` }} />}
+              {showThreshold && <div className="absolute top-[-3px] h-3 w-px bg-white/40" style={{ left: '70%' }} />}
             </div>
-            <span style={{
-              fontFamily: FONT, fontSize: 9, color: 'rgba(255,255,255,0.5)',
-              width: 18, textAlign: 'right', fontVariantNumeric: 'tabular-nums', flexShrink: 0,
-            }}>
-              {val ?? '—'}
-            </span>
+            <span className="text-right font-mono text-[14px] tabular-nums text-[#eef0f5]">{val != null ? Math.round(val) : '—'}</span>
           </div>
         )
       })}

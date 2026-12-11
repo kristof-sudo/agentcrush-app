@@ -41,14 +41,13 @@ export default function WatchlistButton({ handle, displayName }) {
     <button
       onClick={() => toggle(handle)}
       title={watching ? 'Remove from watchlist' : 'Add to watchlist'}
-      className={`flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium transition-colors ${
+      className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-[14px] transition-colors ${
         watching
-          ? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
-          : 'border-white/[0.1] bg-white/[0.03] text-white/40 hover:text-white/70 hover:bg-white/[0.06]'
+          ? 'border-white/[0.16] bg-white/[0.08] text-[#eef0f5] hover:bg-white/[0.1]'
+          : 'border-white/[0.1] text-[#eef0f5] hover:bg-white/[0.06]'
       }`}
     >
-      <span>{watching ? '★' : '☆'}</span>
-      <span>{watching ? 'Watching' : 'Watch'}</span>
+      {watching ? 'Watching' : 'Watch'}
     </button>
   )
 }
