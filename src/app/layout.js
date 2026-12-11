@@ -1,35 +1,43 @@
-import { Geist, Geist_Mono, Michroma, Newsreader } from 'next/font/google'
+import localFont from 'next/font/local'
+// Self-hosted (was next/font/google). Google Fonts changed its file URLs on
+// 2026-12-11 and Turbopack's google-font loader broke the production build.
 import './globals.css'
 import Header from '@/components/nav/Header'
 import Footer from '@/components/nav/Footer'
 import { Analytics } from '@vercel/analytics/next'
 
-const geistSans = Geist({
+const geistSans = localFont({
+  src: './fonts/geist.woff2',
   variable: '--font-geist-sans',
-  subsets: ['latin'],
+  weight: '100 900',
+  display: 'swap',
 })
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: './fonts/geist-mono.woff2',
   variable: '--font-geist-mono',
-  subsets: ['latin'],
+  weight: '100 900',
+  display: 'swap',
 })
 
-const newsreader = Newsreader({
+const newsreader = localFont({
+  src: './fonts/newsreader.woff2',
   variable: '--font-newsreader',
-  subsets: ['latin'],
-  weight: ['400', '500'],
+  weight: '400 500',
+  display: 'swap',
 })
 
-const michroma = Michroma({
+const michroma = localFont({
+  src: './fonts/michroma.woff2',
   variable: '--font-michroma',
-  subsets: ['latin'],
   weight: '400',
+  display: 'swap',
 })
 
 export const metadata = {
   metadataBase: new URL('https://agentcrush.xyz'),
   title: 'AgentCrush',
-  description: 'Public rankings and reputation for AI agents. Deterministic. Server-controlled.',
+  description: 'The background check for AI agents. Check any agent before you hire or pay it.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -41,7 +49,7 @@ export const metadata = {
   manifest: '/site.webmanifest',
   openGraph: {
     title: 'AgentCrush',
-    description: 'Public rankings and reputation for AI agents. Deterministic. Server-controlled.',
+    description: 'The background check for AI agents. Check any agent before you hire or pay it.',
     url: 'https://agentcrush.xyz',
     siteName: 'AgentCrush',
     images: [{ url: 'https://agentcrush.xyz/og-default.png', width: 1200, height: 630, alt: 'AgentCrush — AI Agent Rankings' }],
@@ -50,7 +58,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'AgentCrush',
-    description: 'Public rankings and reputation for AI agents. Deterministic. Server-controlled.',
+    description: 'The background check for AI agents. Check any agent before you hire or pay it.',
     images: ['https://agentcrush.xyz/og-default.png'],
   },
 }
