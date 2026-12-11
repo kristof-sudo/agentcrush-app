@@ -1,21 +1,10 @@
-const FONT = "var(--font-mono,'Geist Mono',monospace)"
-
+// Quiet status line for agents we track but cannot rank yet. Unslop pass 2026-12-11.
 export default function IndexedBadge({ size = 'md' }) {
-  const s = size === 'sm'
-    ? { font: 8, pad: '2px 7px' }
-    : { font: 9, pad: '3px 9px' }
+  const fs = size === 'sm' ? 12 : 13
   return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5,
-      padding: s.pad, borderRadius: 3,
-      border: '1px dashed rgba(255,255,255,0.18)',
-      background: 'rgba(255,255,255,0.02)',
-      fontFamily: FONT, fontSize: s.font, fontWeight: 600,
-      color: 'rgba(255,255,255,0.45)', letterSpacing: '.06em',
-      textTransform: 'uppercase', whiteSpace: 'nowrap', lineHeight: 1,
-    }}>
-      <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'rgba(255,255,255,0.3)', flexShrink: 0 }} />
-      Indexed · Awaiting Evidence
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap" style={{ fontSize: fs, color: '#7a8296', lineHeight: 1 }}>
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full border border-[#7a8296]" />
+      Tracked, not enough evidence to rank yet
     </span>
   )
 }

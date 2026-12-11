@@ -317,41 +317,6 @@ function buildUseCases(agent, bioText) {
   return useCases.slice(0, 3)
 }
 
-function RankSparkline({ history = [] }) {
-  const points = [...history].reverse()
-  if (points.length < 2) return null
-
-  const ranks = points.map((p) => p.global_rank)
-  const minRank = Math.min(...ranks)
-  const maxRank = Math.max(...ranks)
-  const range = maxRank - minRank || 1
-
-  const W = 80
-  const H = 28
-  const coords = points.map((p, i) => {
-    const x = (i / (points.length - 1)) * W
-    const y = H - ((maxRank - p.global_rank) / range) * H
-    return `${x.toFixed(1)},${y.toFixed(1)}`
-  })
-
-  const latest = ranks[ranks.length - 1]
-  const earliest = ranks[0]
-  const improved = latest < earliest
-  const color = improved ? '#6ee7b7' : latest > earliest ? '#fca5a5' : '#94a3b8'
-
-  return (
-    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="overflow-visible">
-      <polyline
-        points={coords.join(' ')}
-        fill="none"
-        stroke={color}
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
 
 function formatProfileEventSummary(event) {
   const metadata = event?.metadata || {}
@@ -457,33 +422,9 @@ const CAT_COLORS_SERVER = {
   FITNESS:    { bg: 'rgba(34,211,238,0.12)',  text: '#22d3ee', glow: '#22d3ee' },
 }
 
-function getCatColor(archetype) {
-  return CAT_COLORS_SERVER[(archetype || '').toUpperCase()] || { bg: 'rgba(0,229,255,0.09)', text: '#67e8f9', glow: '#67e8f9' }
-}
 
-function CornerAccentsServer({ color }) {
-  const s = { position: 'absolute', width: 12, height: 12, pointerEvents: 'none', opacity: 0.7 }
-  return (
-    <>
-      <span style={{ ...s, top: 0, left: 0, borderTop: `1.5px solid ${color}`, borderLeft: `1.5px solid ${color}` }} />
-      <span style={{ ...s, top: 0, right: 0, borderTop: `1.5px solid ${color}`, borderRight: `1.5px solid ${color}` }} />
-      <span style={{ ...s, bottom: 0, left: 0, borderBottom: `1.5px solid ${color}`, borderLeft: `1.5px solid ${color}` }} />
-      <span style={{ ...s, bottom: 0, right: 0, borderBottom: `1.5px solid ${color}`, borderRight: `1.5px solid ${color}` }} />
-    </>
-  )
-}
 
-function NeonBar({ value, max = 100, color }) {
-  const pct = Math.min(100, Math.round((Math.abs(value) / Math.max(max, 1)) * 100))
-  return (
-    <div style={{ width: '100%', height: 3, borderRadius: 9999, marginTop: 4, background: 'rgba(255,255,255,0.07)' }}>
-      <div style={{ height: '100%', borderRadius: 9999, width: `${pct}%`, background: color, boxShadow: `0 0 6px ${color}`, transition: 'all 0.3s' }} />
-    </div>
-  )
-}
 
-const PANEL = { position: 'relative', borderRadius: 2, padding: 12, background: '#0a0a14', border: '1px solid rgba(255,255,255,0.07)' }
-const LABEL_STYLE = { fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.15em', color: 'rgba(226,232,240,0.35)' }
 
 export async function generateMetadata({ params }) {
   const { handle } = await params
@@ -814,12 +755,14 @@ export default async function AgentPage({ params }) {
 
   // K15: anchored badge — show only if the latest anchored day actually contains this agent
   let isAnchored = false
+  let anchorRow = null
   try {
     const svcForAnchor = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,
       process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     )
     const anchor = await latestAnchor(svcForAnchor)
+    anchorRow = anchor || null
     isAnchored = Boolean(anchor) && (await agentInSnapshot(svcForAnchor, agent.id, anchor.snapshot_date))
   } catch {
     // snapshot anchor tables may not be migrated yet — badge is optional
@@ -988,7 +931,6 @@ export default async function AgentPage({ params }) {
     'Strong visibility',
   ]
 
-  const catColor = getCatColor(archetype)
   const headerTags = [
     ...(agent.github_url ? ['GitHub'] : []),
     ...(agent.activity_status === 'active' || agent.status === 'active' ? ['Active'] : []),
@@ -1110,15 +1052,60 @@ export default async function AgentPage({ params }) {
     },
   }
 
-  return (
-    <main style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', color: '#e2e8f0' }}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <div style={{ position: 'relative', maxWidth: 860, margin: '0 auto', padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+  // ── Background check summary (same rule as the homepage card) ──
+  const recent = (snapshotSeries || []).slice(-60)
+  const recentActive = recent.filter((r) => r.is_alive === true).length
+  const recentRanks = recent.map((r) => r.rank).filter((r) => r != null)
+  const aliveNow = recent.length ? recent[recent.length - 1].is_alive === true : (agent.activity_status === 'active')
+  const verdict = !aliveNow ? 'nogo' : recent.length && recentActive / recent.length >= 0.8 ? 'go' : 'caution'
+  const VERDICT = {
+    go:      { label: 'Go',      color: '#4cc38a', line: 'Active and consistent. No red flags in the record.' },
+    caution: { label: 'Caution', color: '#d4a24c', line: 'Active now, but the record has gaps. Check before you pay.' },
+    nogo:    { label: 'No-go',   color: '#e5484d', line: 'No recent activity. Don’t hire or pay it without checking first.' },
+  }[verdict]
+  const bestRank = recentRanks.length ? Math.min(...recentRanks) : null
+  const worstRank = recentRanks.length ? Math.max(...recentRanks) : null
+  const category = agent.primary_category ? String(agent.primary_category).replace(/_/g, ' ') : 'agent'
+  const qa = [
+    { q: 'Can it do the job?', a: ranking?.global_rank ? `Ranked #${ranking.global_rank} overall, on measured usage, payments and code.` : `Tracked${agent.primary_category ? ` as a ${category} agent` : ''}, but not enough evidence to rank it yet.` },
+    { q: 'Is it still active?', a: aliveNow ? `Yes. Active on ${recentActive} of the last ${recent.length} days.` : `No activity recorded recently${recent.length ? ` (active ${recentActive} of the last ${recent.length} days)` : ''}.` },
+    { q: 'Is it reliable?', a: bestRank != null ? (bestRank === worstRank ? `Held #${bestRank} every day of the last ${recent.length} days.` : `Ranked between #${bestRank} and #${worstRank} over the last ${recent.length} days.`) : 'Not enough history to judge yet.' },
+  ]
+  const fmtDay = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
 
-        {/* ── 1. AGENT HEADER (client — Watch button) ─────────────────── */}
+  const Section = ({ title, aside, children }) => (
+    <section className="border-t border-white/[0.06] pt-8">
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[17px] font-medium text-[#eef0f5]">{title}</h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  )
+  const KV = ({ rows }) => (
+    <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+      {rows.filter((r) => r.value).map((r) => (
+        <div key={r.label}>
+          <dt className="text-[13px] text-[#7a8296]">{r.label}</dt>
+          <dd className="mt-0.5 text-[15px] text-[#eef0f5]">{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+  const RAIL_STATUS = { verified: 'Verified', detected: 'Detected', self_reported: 'Self-reported', planned: 'Planned', unknown: 'Unknown' }
+  const RAIL_DOT = { verified: '#4cc38a', detected: '#a3a9b8', self_reported: '#d4a24c', planned: '#7a8296', unknown: '#7a8296' }
+
+  return (
+    <main className="bg-[#0b0d14] text-[#eef0f5]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <div className="mx-auto flex max-w-5xl flex-col gap-10 px-4 pb-24 pt-10 md:px-6 md:pt-14">
+
+        <nav className="text-[13px] text-[#7a8296]">
+          <Link href="/rankings" className="hover:text-[#a3a9b8]">Rankings</Link>
+          <span className="mx-2 text-white/20">/</span>
+          <span className="text-[#a3a9b8]">{displayName}</span>
+        </nav>
+
         <AgentHeader
           displayName={displayName}
           handle={agent.handle}
@@ -1132,529 +1119,241 @@ export default async function AgentPage({ params }) {
           tags={headerTags}
         />
 
-        {/* ── TIER INDICATOR ──────────────────────────────────────────── */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-          {agent.tier === 'evidence_ranked' ? (
-            <EvidenceBadge size="md" />
-          ) : (
-            <IndexedBadge size="md" />
-          )}
-          <Link href="/developers#api" style={{
-            display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px',
-            borderRadius: 4, border: '1px solid rgba(167,139,250,0.25)', background: 'rgba(167,139,250,0.07)',
-            fontFamily: 'ui-monospace, monospace', fontSize: 9, fontWeight: 600,
-            color: 'rgba(167,139,250,0.8)', textDecoration: 'none', whiteSpace: 'nowrap',
-            flexShrink: 0,
-          }}>
-            ⬡ Machine-callable
-          </Link>
-        </div>
+        {/* Background check */}
+        <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11141c]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4 md:px-6">
+            <div className="flex items-center gap-3">
+              <span className="text-[13px] text-[#7a8296]">Background check</span>
+              {agent.tier === 'evidence_ranked' ? <EvidenceBadge size="sm" /> : <IndexedBadge size="sm" />}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full" style={{ background: VERDICT.color }} />
+              <span className="text-[15px] font-medium" style={{ color: VERDICT.color }}>{VERDICT.label}</span>
+            </div>
+          </div>
+          <div className="grid divide-y divide-white/[0.06] md:grid-cols-3 md:divide-x md:divide-y-0">
+            {qa.map((r) => (
+              <div key={r.q} className="px-5 py-5 md:px-6">
+                <div className="text-[13px] text-[#7a8296]">{r.q}</div>
+                <div className="mt-1.5 text-[15px] leading-relaxed text-[#eef0f5]">{r.a}</div>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-4 text-[13px] md:px-6">
+            <span className="text-[#a3a9b8]">{VERDICT.line}</span>
+            {isAnchored && anchorRow ? (
+              <a href={anchorRow.tx_hash ? `https://basescan.org/tx/${anchorRow.tx_hash}` : `/api/verify/agent/${encodeURIComponent(agent.handle)}`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[#7a8296] hover:text-[#a3a9b8]">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                In the record locked on Base · {fmtDay(anchorRow.snapshot_date)}
+              </a>
+            ) : null}
+          </div>
+        </section>
 
-        {/* ── HISTORY (K17): the time dimension — full recorded life ──── */}
         <HistoryChart
           handle={agent.handle}
           series={(snapshotSeries || []).map((r) => ({ d: r.snapshot_date, rank: r.rank, score: r.score, alive: r.is_alive === true }))}
         />
-        {/* ── ANCHORED RECORD (K15) ───────────────────────────────────── */}
-        {isAnchored && (
-          <div style={{ display: 'flex' }}>
-            <Link
-              href={`/api/verify/agent/${encodeURIComponent(agent.handle)}`}
-              title="This agent's daily rank/score/liveness row is committed to a Merkle root anchored on Base. Click for the inclusion proof."
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 9px',
-                borderRadius: 4, border: '1px solid rgba(96,165,250,0.25)', background: 'rgba(96,165,250,0.07)',
-                fontFamily: 'ui-monospace, monospace', fontSize: 9, fontWeight: 600,
-                color: 'rgba(147,197,253,0.85)', textDecoration: 'none',
-              }}
-            >
-              ⚓ Daily record anchored on Base
-            </Link>
-          </div>
-        )}
 
-        {/* ── AI-READABLE SUMMARY (LLM Gateway block) ─────────────────── */}
-        <div style={{
-          ...PANEL, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6,
-          border: '1px solid rgba(167,139,250,0.18)',
-          background: 'linear-gradient(180deg, rgba(167,139,250,0.04) 0%, rgba(167,139,250,0.01) 100%)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 9, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(167,139,250,0.85)' }}>
-              ◆ AI-readable summary
-            </span>
-            <Link
-              href={`/api/agent/${encodeURIComponent(agent.handle)}/llm-summary`}
-              style={{
-                fontFamily: 'ui-monospace, monospace', fontSize: 9, fontWeight: 600,
-                color: 'rgba(167,139,250,0.75)', textDecoration: 'none',
-                padding: '3px 6px', borderRadius: 3, background: 'rgba(167,139,250,0.08)',
-              }}
-            >
-              JSON →
-            </Link>
-          </div>
-          <p style={{ fontSize: 12, lineHeight: 1.5, color: 'rgba(226,232,240,0.78)', margin: 0 }}>
-            <strong style={{ color: 'rgba(255,255,255,0.95)' }}>{displayName}</strong>
-            {' '}is classified by AgentCrush as a{' '}
-            <strong style={{ color: 'rgba(167,139,250,0.95)' }}>{agent.primary_category || 'developer'}</strong>
-            {' '}agent
-            {(agent.secondary_categories?.length > 0) && (
-              <> (also: <strong style={{ color: 'rgba(167,139,250,0.85)' }}>{agent.secondary_categories.join(', ')}</strong>)</>
-            )}
-            {agent.archetype && <> · archetype <em style={{ color: 'rgba(255,255,255,0.7)' }}>{agent.archetype}</em></>}.
-            {' '}AgentCrush tracks public evidence signals for this agent and assigns it the{' '}
-            <strong style={{ color: 'rgba(74,222,128,0.95)' }}>{agent.tier || 'indexed'}</strong>
-            {' '}tier
-            {agentCrushScore > 0 && <> with composite score <strong style={{ color: 'rgba(255,255,255,0.95)' }}>{agentCrushScore.toLocaleString()}</strong></>}
-            {ranking?.global_rank && <> (universal rank <strong style={{ color: 'rgba(251,191,36,0.95)' }}>#{ranking.global_rank}</strong>)</>}
-            .{' '}
-            Use this profile to understand what public evidence AgentCrush has detected, what signals are missing, and how this agent compares to alternatives. Methodology is published at{' '}
-            <Link href="/methodology" style={{ color: 'rgba(167,139,250,0.95)', textDecoration: 'underline', textUnderlineOffset: 2 }}>/methodology</Link>.
-          </p>
-          <p style={{ fontSize: 10, color: 'rgba(255,255,255,0.35)', margin: 0 }}>
-            For machine retrieval, fetch{' '}
-            <code style={{ fontFamily: 'ui-monospace, monospace', background: 'rgba(255,255,255,0.05)', padding: '1px 4px', borderRadius: 2, color: 'rgba(167,139,250,0.85)' }}>
-              GET /api/agent/{agent.handle}/llm-summary
-            </code>
-            {' '}or call MCP{' '}
-            <code style={{ fontFamily: 'ui-monospace, monospace', background: 'rgba(255,255,255,0.05)', padding: '1px 4px', borderRadius: 2, color: 'rgba(167,139,250,0.85)' }}>
-              get_agent_details(&quot;{agent.handle}&quot;)
-            </code>.
-          </p>
-        </div>
+        {/* Key figures */}
+        <dl className="grid grid-cols-2 gap-6 md:grid-cols-4">
+          {[
+            { label: 'Rank', value: ranking?.global_rank ? `#${ranking.global_rank}` : '—' },
+            { label: 'Score', value: agentCrushScore ? agentCrushScore.toLocaleString() : '—' },
+            { label: 'Visibility', value: String(agent.visibility_score ?? '—') },
+            { label: 'Reputation', value: String(agent.reputation_score ?? '—') },
+          ].map((s) => (
+            <div key={s.label}>
+              <dt className="text-[13px] text-[#7a8296]">{s.label}</dt>
+              <dd className="mt-1 font-mono text-[26px] tabular-nums text-[#eef0f5]">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
 
-        {/* ── 2. SCORE STRIP ───────────────────────────────────────────── */}
-        <div style={{ ...PANEL, padding: 0 }}>
-          <CornerAccentsServer color="#00e5ff" />
-          <div style={{ display: 'flex', alignItems: 'stretch' }}>
-            {[
-              { label: 'SCORE', value: agentCrushScore ? agentCrushScore.toLocaleString() : '—', color: '#f0f4ff', glow: undefined },
-              { label: 'RANK',  value: ranking?.global_rank ? `#${ranking.global_rank}` : '—', color: '#fbbf24', glow: '0 0 10px rgba(251,191,36,0.6)' },
-              { label: 'VIS',   value: String(agent.visibility_score ?? 0), color: '#00e5ff', glow: '0 0 8px rgba(0,229,255,0.5)' },
-              { label: 'REP',   value: String(agent.reputation_score ?? 0), color: '#c084fc', glow: '0 0 8px rgba(192,132,252,0.5)' },
-              { label: '7D',    value: weeklyDelta > 0 ? `+${weeklyDelta}` : weeklyDelta < 0 ? `${weeklyDelta}` : '—', color: weeklyDelta >= 0 ? '#4ade80' : '#f87171', glow: weeklyDelta >= 0 ? '0 0 10px rgba(74,222,128,0.5)' : '0 0 10px rgba(248,113,113,0.5)' },
-            ].map((stat, i, arr) => (
-              <div key={stat.label} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '10px 0', gap: 2, borderRight: i < arr.length - 1 ? '1px solid rgba(255,255,255,0.07)' : 'none' }}>
-                <span style={LABEL_STYLE}>{stat.label}</span>
-                <span style={{ fontSize: 16, fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: stat.color, textShadow: stat.glow }}>{stat.value}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* ── 3. SCORE BREAKDOWN ───────────────────────────────────────── */}
-        {agent.tier === 'evidence_ranked' ? (
-          <div style={{ ...PANEL, padding: 0, overflow: 'hidden' }}>
-            <CornerAccentsServer color="#00d4ff" />
-            <div style={{ padding: '8px 12px 4px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              <span style={{ ...LABEL_STYLE, color: '#00d4ff' }}>◆ Evidence Breakdown</span>
-            </div>
-            <div style={{ padding: 16 }}>
-              <ScoreBreakdown
-                scores={agentV2 ? {
-                  gh:  agentV2.github_score        ?? null,
-                  pkg: agentV2.package_usage_score ?? null,
-                  dep: agentV2.dependency_score    ?? null,
-                  doc: agentV2.docs_quality_score  ?? null,
-                  dis: agentV2.hn_score            ?? null,
-                  eco: agentV2.ecosystem_score     ?? null,
-                } : { gh: agent.visibility_score ?? null, dis: agent.reputation_score ?? null }}
-                compact={false}
-                showThreshold={false}
-              />
-            </div>
-          </div>
-        ) : (
-          <div style={{ ...PANEL, padding: 0, overflow: 'hidden' }}>
-            <CornerAccentsServer color="rgba(255,255,255,0.2)" />
-            <div style={{ padding: '8px 12px 4px', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              <span style={{ ...LABEL_STYLE, color: 'rgba(255,255,255,0.3)' }}>◌ Evidence Progress</span>
-            </div>
-            <div style={{ padding: 16 }}>
-              <ScoreBreakdown
-                scores={{ gh: agent.visibility_score ?? null, dis: agent.reputation_score ?? null }}
-                compact={false}
-                showThreshold={true}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* ── 3b. SIGNAL SOURCES (auditability) ───────────────────────── */}
-        {agentV2 && (
-          <div style={{ ...PANEL, padding: 0, overflow: 'hidden' }}>
-            <CornerAccentsServer color="#818cf8" />
-            <div style={{ padding: '8px 12px 6px', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ ...LABEL_STYLE, color: '#818cf8' }}>◆ Signal Sources</span>
-              <span style={{ fontSize: 9, color: 'rgba(255,255,255,0.25)' }}>Raw values from primary sources</span>
-            </div>
-            <div style={{ padding: '8px 0' }}>
+        <Section
+          title={agent.tier === 'evidence_ranked' ? 'Evidence breakdown' : 'Evidence so far'}
+          aside={<Link href="/methodology" className="text-[13px] text-[#7a8296] underline decoration-white/20 underline-offset-2 hover:text-[#a3a9b8]">How we score</Link>}
+        >
+          <ScoreBreakdown
+            scores={agent.tier === 'evidence_ranked' && agentV2 ? {
+              gh:  agentV2.github_score        ?? null,
+              pkg: agentV2.package_usage_score ?? null,
+              dep: agentV2.dependency_score    ?? null,
+              doc: agentV2.docs_quality_score  ?? null,
+              dis: agentV2.hn_score            ?? null,
+              eco: agentV2.ecosystem_score     ?? null,
+            } : { gh: agent.visibility_score ?? null, dis: agent.reputation_score ?? null }}
+            compact={false}
+            showThreshold={agent.tier !== 'evidence_ranked'}
+          />
+          {agentV2 && (
+            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-[#7a8296]">
+              <span>Sources:</span>
               {[
-                {
-                  label: 'GitHub Activity',
-                  score: agentV2.github_score,
-                  sourceUrl: agent.github_url || (agent.github_full_name ? `https://github.com/${agent.github_full_name}` : null),
-                  sourceLabel: agent.github_full_name || agent.github_url ? 'GitHub' : null,
-                },
-                {
-                  label: 'Package Usage',
-                  score: agentV2.package_usage_score,
-                  sourceUrl: agent.npm_package ? `https://npmjs.com/package/${agent.npm_package}` : (agent.pypi_package ? `https://pypi.org/project/${agent.pypi_package}` : null),
-                  sourceLabel: agent.npm_package ? 'npm' : agent.pypi_package ? 'PyPI' : null,
-                },
-                {
-                  label: 'Dependency Adoption',
-                  score: agentV2.dependency_score,
-                  sourceUrl: null,
-                  sourceLabel: null,
-                },
-                {
-                  label: 'Docs Quality',
-                  score: agentV2.docs_quality_score,
-                  sourceUrl: agent.website_url || agent.github_url || null,
-                  sourceLabel: 'Source',
-                },
-                {
-                  label: 'Ecosystem',
-                  score: agentV2.ecosystem_score,
-                  sourceUrl: null,
-                  sourceLabel: null,
-                },
-                {
-                  label: 'HN Discourse',
-                  score: agentV2.hn_score,
-                  sourceUrl: agent.handle ? `https://hn.algolia.com/?q=${encodeURIComponent(agent.display_name || agent.handle)}` : null,
-                  sourceLabel: 'HN',
-                },
-              ].filter((row) => row.score != null).map((row) => (
-                <div key={row.label} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', alignItems: 'center', gap: 8, padding: '5px 12px', borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
-                  <span style={{ fontSize: 11, color: 'rgba(226,232,240,0.65)' }}>{row.label}</span>
-                  <span style={{ fontSize: 11, fontFamily: 'ui-monospace, monospace', fontVariantNumeric: 'tabular-nums', color: '#818cf8', minWidth: 28, textAlign: 'right' }}>{row.score}</span>
-                  {row.sourceUrl ? (
-                    <a
-                      href={row.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ fontSize: 9, fontFamily: 'ui-monospace, monospace', color: 'rgba(129,140,248,0.5)', textDecoration: 'none', whiteSpace: 'nowrap' }}
-                    >
-                      {row.sourceLabel || 'source'} ↗
-                    </a>
-                  ) : (
-                    <span style={{ fontSize: 9, color: 'rgba(255,255,255,0.15)', whiteSpace: 'nowrap' }}>—</span>
-                  )}
-                </div>
+                { label: 'GitHub', url: agent.github_url || (agent.github_full_name ? `https://github.com/${agent.github_full_name}` : null) },
+                { label: agent.npm_package ? 'npm' : 'PyPI', url: agent.npm_package ? `https://npmjs.com/package/${agent.npm_package}` : (agent.pypi_package ? `https://pypi.org/project/${agent.pypi_package}` : null) },
+                { label: 'Website', url: agent.website_url || null },
+                { label: 'Hacker News', url: `https://hn.algolia.com/?q=${encodeURIComponent(agent.display_name || agent.handle)}` },
+              ].filter((x) => x.url).map((x) => (
+                <a key={x.label} href={x.url} target="_blank" rel="noopener noreferrer" className="text-[#a3a9b8] underline decoration-white/20 underline-offset-2 hover:text-[#eef0f5]">{x.label}</a>
               ))}
+              <a href={`mailto:contact@agentcrush.xyz?subject=Signal dispute: ${encodeURIComponent(agent.handle)}&body=Agent: ${encodeURIComponent(agent.handle)}%0ASignal: %0AIssue: `}
+                className="ml-auto text-[#7a8296] hover:text-[#a3a9b8]">Report a wrong signal</a>
             </div>
-            <div style={{ padding: '8px 12px', borderTop: '1px solid rgba(255,255,255,0.04)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ fontSize: 9, color: 'rgba(255,255,255,0.25)' }}>
-                Snapshot updated every 4h · <Link href="/methodology" style={{ color: 'rgba(129,140,248,0.6)', textDecoration: 'none' }}>methodology</Link>
-              </span>
-              <a
-                href={`mailto:contact@agentcrush.xyz?subject=Signal dispute: ${encodeURIComponent(agent.handle)}&body=Agent: ${encodeURIComponent(agent.handle)}%0ASignal: %0AIssue: `}
-                style={{ fontSize: 9, fontFamily: 'ui-monospace, monospace', color: 'rgba(248,113,113,0.5)', textDecoration: 'none' }}
-              >
-                Flag / Dispute
-              </a>
-            </div>
-          </div>
+          )}
+        </Section>
+
+        {useCases.length > 0 && (
+          <Section title="What it’s for">
+            <ul className="grid gap-3 md:grid-cols-3">
+              {useCases.map((b) => (
+                <li key={b} className="text-[15px] leading-relaxed text-[#a3a9b8]">{b}</li>
+              ))}
+            </ul>
+          </Section>
         )}
 
-        {/* ── 4. WHAT THIS AGENT IS FOR ────────────────────────────────── */}
-        {useCases.length > 0 && (
-          <div style={{ ...PANEL, borderLeft: `2px solid ${catColor.glow}` }}>
-            <CornerAccentsServer color={catColor.glow} />
-            <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>What this agent does</div>
-            <ul style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: 0, padding: 0, listStyle: 'none' }}>
-              {useCases.map((b) => (
-                <li key={b} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 12, lineHeight: 1.6, color: 'rgba(226,232,240,0.75)' }}>
-                  <span style={{ color: catColor.text, flexShrink: 0, marginTop: 1 }}>▸</span>
-                  {b}
+        {(agent.identity_type || agent.builder_attribution || agent.framework || agent.runtime || erc8004Registration || (Array.isArray(agent.dependencies) && agent.dependencies.length > 0)) && (
+          <Section title="Identity and stack">
+            <KV rows={[
+              { label: 'Type', value: agent.identity_type },
+              { label: 'Builder', value: agent.builder_attribution },
+              { label: 'Runtime', value: agent.runtime },
+              { label: 'Framework', value: agent.framework },
+              { label: 'ERC-8004 identity', value: erc8004Registration ? `Token #${erc8004Registration.token_id} on ${erc8004Registration.chain_name || erc8004Registration.chain_id}${erc8004Registration.x402_supported ? ' · x402 supported' : ''}` : null },
+            ]} />
+            {Array.isArray(agent.dependencies) && agent.dependencies.length > 0 && (
+              <div className="mt-5">
+                <div className="text-[13px] text-[#7a8296]">Built with</div>
+                <div className="mt-1.5 font-mono text-[13px] leading-relaxed text-[#a3a9b8]">{agent.dependencies.join(' · ')}</div>
+              </div>
+            )}
+          </Section>
+        )}
+
+        {Array.isArray(agent.payment_rails_supported) && agent.payment_rails_supported.length > 0 && (
+          <Section title="Payments and protocols" aside={<span className="text-[13px] text-[#7a8296]">Shown for context, not used in ranking</span>}>
+            <ul className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08]">
+              {agent.payment_rails_supported.map((rail, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-[14px]">
+                  <span className="text-[#eef0f5]">{PAYMENT_RAIL_LABELS[rail.rail] || rail.rail}</span>
+                  <span className="flex items-center gap-2 text-[#a3a9b8]">
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: RAIL_DOT[rail.status] || '#7a8296' }} />
+                    {RAIL_STATUS[rail.status] || 'Unknown'}
+                  </span>
                 </li>
               ))}
             </ul>
-          </div>
+          </Section>
         )}
 
-        {/* ── 5. IDENTITY / STACK ──────────────────────────────────────── */}
-        {(agent.identity_type || agent.builder_attribution || agent.framework || agent.runtime || (Array.isArray(agent.dependencies) && agent.dependencies.length > 0)) && (
-          <div style={PANEL}>
-            <CornerAccentsServer color="#818cf8" />
-            <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>Identity / Stack</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 24px' }}>
+        {agent.bot_fetch_friendliness && (
+          <Section title="Can other agents find it?" aside={<span className="font-mono text-[14px] tabular-nums text-[#a3a9b8]">{agent.bot_fetch_friendliness.score ?? agent.bot_fetch_friendliness_score ?? 0} of 5</span>}>
+            <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
               {[
-                { label: 'Type',    value: agent.identity_type },
-                { label: 'Builder', value: agent.builder_attribution },
-                { label: 'Runtime', value: agent.runtime },
-                { label: 'Framework', value: agent.framework },
-              ].filter((r) => r.value).map((row) => (
-                <div key={row.label} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={LABEL_STYLE}>{row.label}</span>
-                  <span style={{ fontSize: 12, color: '#e2e8f0' }}>{row.value}</span>
-                </div>
+                { key: 'has_well_known_x402',  label: 'x402 payment file' },
+                { key: 'has_agent_card',       label: 'A2A agent card' },
+                { key: 'has_mcp_manifest',     label: 'MCP manifest' },
+                { key: 'has_openapi',          label: 'OpenAPI spec' },
+                { key: 'has_robots_txt_allow', label: 'Open to crawlers' },
+              ].map((x) => {
+                const on = !!agent.bot_fetch_friendliness[x.key]
+                return (
+                  <li key={x.key} className={`flex items-center gap-2 text-[14px] ${on ? 'text-[#eef0f5]' : 'text-[#7a8296]'}`}>
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: on ? '#4cc38a' : 'rgba(255,255,255,0.15)' }} />
+                    {x.label}
+                  </li>
+                )
+              })}
+            </ul>
+          </Section>
+        )}
+
+        {(recentEvents || []).length > 0 && new Date(recentEvents[0].created_at) > new Date(Date.now() - 30 * 86400e3) && (
+          <Section title="Recent activity">
+            <ul className="flex flex-col gap-3">
+              {recentEvents.slice(0, 5).map((event) => (
+                <li key={event.id} className="flex items-baseline justify-between gap-4 text-[14px]">
+                  <span className="text-[#a3a9b8]">{formatProfileEventSummary(event)}</span>
+                  <span className="shrink-0 text-[13px] text-[#7a8296]">{formatTimeAgo(event.created_at)}</span>
+                </li>
               ))}
-              {Array.isArray(agent.dependencies) && agent.dependencies.length > 0 && (
-                <div style={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: 4, marginTop: 2 }}>
-                  <span style={LABEL_STYLE}>Dependencies</span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                    {agent.dependencies.map((dep) => (
-                      <span key={dep} style={{ padding: '2px 8px', borderRadius: 4, fontSize: 10, fontFamily: 'monospace', background: 'rgba(129,140,248,0.12)', color: '#818cf8', border: '1px solid rgba(129,140,248,0.2)' }}>
-                        {dep}
-                      </span>
+            </ul>
+          </Section>
+        )}
+
+        {ecoSections.length > 0 && (
+          <Section title="Connections">
+            <div className="flex flex-col gap-5">
+              {ecoSections.map((section) => (
+                <div key={section.key}>
+                  <div className="text-[13px] text-[#7a8296]">{section.label}</div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+                    {(groupedConnections[section.key] || []).slice(0, 8).map((conn, i) => (
+                      <Link key={`${conn.connected_handle}-${i}`} href={`/agent/${encodeURIComponent(conn.connected_handle)}`}
+                        className="text-[14px] text-[#eef0f5] underline decoration-white/20 underline-offset-4 hover:decoration-white/60">
+                        {conn.connected_name || conn.connected_handle}
+                      </Link>
                     ))}
                   </div>
                 </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── 5b. ERC-8004 REGISTRY CONTEXT ────────────────────────────── */}
-        {erc8004Registration && (
-          <div style={PANEL}>
-            <CornerAccentsServer color="#34d399" />
-            <div style={{ ...LABEL_STYLE, marginBottom: 8, color: '#34d399' }}>◆ ERC-8004 Registered</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px 24px', marginBottom: 8 }}>
-              {[
-                { label: 'Chain', value: erc8004Registration.chain_name || erc8004Registration.chain_id },
-                { label: 'Token', value: `#${erc8004Registration.token_id}` },
-                ...(erc8004Registration.x402_supported ? [{ label: 'x402', value: 'Supported' }] : []),
-                { label: 'Source', value: erc8004Registration.source || '8004scan' },
-              ].map((row) => (
-                <div key={row.label} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={LABEL_STYLE}>{row.label}</span>
-                  <span style={{ fontSize: 12, color: row.label === 'x402' ? '#34d399' : '#e2e8f0' }}>{row.value}</span>
-                </div>
               ))}
             </div>
-            <p style={{ fontSize: 10, color: 'rgba(226,232,240,0.30)', lineHeight: 1.5, margin: 0 }}>
-              This agent has a matched ERC-8004 registration. AgentCrush uses this as registry context only; it does not currently affect ranking.
-            </p>
-          </div>
+          </Section>
         )}
 
-        {/* ── 5c. PAYMENT / PROTOCOL SURFACES ──────────────────────────── */}
-        {Array.isArray(agent.payment_rails_supported) && agent.payment_rails_supported.length > 0 && (
-          <div style={PANEL}>
-            <CornerAccentsServer color="#a78bfa" />
-            <div style={{ ...LABEL_STYLE, marginBottom: 10, color: '#a78bfa' }}>◆ Payment / protocol surfaces</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 10 }}>
-              {agent.payment_rails_supported.map((rail, i) => {
-                const STATUS_COLORS = {
-                  verified:      '#4ade80',
-                  detected:      '#00e5ff',
-                  self_reported: '#fbbf24',
-                  planned:       '#94a3b8',
-                  unknown:       '#4b5563',
-                }
-                const sc = STATUS_COLORS[rail.status] || '#94a3b8'
-                return (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
-                    <span style={{ flex: 1, color: '#e2e8f0', fontFamily: 'ui-monospace, monospace', fontSize: 10 }}>{PAYMENT_RAIL_LABELS[rail.rail] || rail.rail}</span>
-                    <span style={{ padding: '1px 6px', borderRadius: 3, fontSize: 9, fontWeight: 700, background: `${sc}22`, color: sc, border: `1px solid ${sc}44`, textTransform: 'uppercase', letterSpacing: '0.08em', flexShrink: 0 }}>
-                      {rail.status || 'unknown'}
-                    </span>
-                    {rail.evidence_tier && (
-                      <span style={{ fontSize: 9, color: 'rgba(226,232,240,0.30)', whiteSpace: 'nowrap' }}>
-                        {rail.evidence_tier}
+        {(alternativeAgents.length > 0 || compareLinks.length > 0) && (
+          <Section title="Similar agents">
+            {alternativeAgents.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {alternativeAgents.slice(0, 4).map((rel) => {
+                  const relImg = resolveImageUrl(rel.avatar_url)
+                  const relName = rel.display_name || rel.handle || '?'
+                  return (
+                    <Link key={rel.id} href={`/agent/${encodeURIComponent(rel.handle)}`}
+                      className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#11141c] p-3 transition-colors hover:bg-[#1a1e28]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#1a1e28] text-[13px] text-[#a3a9b8]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {relImg ? <img src={relImg} alt="" className="h-8 w-8 object-cover" /> : relName[0].toUpperCase()}
                       </span>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-            <p style={{ fontSize: 10, color: 'rgba(226,232,240,0.28)', lineHeight: 1.5, margin: 0 }}>
-              Tracked protocol surfaces only. Not ranking inputs.
-            </p>
-          </div>
-        )}
-
-        {/* ── 5d. MACHINE-DISCOVERABLE ──────────────────────────────────── */}
-        {agent.bot_fetch_friendliness && (
-          <div style={PANEL}>
-            <CornerAccentsServer color="#00e5ff" />
-            <div style={{ ...LABEL_STYLE, marginBottom: 10, color: '#00e5ff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-              <span>◆ Machine-discoverable</span>
-              <span
-                title="Sum of public discovery surfaces present on this agent's domain. Machine-discoverability only; not a ranking signal."
-                style={{ fontSize: 11, fontWeight: 700, color: '#00e5ff', background: 'rgba(0,229,255,0.10)', border: '1px solid rgba(0,229,255,0.30)', padding: '2px 8px', borderRadius: 4, letterSpacing: '0.04em' }}
-              >
-                {agent.bot_fetch_friendliness.score ?? agent.bot_fetch_friendliness_score ?? 0}/5
-              </span>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-              {[
-                { key: 'has_well_known_x402',  label: '/.well-known/x402',        tip: 'x402 payment discovery file present' },
-                { key: 'has_agent_card',       label: 'agent-card.json',          tip: 'A2A-style agent card published at /.well-known/agent-card.json' },
-                { key: 'has_mcp_manifest',     label: 'mcp.json',                 tip: 'MCP manifest published at /.well-known/mcp.json' },
-                { key: 'has_openapi',          label: 'openapi',                  tip: '/openapi.json or /openapi.yaml present' },
-                { key: 'has_robots_txt_allow', label: 'robots: allow',            tip: 'robots.txt does not block all crawlers' },
-              ].map((s) => {
-                const on = !!agent.bot_fetch_friendliness[s.key];
-                const fg = on ? '#00e5ff' : 'rgba(226,232,240,0.32)';
-                const bg = on ? 'rgba(0,229,255,0.10)' : 'rgba(226,232,240,0.04)';
-                const bd = on ? 'rgba(0,229,255,0.30)' : 'rgba(226,232,240,0.10)';
-                return (
-                  <span
-                    key={s.key}
-                    title={s.tip}
-                    style={{ padding: '2px 8px', borderRadius: 4, fontSize: 10, fontFamily: 'ui-monospace, monospace', color: fg, background: bg, border: `1px solid ${bd}`, whiteSpace: 'nowrap' }}
-                  >
-                    {on ? '✓' : '·'} {s.label}
-                  </span>
-                )
-              })}
-            </div>
-            <p style={{ fontSize: 10, color: 'rgba(226,232,240,0.30)', lineHeight: 1.5, margin: 0 }}>
-              Machine-discoverability surfaces detected on this agent&apos;s domain. Display only — not a ranking signal.
-            </p>
-          </div>
-        )}
-
-        {/* ── 6. ACTIVITY TIMELINE ─────────────────────────────────────── */}
-        {(recentEvents || []).length > 0 && (
-          <div style={PANEL}>
-            <CornerAccentsServer color="#34d399" />
-            <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>Activity</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {recentEvents.slice(0, 5).map((event) => {
-                const dot = EVENT_DOT_COLORS[event.event_type] || '#818cf8'
-                return (
-                  <div key={event.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 11, lineHeight: 1.5 }}>
-                    <span style={{ flexShrink: 0, marginTop: 3, width: 6, height: 6, borderRadius: '50%', background: dot, boxShadow: `0 0 6px ${dot}` }} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ color: 'rgba(226,232,240,0.75)' }}>{formatProfileEventSummary(event)}</span>
-                      <br />
-                      <span style={{ color: 'rgba(226,232,240,0.35)', fontSize: 10 }}>{formatTimeAgo(event.created_at)}</span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* ── 7. ECOSYSTEM MAP ─────────────────────────────────────────── */}
-        {(ecoSections.length > 0 || ecosystemConnections.length > 0) && (
-          <div style={PANEL}>
-            <CornerAccentsServer color="#00e5ff" />
-            <div style={{ ...LABEL_STYLE, marginBottom: 12 }}>Ecosystem Map</div>
-            {ecoSections.length > 0 ? (
-              ecoSections.map((section, sIdx) => {
-                const conns = groupedConnections[section.key] || []
-                return (
-                  <div key={section.key} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: sIdx < ecoSections.length - 1 ? 12 : 0 }}>
-                    <span style={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.12em', color: 'rgba(226,232,240,0.4)' }}>{section.label}</span>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {conns.slice(0, 6).map((conn, i) => {
-                        const itemCat = getCatColor(conn.agent?.archetype)
-                        const name = conn.connected_name || conn.connected_handle || '?'
-                        const letter = name[0].toUpperCase()
-                        const imgUrl = resolveImageUrl(conn.agent?.custom_background_url) || resolveImageUrl(conn.agent?.avatar_url)
-                        return (
-                          <Link
-                            key={`${conn.connected_handle}-${i}`}
-                            href={`/agent/${encodeURIComponent(conn.connected_handle)}`}
-                            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 4, background: itemCat.bg, border: `1px solid ${itemCat.glow}33`, fontSize: 10, fontWeight: 600, textDecoration: 'none' }}
-                          >
-                            <span style={{ width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 700, background: `${itemCat.glow}22`, color: itemCat.text, border: `1px solid ${itemCat.glow}55`, overflow: 'hidden', flexShrink: 0 }}>
-                              {imgUrl ? <img src={imgUrl} alt={name} style={{ width: 22, height: 22, objectFit: 'cover' }} /> : letter}
-                            </span>
-                            <span style={{ color: itemCat.text }}>{name}</span>
-                          </Link>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )
-              })
-            ) : (
-              <div style={{ fontSize: 11, color: 'rgba(226,232,240,0.25)' }}>No ecosystem connections mapped yet.</div>
+                      <span className="min-w-0 truncate text-[14px] text-[#eef0f5]">{relName}</span>
+                    </Link>
+                  )
+                })}
+              </div>
             )}
-          </div>
-        )}
-
-        {/* ── 8. RELATED AGENTS ────────────────────────────────────────── */}
-        {alternativeAgents.length > 0 && (
-          <div style={PANEL}>
-            <CornerAccentsServer color="#ff40c8" />
-            <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>Also Trending</div>
-            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
-              {alternativeAgents.map((rel) => {
-                const relCat = getCatColor(rel.archetype)
-                const relImg = resolveImageUrl(rel.avatar_url)
-                const relName = rel.display_name || rel.handle || '?'
-                return (
-                  <Link
-                    key={rel.id}
-                    href={`/agent/${encodeURIComponent(rel.handle)}`}
-                    style={{ flexShrink: 0, width: 140, padding: 10, borderRadius: 4, background: 'rgba(255,255,255,0.03)', border: `1px solid ${relCat.glow}33`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textDecoration: 'none' }}
-                  >
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, background: relCat.bg, border: `2px solid ${relCat.glow}`, boxShadow: `0 0 10px ${relCat.glow}55`, color: relCat.text, overflow: 'hidden', flexShrink: 0 }}>
-                      {relImg ? <img src={relImg} alt={relName} style={{ width: 40, height: 40, objectFit: 'cover' }} /> : relName[0].toUpperCase()}
-                    </div>
-                    <span style={{ fontSize: 11, fontWeight: 700, textAlign: 'center', color: '#e2e8f0' }}>{relName}</span>
-                    <span style={{ fontSize: 10, color: 'rgba(226,232,240,0.4)' }}>{rel.label || rel.archetype || ''}</span>
+            {compareLinks.length > 0 && (
+              <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
+                {compareLinks.map((c) => (
+                  <Link key={c.handle} href={`/compare/${encodeURIComponent(agent.handle)}-vs-${encodeURIComponent(c.handle)}`}
+                    className="text-[#a3a9b8] underline decoration-white/20 underline-offset-4 hover:text-[#eef0f5]">
+                    {displayName} vs {c.display_name}
                   </Link>
-                )
-              })}
-            </div>
-          </div>
+                ))}
+              </div>
+            )}
+          </Section>
         )}
 
-        {/* ── COMPARE LINKS ────────────────────────────────────────── */}
-        {compareLinks.length > 0 && (
-          <div style={PANEL}>
-            <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>Compare</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {compareLinks.map((c) => (
-                <Link
-                  key={c.handle}
-                  href={`/compare/${encodeURIComponent(agent.handle)}-vs-${encodeURIComponent(c.handle)}`}
-                  style={{ fontSize: 11, color: 'rgba(167,139,250,0.7)', textDecoration: 'none' }}
-                >
-                  {displayName} vs {c.display_name} →
-                </Link>
-              ))}
-            </div>
+        <Section title="For developers and AI assistants">
+          <p className="max-w-2xl text-[15px] leading-relaxed text-[#a3a9b8]">
+            Get this check from your code or your agent. The basic verdict is free. The deep check adds the full daily record and the on-chain proof for $0.02 over x402.
+          </p>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 font-mono text-[13px] text-[#eef0f5]"><code>{`GET /api/trust/evaluate?handle=${agent.handle}`}</code></pre>
+            <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 font-mono text-[13px] text-[#eef0f5]"><code>{`GET /api/agent/${agent.handle}/deep-check`}</code></pre>
           </div>
-        )}
-
-        {/* ── EMBED BADGE CTA ──────────────────────────────────────── */}
-        {agent.tier !== 'archived' && (
-          <div style={PANEL}>
-            <div style={{ ...LABEL_STYLE, marginBottom: 8 }}>Embed your rank</div>
-            <p style={{ fontSize: 10, color: 'rgba(226,232,240,0.35)', marginBottom: 8, lineHeight: 1.5 }}>
-              Show your AgentCrush rank on your own website or README.
-            </p>
-            <pre style={{
-              margin: 0,
-              fontSize: 9,
-              lineHeight: 1.7,
-              color: 'rgba(226,232,240,0.55)',
-              background: 'rgba(255,255,255,0.025)',
-              border: '1px solid rgba(255,255,255,0.06)',
-              borderRadius: 3,
-              padding: '8px 10px',
-              overflowX: 'auto',
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-all',
-            }}>{`<a href="https://agentcrush.xyz/agent/${agent.handle}?utm_source=badge&utm_medium=embed&utm_campaign=agent_badge">
+          {agent.tier !== 'archived' && (
+            <details className="mt-5 text-[14px] text-[#a3a9b8]">
+              <summary className="cursor-pointer text-[#a3a9b8] hover:text-[#eef0f5]">Show the rank badge for your README</summary>
+              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-all rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 font-mono text-[12px] text-[#a3a9b8]">{`<a href="https://agentcrush.xyz/agent/${agent.handle}?utm_source=badge&utm_medium=embed&utm_campaign=agent_badge">
   <img src="https://agentcrush.xyz/embed/${agent.handle}.svg" alt="AgentCrush rank badge for ${displayName}" />
 </a>`}</pre>
-          </div>
-        )}
-
-        <div style={{ height: 20 }} />
+            </details>
+          )}
+        </Section>
       </div>
-
-      <style>{`
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-        *::-webkit-scrollbar { width: 6px; height: 6px; }
-        *::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
-        *::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.2); border-radius: 3px; }
-        *::-webkit-scrollbar-thumb:hover { background: rgba(0,229,255,0.4); }
-      `}</style>
     </main>
   )
 }
