@@ -88,21 +88,25 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     signalsPresent / signalsTotal >= 0.55 ? 'low'         :
                                             'provisional'
 
+  // Risk flags = evidence that the agent may not do the job (dormant, too little data).
+  // Profile status (unclaimed / unverified) and the ERC-8004 population disclaimer are
+  // informational notes: they say nothing about the agent's behaviour, and counting them
+  // as risks marked nearly every agent 'avoid' (fixed 2026-12-11).
   const riskFlags = []
+  const notes = []
   if (!isAlive) riskFlags.push({ flag: 'dormancy_risk', detail: 'No activity signal in 30+ days' })
-  if (agent.claim_status !== 'claimed') riskFlags.push({ flag: 'unclaimed', detail: 'Agent profile not claimed by owner' })
-  if (!agent.verified) riskFlags.push({ flag: 'unverified', detail: 'Identity not independently verified' })
   if (agent.tier === 'indexed' && signalsPresent < 2) riskFlags.push({ flag: 'thin_evidence', detail: 'Fewer than 2 signals present — score may not reflect reality' })
+  if (agent.claim_status !== 'claimed') notes.push({ flag: 'unclaimed', detail: 'Agent profile not claimed by owner' })
+  if (!agent.verified) notes.push({ flag: 'unverified', detail: 'Identity not independently verified' })
   // ERC-8004 registry counts (e.g. "325K agents registered") are self-reported by protocol
   // operators — AgentCrush has not independently audited the on-chain registry size.
-  // The agent's own registration is verified; the ecosystem-wide count claim is not.
-  if (hasErc8004) riskFlags.push({ flag: 'erc8004_count_unverified', detail: 'This agent holds an ERC-8004 identity. Note: ERC-8004 registry population counts are self-reported by protocol operators and have not been independently on-chain verified by AgentCrush. See agentcrush.xyz/methodology for scope.' })
+  if (hasErc8004) notes.push({ flag: 'erc8004_count_unverified', detail: 'This agent holds an ERC-8004 identity. Note: ERC-8004 registry population counts are self-reported by protocol operators and have not been independently on-chain verified by AgentCrush. See agentcrush.xyz/methodology for scope.' })
 
   const verdict =
-    riskFlags.length === 0 && confidenceTier === 'high'   ? 'trusted'     :
-    riskFlags.length <= 1  && confidenceTier !== 'provisional' ? 'caution' :
-    riskFlags.length >= 3  ? 'avoid'                          :
-                              'unverified'
+    !isAlive                                                     ? 'avoid'      :
+    riskFlags.length > 0                                         ? 'unverified' :
+    confidenceTier === 'high' && agent.verified === true         ? 'trusted'    :
+                                                                   'caution'
 
   const result = {
     handle:              agent.handle,
@@ -113,6 +117,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     liveness:            isAlive ? 'alive' : 'ghost',
     last_activity:       agent.last_event_at ?? null,
     risk_flags:          riskFlags,
+    notes,
     claim_status:        agent.claim_status,
     verified:            agent.verified ?? false,
     tier:                agent.tier,
