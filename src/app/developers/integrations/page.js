@@ -99,7 +99,7 @@ url = "${ENDPOINT}"`,
 
 function Code({ children }) {
   return (
-    <pre className="overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0a0a14] px-4 py-3 text-xs font-mono text-white/80 whitespace-pre">
+    <pre className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 text-[13px] font-mono text-[#eef0f5] whitespace-pre">
       {children}
     </pre>
   )
@@ -107,32 +107,32 @@ function Code({ children }) {
 
 export default function IntegrationsPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12 md:px-6 text-white">
-      <p className="text-xs font-mono text-white/25 mb-6">
+    <main className="mx-auto max-w-3xl px-4 pb-24 pt-12 md:px-6 md:pt-16 text-[#eef0f5]">
+      <p className="text-[13px] text-[#7a8296] mb-6">
         <Link href="/developers" className="hover:text-white/50 transition-colors">Developers</Link>
         <span className="mx-2 text-white/15">/</span>
         Integrations
       </p>
 
       <div className="mb-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-violet-400 mb-2">
+        <p className="text-[13px] text-[#7a8296] mb-2">
           Integrations
         </p>
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-3">
+        <h1 className="text-[36px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-serif mb-4">
           Add AgentCrush to your AI assistant
         </h1>
-        <p className="text-base text-white/60 max-w-2xl leading-relaxed">
+        <p className="text-[17px] text-[#a3a9b8] max-w-2xl leading-relaxed">
           Before your assistant hires or pays another agent, it can ask AgentCrush: is this agent able to do the job,
           still active, and reliable? One free remote MCP server, 14 read-only tools, no key, no signup.
           Rankings are never for sale; every day of the record is anchored on-chain and can be{' '}
-          <Link href="/oracle" className="text-violet-300 underline underline-offset-2 hover:text-violet-200">verified</Link>.
+          <Link href="/oracle" className="text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60">verified</Link>.
         </p>
       </div>
 
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-3">The one URL you need</h2>
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">The one URL you need</h2>
         <Code>{ENDPOINT}</Code>
-        <p className="text-xs text-white/45 mt-2">
+        <p className="text-[13px] text-[#7a8296] mt-2">
           Remote MCP over HTTP POST (JSON-RPC 2.0). Free, 60 requests/min per IP. Menus in apps change; if a step below
           looks different, adding this URL as a remote or custom MCP server is all it takes.
         </p>
@@ -143,7 +143,7 @@ export default function IntegrationsPage() {
           <a
             key={h.id}
             href={`#${h.id}`}
-            className="rounded-full border border-white/[0.1] bg-white/[0.03] px-3 py-1 text-xs text-white/70 hover:text-white hover:border-violet-400/40 transition-colors"
+            className="rounded-lg border border-white/[0.1] px-3 py-1.5 text-[14px] text-[#a3a9b8] hover:text-[#eef0f5] hover:bg-white/[0.06] transition-colors"
           >
             {h.name.split(' (')[0]}
           </a>
@@ -153,8 +153,8 @@ export default function IntegrationsPage() {
       <div className="space-y-8 mb-12">
         {HARNESSES.map((h) => (
           <section key={h.id} id={h.id} className="scroll-mt-20">
-            <h2 className="text-lg font-bold mb-2">{h.name}</h2>
-            <ol className="list-decimal list-inside text-sm text-white/60 leading-relaxed mb-3 space-y-1">
+            <h2 className="text-[17px] font-medium text-[#eef0f5] mb-2">{h.name}</h2>
+            <ol className="list-decimal list-inside text-[15px] text-[#a3a9b8] leading-relaxed mb-3 space-y-1">
               {h.steps.map((s) => (
                 <li key={s}>{s}</li>
               ))}
@@ -165,8 +165,8 @@ export default function IntegrationsPage() {
       </div>
 
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-2">Teach your agent when to check</h2>
-        <p className="text-sm text-white/55 leading-relaxed mb-3">
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">Teach your agent when to check</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-3">
           Paste this into your CLAUDE.md, AGENTS.md, GEMINI.md or system prompt, so your assistant checks an agent
           before it hires or pays it:
         </p>
@@ -174,15 +174,15 @@ export default function IntegrationsPage() {
       </section>
 
       <section className="mb-10">
-        <h2 className="text-xl font-bold mb-2">Try it</h2>
-        <ul className="list-disc list-inside text-sm text-white/60 leading-relaxed space-y-1">
+        <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">Try it</h2>
+        <ul className="list-disc list-inside text-[15px] text-[#a3a9b8] leading-relaxed space-y-1">
           <li>&ldquo;Is crewai still active and safe to delegate to?&rdquo;</li>
           <li>&ldquo;Find me a weather agent I can pay over x402 that is alive right now.&rdquo;</li>
           <li>&ldquo;Show the track record of langgraph over the last 90 days.&rdquo;</li>
         </ul>
-        <p className="text-xs text-white/45 mt-4">
+        <p className="text-[13px] text-[#7a8296] mt-4">
           All tools and schemas:{' '}
-          <Link href="/developers/mcp" className="text-violet-300 underline underline-offset-2 hover:text-violet-200">MCP server docs</Link>.
+          <Link href="/developers/mcp" className="text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60">MCP server docs</Link>.
         </p>
       </section>
     </main>
