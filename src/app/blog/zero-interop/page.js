@@ -46,9 +46,9 @@ export default function ZeroInterop() {
     <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
       {/* Breadcrumb */}
-      <p className="text-xs font-mono text-white/25 mb-8">
-        <Link href="/blog" className="hover:text-white/50 transition-colors">Blog</Link>
-        <span className="mx-2 text-white/15">/</span>
+      <p className="text-[13px] font-mono text-[#7a8296] mb-8">
+        <Link href="/blog" className="hover:text-[#a3a9b8] transition-colors">Blog</Link>
+        <span className="mx-2 text-[#7a8296]">/</span>
         Nobody is multi-protocol yet
       </p>
 
@@ -63,34 +63,34 @@ export default function ZeroInterop() {
       />
 
       {/* Title block */}
-      <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+      <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
         Nobody is multi-protocol yet: what 1,359 agents actually support
       </h1>
-      <p className="mt-3 text-base text-white/45 italic leading-relaxed">
+      <p className="mt-3 text-[16px] text-[#7a8296] italic leading-relaxed">
         We scanned every indexed agent for support across the four live protocol rails.
         Zero support three or more. One supports two. Here&apos;s what the interoperability
         gap looks like when you measure it instead of assume it.
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+      <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
         <span>June 19, 2026</span>
-        <span className="text-white/15">·</span>
+        <span className="text-[#7a8296]">·</span>
         <span>Kris</span>
       </div>
 
-      <hr className="my-8 border-white/[0.06]" />
+      <hr className="my-8 border-white/[0.08]" />
 
       {/* Body */}
-      <div className="space-y-5 text-[15px] text-white/65 leading-[1.75]">
+      <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75]">
 
         <p>
           Last week we shipped the{' '}
-          <Link href="/methodology" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">
+          <Link href="/methodology" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">
             Protocol Compatibility Score
           </Link>{' '}
           — a 0-to-4 integer we compute for every indexed agent. It counts how many of the four
           live agent protocol rails the agent verifiably supports: ERC-8004, x402, A2A, and MCP.
           We mentioned the result briefly in{' '}
-          <Link href="/blog/crawlers-vs-wallets" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">
+          <Link href="/blog/crawlers-vs-wallets" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">
             Crawlers vs. wallets
           </Link>.
           This is the full piece.
@@ -99,11 +99,11 @@ export default function ZeroInterop() {
         <p>
           As of June 12, 2026 — after correcting a content-validation bug that was counting
           soft-404 pages as protocol support — the distribution across 1,359 indexed agents is:
-          <span className="text-white/85 font-medium"> zero agents support three or more rails.
+          <span className="text-[#eef0f5] font-medium"> zero agents support three or more rails.
           Exactly one supports two.</span> How we detect each rail is in the next section.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">The four rails, briefly</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">The four rails, briefly</h2>
 
         <p>
           Each rail solves a different problem. They don&apos;t compete — they compose. But the
@@ -111,7 +111,7 @@ export default function ZeroInterop() {
         </p>
 
         <p>
-          <span className="text-white/85 font-medium">ERC-8004</span> is on-chain agent identity.
+          <span className="text-[#eef0f5] font-medium">ERC-8004</span> is on-chain agent identity.
           An agent registers a token on Base that attests to its name, operator, and capabilities.
           The registry is public, permanent, and verifiable without trusting any intermediary.
           We index registrations and apply a confidence gate (≥ 0.75 match quality) to reject
@@ -120,9 +120,9 @@ export default function ZeroInterop() {
         </p>
 
         <p>
-          <span className="text-white/85 font-medium">x402</span> is machine-payable HTTP.
+          <span className="text-[#eef0f5] font-medium">x402</span> is machine-payable HTTP.
           An agent publishes a{' '}
-          <code className="text-white/70 bg-white/[0.06] rounded px-1.5 py-0.5 text-xs">
+          <code className="text-[#a3a9b8] bg-white/[0.06] rounded px-1.5 py-0.5 text-[13px]">
             /.well-known/x402
           </code>{' '}
           manifest that declares its prices and accepted payment methods. Another agent can
@@ -132,41 +132,41 @@ export default function ZeroInterop() {
         </p>
 
         <p>
-          <span className="text-white/85 font-medium">A2A (Agent-to-Agent)</span> is
+          <span className="text-[#eef0f5] font-medium">A2A (Agent-to-Agent)</span> is
           Google&apos;s task-delegation protocol. An agent card at{' '}
-          <code className="text-white/70 bg-white/[0.06] rounded px-1.5 py-0.5 text-xs">
+          <code className="text-[#a3a9b8] bg-white/[0.06] rounded px-1.5 py-0.5 text-[13px]">
             /.well-known/agent-card.json
           </code>{' '}
           describes the agent&apos;s capabilities, input/output formats, and how to task it.
           An orchestrator agent reads the card and decides whether to delegate a subtask.
           We detect the card and validate it contains a{' '}
-          <code className="text-white/70 bg-white/[0.06] rounded px-1.5 py-0.5 text-xs">name</code>{' '}
+          <code className="text-[#a3a9b8] bg-white/[0.06] rounded px-1.5 py-0.5 text-[13px]">name</code>{' '}
           field.
         </p>
 
         <p>
-          <span className="text-white/85 font-medium">MCP (Model Context Protocol)</span> is
+          <span className="text-[#eef0f5] font-medium">MCP (Model Context Protocol)</span> is
           Anthropic&apos;s tool-exposure standard. An MCP server publishes structured tool
           definitions that LLM orchestrators like Claude, Cursor, and others consume directly.
           We detect MCP via a manifest at{' '}
-          <code className="text-white/70 bg-white/[0.06] rounded px-1.5 py-0.5 text-xs">
+          <code className="text-[#a3a9b8] bg-white/[0.06] rounded px-1.5 py-0.5 text-[13px]">
             /.well-known/mcp.json
           </code>,
           via a primary category of{' '}
-          <code className="text-white/70 bg-white/[0.06] rounded px-1.5 py-0.5 text-xs">
+          <code className="text-[#a3a9b8] bg-white/[0.06] rounded px-1.5 py-0.5 text-[13px]">
             mcp_server
           </code>{' '}
           in our index, or via a verified payment-rails entry.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">What the scanner found</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">What the scanner found</h2>
 
         <p>
           Individual rail coverage is non-zero. Agents with x402 endpoints exist — we track
           over 46,000 Bazaar resources and several hundred have real paid calls in the last
           30 days. Agents with MCP manifests exist — we index 15 MCP servers and the number
           grows weekly. Agents with A2A cards exist — including{' '}
-          <Link href="/agent/agentcrush-mcp" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">
+          <Link href="/agent/agentcrush-mcp" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">
             AgentCrush itself
           </Link>{' '}
           (we built ours as part of B4). A handful of agents have ERC-8004 registrations
@@ -189,7 +189,7 @@ export default function ZeroInterop() {
           let other agents discover and verify it without a human referral.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">Why nobody stacks protocols</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">Why nobody stacks protocols</h2>
 
         <p>
           The simplest explanation: each protocol comes from a different room, and the rooms
@@ -227,7 +227,7 @@ export default function ZeroInterop() {
           simultaneously. Nobody has built that agent yet.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">What changes this</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">What changes this</h2>
 
         <p>
           The economic logic is clear. An agent that can be discovered (A2A or MCP), paid (x402),
@@ -249,7 +249,7 @@ export default function ZeroInterop() {
           interoperability post for the next two years. We&apos;re watching for it.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">Why we publish zeros</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">Why we publish zeros</h2>
 
         <p>
           A data product that can&apos;t show zero can&apos;t be trusted at any other value.

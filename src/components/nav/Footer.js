@@ -6,7 +6,6 @@ const COLUMNS = [
     links: [
       { href: '/rankings', label: 'Rankings' },
       { href: '/ghost-index', label: 'Ghost Index' },
-      { href: '/agent-economy-index', label: 'Agent Economy Index' },
       { href: '/new', label: 'New agents' },
       { href: '/changes', label: 'Daily changes' },
       { href: '/dataset', label: 'Dataset' },

@@ -129,9 +129,9 @@ function ChangeRow({ row, accent }) {
   const isMove = row.change_type === 'rank_up' || row.change_type === 'rank_down'
 
   return (
-    <div className="flex items-center gap-3 py-2.5 border-b border-white/[0.05] last:border-0">
+    <div className="flex items-center gap-3 py-2.5 border-b border-white/[0.08] last:border-0">
       {isMove && (
-        <span className="font-mono text-xs font-bold tabular-nums w-10 shrink-0" style={{ color: accent }}>
+        <span className="font-mono text-[13px] font-medium tabular-nums w-10 shrink-0" style={{ color: accent }}>
           {row.change_type === 'rank_up' ? `+${d.delta}` : d.delta}
         </span>
       )}
@@ -139,14 +139,14 @@ function ChangeRow({ row, accent }) {
       <div className="flex-1 min-w-0">
         <Link
           href={`/agent/${row.handle}`}
-          className="font-mono text-sm font-semibold text-white/85 hover:text-white transition-colors truncate block"
+          className="font-mono text-[15px] font-medium text-[#eef0f5] hover:text-[#eef0f5] transition-colors truncate block"
         >
           {name}
         </Link>
       </div>
       <div className="text-right shrink-0">
-        <p className="font-mono text-[10px] text-white/45">{detailLine(row)}</p>
-        <p className="font-mono text-[10px] text-white/25 mt-0.5">{timeAgo(row.happened_at)}</p>
+        <p className="font-mono text-[12px] text-[#7a8296]">{detailLine(row)}</p>
+        <p className="font-mono text-[12px] text-[#7a8296] mt-0.5">{timeAgo(row.happened_at)}</p>
       </div>
     </div>
   )
@@ -154,19 +154,19 @@ function ChangeRow({ row, accent }) {
 
 function Section({ section, today, earlier }) {
   return (
-    <section className="rounded-lg border border-white/[0.07] bg-white/[0.015] px-4 py-4">
+    <section className="rounded-lg border border-white/[0.08] bg-white/[0.015] px-4 py-4">
       <div className="flex items-baseline justify-between mb-2">
-        <h2 className="font-mono text-xs font-bold uppercase tracking-wider" style={{ color: section.color }}>
+        <h2 className="font-mono text-[13px] font-medium" style={{ color: section.color }}>
           <span className="mr-1.5">{section.glyph}</span>
           {section.title}
         </h2>
-        <span className="font-mono text-[10px] text-white/30 tabular-nums">
+        <span className="font-mono text-[12px] text-[#7a8296] tabular-nums">
           {today.length} today{earlier.length > 0 ? ` · ${earlier.length} this week` : ''}
         </span>
       </div>
 
       {today.length === 0 && earlier.length === 0 && (
-        <p className="font-mono text-[11px] text-white/25 py-2">{section.empty}</p>
+        <p className="font-mono text-[12px] text-[#7a8296] py-2">{section.empty}</p>
       )}
 
       {today.map((row, i) => (
@@ -175,7 +175,7 @@ function Section({ section, today, earlier }) {
 
       {earlier.length > 0 && (
         <details className="mt-1">
-          <summary className="cursor-pointer list-none select-none font-mono text-[10px] text-white/30 hover:text-white/60 transition-colors py-1">
+          <summary className="cursor-pointer list-none select-none font-mono text-[12px] text-[#7a8296] hover:text-[#a3a9b8] transition-colors py-1">
             ▸ earlier this week ({earlier.length})
           </summary>
           {earlier.map((row, i) => (
@@ -223,19 +223,19 @@ export default async function ChangesPage() {
   return (
     <main className="mx-auto max-w-[840px] px-4 md:px-6 py-14">
       <header className="mb-8">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/30 mb-2">Daily index diff</p>
-        <h1 className="font-mono text-2xl md:text-3xl font-bold text-white mb-2">
+        <p className="font-mono text-[12px] text-[#7a8296] mb-2">Daily index diff</p>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           What changed <span style={{ color: '#e91e80' }}>today</span>
         </h1>
-        <p className="font-mono text-xs text-white/45 leading-relaxed max-w-xl">
+        <p className="font-mono text-[13px] text-[#7a8296] leading-relaxed max-w-xl">
           {todayTotal} change{todayTotal === 1 ? '' : 's'} in the last 24 hours across {`{`}rank moves ≥5 places,
           new agents, tier promotions, deaths, resurrections{`}`}. Recomputed continuously from daily snapshots
           and the event stream.
         </p>
         <div className="flex gap-3 mt-3">
-          <a href="/changes.xml" className="font-mono text-[10px] text-white/35 hover:text-white/70 underline underline-offset-2 transition-colors">RSS</a>
-          <a href="/api/changes/v1?days=1" className="font-mono text-[10px] text-white/35 hover:text-white/70 underline underline-offset-2 transition-colors">JSON API (free)</a>
-          <Link href="/ghost-index" className="font-mono text-[10px] text-white/35 hover:text-white/70 underline underline-offset-2 transition-colors">Ghost Index →</Link>
+          <a href="/changes.xml" className="font-mono text-[12px] text-[#7a8296] hover:text-[#a3a9b8] underline underline-offset-2 transition-colors">RSS</a>
+          <a href="/api/changes/v1?days=1" className="font-mono text-[12px] text-[#7a8296] hover:text-[#a3a9b8] underline underline-offset-2 transition-colors">JSON API (free)</a>
+          <Link href="/ghost-index" className="font-mono text-[12px] text-[#7a8296] hover:text-[#a3a9b8] underline underline-offset-2 transition-colors">Ghost Index →</Link>
         </div>
       </header>
 
@@ -245,11 +245,11 @@ export default async function ChangesPage() {
         ))}
       </div>
 
-      <footer className="mt-10 border-t border-white/[0.05] pt-4">
-        <p className="font-mono text-[10px] text-white/25 leading-relaxed">
+      <footer className="mt-10 border-t border-white/[0.08] pt-4">
+        <p className="font-mono text-[12px] text-[#7a8296] leading-relaxed">
           Death = no public signal for 30 days (Ghost Index rule). Resurrection = first signal after 30+ days
           of silence. Rank moves use the global developer-index rank, day over day, noise-gated at 5 places.{' '}
-          <Link href="/methodology" className="underline underline-offset-2 hover:text-white/50 transition-colors">Methodology</Link>
+          <Link href="/methodology" className="underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">Methodology</Link>
         </p>
       </footer>
     </main>

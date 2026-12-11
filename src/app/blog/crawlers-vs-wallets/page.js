@@ -46,23 +46,23 @@ export default function CrawlersVsWallets() {
     <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
       {/* Breadcrumb */}
-      <p className="text-xs font-mono text-white/25 mb-8">
-        <Link href="/blog" className="hover:text-white/50 transition-colors">Blog</Link>
-        <span className="mx-2 text-white/15">/</span>
+      <p className="text-[13px] font-mono text-[#7a8296] mb-8">
+        <Link href="/blog" className="hover:text-[#a3a9b8] transition-colors">Blog</Link>
+        <span className="mx-2 text-[#7a8296]">/</span>
         Crawlers vs. wallets
       </p>
 
       {/* Title block */}
-      <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+      <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
         Crawlers vs. wallets: what our first day of payment data says about the agent economy
       </h1>
-      <p className="mt-3 text-base text-white/45 italic leading-relaxed">
+      <p className="mt-3 text-[16px] text-[#7a8296] italic leading-relaxed">
         We turned on payment telemetry. Machines asked our prices 1,376 times in half a day and bought nothing.
         Here&apos;s why that zero is the most useful number we&apos;ve ever collected.
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+      <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
         <span>June 12, 2026</span>
-        <span className="text-white/15">·</span>
+        <span className="text-[#7a8296]">·</span>
         <span>Kris</span>
       </div>
 
@@ -75,17 +75,17 @@ export default function CrawlersVsWallets() {
         />
       </div>
 
-      <hr className="my-8 border-white/[0.06]" />
+      <hr className="my-8 border-white/[0.08]" />
 
       {/* Body */}
-      <div className="space-y-5 text-[15px] text-white/65 leading-[1.75]">
+      <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75]">
 
         <p>
           Yesterday at midday we switched on telemetry at our payment gate. Every AgentCrush API
           response now increments a counter: free calls, price quotes on the paid endpoints, settled
           x402 payments, subscriber calls. By midnight the gate had served{' '}
-          <span className="text-white/85 font-medium">1,376 price quotes to machines</span>. Settled
-          payments: <span className="text-white/85 font-medium">zero</span>.
+          <span className="text-[#eef0f5] font-medium">1,376 price quotes to machines</span>. Settled
+          payments: <span className="text-[#eef0f5] font-medium">zero</span>.
         </p>
 
         <p>
@@ -93,7 +93,7 @@ export default function CrawlersVsWallets() {
           thing we&apos;ve measured all month.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">Who asks for 1,376 prices and buys nothing?</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">Who asks for 1,376 prices and buys nothing?</h2>
 
         <p>
           The access pattern gives it away: almost all of the traffic replays the exact example URLs we
@@ -102,24 +102,24 @@ export default function CrawlersVsWallets() {
         </p>
 
         <p>
-          <span className="text-white/85 font-medium">Marketplace validators.</span> The Coinbase Bazaar
+          <span className="text-[#eef0f5] font-medium">Marketplace validators.</span> The Coinbase Bazaar
           re-checks every listed endpoint — is it alive, does the 402 quote parse, did the price change.
           Those probes are how the marketplace&apos;s own quality stats get made.
         </p>
 
         <p>
-          <span className="text-white/85 font-medium">Catalog builders.</span> Directories index
+          <span className="text-[#eef0f5] font-medium">Catalog builders.</span> Directories index
           machine-payable endpoints and resell discovery. We know this crawler species well, because we
           are one — our own index mirrors 46,000+ listed x402 resources.
         </p>
 
         <p>
-          <span className="text-white/85 font-medium">Security scanners.</span> At least one risk-scoring
+          <span className="text-[#eef0f5] font-medium">Security scanners.</span> At least one risk-scoring
           service swept x402 endpoints this week. We were almost certainly in their sample.
         </p>
 
         <p>
-          <span className="text-white/85 font-medium">Quote-cachers.</span> Orchestrator agents that
+          <span className="text-[#eef0f5] font-medium">Quote-cachers.</span> Orchestrator agents that
           record prices now to route purchases later. Window-shopping, machine-speed.
         </p>
 
@@ -129,11 +129,11 @@ export default function CrawlersVsWallets() {
           prerequisite for purchases, not their substitute.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">The wallets are real — they&apos;re just elsewhere</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">The wallets are real — they&apos;re just elsewhere</h2>
 
         <p>
           The same marketplace data answers the obvious follow-up. Across the listed x402 economy we
-          counted <span className="text-white/85 font-medium">322,948 paid calls in the last 30 days</span>.
+          counted <span className="text-[#eef0f5] font-medium">322,948 paid calls in the last 30 days</span>.
           One transaction-simulation tool alone had 2,596 unique paying wallets. Agents with funded
           wallets exist, and they spend daily.
         </p>
@@ -143,12 +143,12 @@ export default function CrawlersVsWallets() {
           volume — while a single lister accounts for roughly 90% of all listings and almost none of
           the payers. The agent economy is simultaneously real and mostly noise. Telling those apart is
           the entire reason AgentCrush exists, so we shipped the obvious thing: an{' '}
-          <Link href="/rankings/x402-merchants" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">
+          <Link href="/rankings/x402-merchants" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">
             x402 merchant directory ranked by paid calls instead of listings
           </Link>. Ranked by demand, the 32,000-listing host drops to fourth place.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">The stat we almost published</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">The stat we almost published</h2>
 
         <p>
           One more honesty note, because this is the part nobody writes about. Yesterday we also computed
@@ -162,7 +162,7 @@ export default function CrawlersVsWallets() {
           Our scanner was counting soft 404s — sites that return a friendly HTML page for any path,
           including the protocol manifests we probe for. We fixed the scanner to validate response
           content, re-scanned everything, and the truth is starker than the bug:{' '}
-          <span className="text-white/85 font-medium">
+          <span className="text-[#eef0f5] font-medium">
             of 1,359 indexed agents, not one verifiably supports three of the four rails. Exactly one
             supports two.
           </span>{' '}
@@ -170,7 +170,7 @@ export default function CrawlersVsWallets() {
           exist yet.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">Why we publish the zeros</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">Why we publish the zeros</h2>
 
         <p>
           A dashboard that can&apos;t show zero can&apos;t be trusted at any other value. Our paid-call
@@ -180,9 +180,9 @@ export default function CrawlersVsWallets() {
 
         <p>
           The numbers in this post are live and free:{' '}
-          <Link href="/changes" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">the daily index diff</Link>,{' '}
-          <Link href="/methodology" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">the interoperability readout</Link>,{' '}
-          <Link href="/ghost-index" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">the Ghost Index</Link>.
+          <Link href="/changes" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">the daily index diff</Link>,{' '}
+          <Link href="/methodology" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">the interoperability readout</Link>,{' '}
+          <Link href="/ghost-index" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">the Ghost Index</Link>.
           Check our math. That&apos;s the point.
         </p>
 

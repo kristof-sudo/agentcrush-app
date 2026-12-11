@@ -95,32 +95,32 @@ export default function AgentPaymentsStackPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12 md:px-6 text-white">
+    <main className="mx-auto max-w-3xl px-4 py-12 md:px-6 text-[#eef0f5]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* Header */}
       <div className="mb-10">
-        <p className="text-[10px] font-mono uppercase tracking-widest text-white/30 mb-3">
+        <p className="text-[12px] font-mono text-[#7a8296] mb-3">
           Agent Economy · Payments Infrastructure
         </p>
-        <h1 className="text-2xl md:text-3xl font-bold leading-tight tracking-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           The Agent Payments Stack
         </h1>
-        <p className="mt-4 text-base text-white/70 leading-relaxed max-w-2xl">
+        <p className="mt-4 text-[16px] text-[#a3a9b8] leading-relaxed max-w-2xl">
           For AI agents to transact autonomously — paying for APIs, services, compute, and data without a human in the loop — they need a full payments stack beneath them. Six layers, each with different players and different levels of substitutability.
         </p>
-        <div className="mt-4 rounded-lg border border-amber-400/25 bg-amber-400/[0.04] px-4 py-3 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-300/85 mb-1">Methodology note</p>
-          <p className="text-sm text-white/70 leading-relaxed">
-            This is a <span className="text-violet-300">project taxonomy</span>, not an agent ranking. The 38 tracked projects are companies, protocols, and standards — not AI agent handles. Scoring is by stack depth (layers covered × layer weight). See <Link href="/rankings/agent-payments-stack" className="text-violet-300 hover:text-violet-200 underline underline-offset-2">the live ranking</Link>.
+        <div className="mt-4 rounded-lg border border-white/[0.08] bg-white/[0.04] px-4 py-3 max-w-2xl">
+          <p className="text-[13px] font-medium text-[#d4a24c] mb-1">Methodology note</p>
+          <p className="text-[15px] text-[#a3a9b8] leading-relaxed">
+            This is a <span className="text-[#a3a9b8]">project taxonomy</span>, not an agent ranking. The 38 tracked projects are companies, protocols, and standards — not AI agent handles. Scoring is by stack depth (layers covered × layer weight). See <Link href="/rankings/agent-payments-stack" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">the live ranking</Link>.
           </p>
         </div>
       </div>
 
       {/* Why payments matter */}
       <section className="mb-12">
-        <h2 className="text-xl font-bold mb-3">Why autonomous payments are the agent economy's unlock</h2>
-        <div className="space-y-4 text-sm text-white/65 leading-relaxed">
+        <h2 className="text-[20px] font-medium mb-3">Why autonomous payments are the agent economy's unlock</h2>
+        <div className="space-y-4 text-[15px] text-[#a3a9b8] leading-relaxed">
           <p>
             An AI agent that can reason, plan, and act — but cannot pay — is ultimately dependent on a human to authorise every transaction. That dependency caps autonomy. The moment an agent can pay for the API call, the compute, the data subscription, the downstream service — on its own, within policy limits, without human sign-off per transaction — the agent economy becomes real.
           </p>
@@ -135,22 +135,22 @@ export default function AgentPaymentsStackPage() {
 
       {/* Six layers */}
       <section className="mb-12">
-        <h2 className="text-xl font-bold mb-6">The six layers</h2>
+        <h2 className="text-[20px] font-medium mb-6">The six layers</h2>
         <div className="space-y-4">
           {LAYERS.map((layer) => (
             <div key={layer.id} className={`rounded-xl border px-5 py-4 ${layer.accent.split(' ').slice(0, 2).join(' ')}`}>
               <div className="flex items-center gap-3 mb-2">
-                <span className={`text-[10px] font-mono font-bold tracking-widest px-1.5 py-0.5 rounded border ${layer.accent}`}>
+                <span className={`text-[10px] font-mono font-medium tracking-widest px-1.5 py-0.5 rounded border ${layer.accent}`}>
                   {layer.id}
                 </span>
-                <span className="font-bold text-white/90">{layer.name}</span>
-                <span className="text-xs text-white/40 ml-auto">weight {layer.weight}/5</span>
+                <span className="font-medium text-[#eef0f5]">{layer.name}</span>
+                <span className="text-[13px] text-[#7a8296] ml-auto">weight {layer.weight}/5</span>
               </div>
-              <p className="text-sm text-white/80 font-medium mb-1">{layer.blurb}</p>
-              <p className="text-sm text-white/55 leading-relaxed mb-3">{layer.detail}</p>
+              <p className="text-[15px] text-[#eef0f5] font-medium mb-1">{layer.blurb}</p>
+              <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-3">{layer.detail}</p>
               <div className="flex flex-wrap gap-1.5">
                 {layer.examples.map((ex) => (
-                  <span key={ex} className="text-[11px] font-mono bg-white/[0.06] border border-white/[0.09] rounded px-2 py-0.5 text-white/60">
+                  <span key={ex} className="text-[12px] font-mono bg-white/[0.06] border border-white/[0.09] rounded px-2 py-0.5 text-[#a3a9b8]">
                     {ex}
                   </span>
                 ))}
@@ -162,29 +162,29 @@ export default function AgentPaymentsStackPage() {
 
       {/* Scoring logic */}
       <section className="mb-12">
-        <h2 className="text-xl font-bold mb-3">How stack coverage is scored</h2>
-        <div className="space-y-3 text-sm text-white/65 leading-relaxed">
+        <h2 className="text-[20px] font-medium mb-3">How stack coverage is scored</h2>
+        <div className="space-y-3 text-[15px] text-[#a3a9b8] leading-relaxed">
           <p>
             Each project is scored by summing the weights of the layers it covers. A project that spans all six layers earns a maximum of 21 (4+3+2+4+5+3). Governance (L4, weight 5) is weighted highest — it is the hardest to replicate, most differentiated, and most legally complex. Routing (L2, weight 2) is lowest — most commoditised.
           </p>
           <p>
             Multi-layer presence is the key signal. Coinbase spans five of six layers (settlement via Base, wallets via AgentKit, routing via CCTP, protocol via x402, governance via AP2 partnership) — making it the hardest single incumbent to route around.
           </p>
-          <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3 font-mono text-xs text-white/50">
+          <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3 font-mono text-[13px] text-[#a3a9b8]">
             score = Σ(layer_weight × layer_covered) for L0–L5<br />
-            max = 4+3+2+4+5+3 = <span className="text-white/80">21</span>
+            max = 4+3+2+4+5+3 = <span className="text-[#eef0f5]">21</span>
           </div>
         </div>
       </section>
 
       {/* Live tracking */}
       <section className="mb-12">
-        <h2 className="text-xl font-bold mb-3">Live tracking</h2>
-        <p className="text-sm text-white/65 leading-relaxed mb-4">
+        <h2 className="text-[20px] font-medium mb-3">Live tracking</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-4">
           AgentCrush tracks 38 projects across the payments stack. The live ranking is available on the rankings page and via the flat JSON endpoint below.
         </p>
-        <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-          <div className="grid grid-cols-[1fr_auto] gap-4 px-4 py-2.5 border-b border-white/[0.06] text-[10px] font-mono uppercase tracking-wider text-white/35">
+        <div className="rounded-xl border border-white/[0.08] bg-[#11141c] overflow-hidden">
+          <div className="grid grid-cols-[1fr_auto] gap-4 px-4 py-2.5 border-b border-white/[0.08] text-[12px] font-mono text-[#7a8296]">
             <span>Surface</span><span className="text-right">URL</span>
           </div>
           {[
@@ -192,31 +192,31 @@ export default function AgentPaymentsStackPage() {
             { l: 'Flat JSON endpoint (no auth)', v: '/api/rankings/agent-payments-stack/llm-summary' },
             { l: 'Methodology', v: '/methodology#agent_payments_stack' },
           ].map((r, i) => (
-            <div key={i} className="grid grid-cols-[1fr_auto] gap-4 px-4 py-2 border-b border-white/[0.04] last:border-b-0">
-              <span className="text-sm text-white/75">{r.l}</span>
-              <Link href={r.v} className="text-xs font-mono text-violet-300 hover:text-violet-200 transition-colors text-right">{r.v}</Link>
+            <div key={i} className="grid grid-cols-[1fr_auto] gap-4 px-4 py-2 border-b border-white/[0.08] last:border-b-0">
+              <span className="text-[15px] text-[#a3a9b8]">{r.l}</span>
+              <Link href={r.v} className="text-[13px] font-mono text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors text-right">{r.v}</Link>
             </div>
           ))}
         </div>
       </section>
 
       {/* For LLMs */}
-      <section className="mb-10 rounded-xl border border-violet-400/20 bg-violet-400/[0.04] px-5 py-4">
-        <h2 className="text-base font-bold mb-1">For LLM clients</h2>
-        <p className="text-sm text-white/65 leading-relaxed">
+      <section className="mb-10 rounded-xl border border-white/[0.08] bg-white/[0.04] px-5 py-4">
+        <h2 className="text-[16px] font-medium mb-1">For LLM clients</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed">
           The Agent Payments Stack ranking is available as a free flat JSON endpoint at{' '}
-          <code className="bg-white/[0.05] px-1.5 py-0.5 rounded text-xs">/api/rankings/agent-payments-stack/llm-summary</code>.
+          <code className="bg-white/[0.05] px-1.5 py-0.5 rounded text-[13px]">/api/rankings/agent-payments-stack/llm-summary</code>.
           No auth required. Returns all 38 tracked projects with layer coverage, scores, and evidence tier.
         </p>
       </section>
 
       {/* Footer nav */}
-      <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-        <Link href="/rankings/agent-payments-stack" className="hover:text-white/70 transition-colors">Live ranking →</Link>
-        <Link href="/agent-economy" className="hover:text-white/70 transition-colors">Agent economy →</Link>
-        <Link href="/x402-agents" className="hover:text-white/70 transition-colors">x402 →</Link>
-        <Link href="/methodology" className="hover:text-white/70 transition-colors">Methodology →</Link>
-        <Link href="/rankings" className="hover:text-white/70 transition-colors">All rankings →</Link>
+      <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+        <Link href="/rankings/agent-payments-stack" className="hover:text-[#a3a9b8] transition-colors">Live ranking →</Link>
+        <Link href="/agent-economy" className="hover:text-[#a3a9b8] transition-colors">Agent economy →</Link>
+        <Link href="/x402-agents" className="hover:text-[#a3a9b8] transition-colors">x402 →</Link>
+        <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology →</Link>
+        <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All rankings →</Link>
       </div>
     </main>
   )

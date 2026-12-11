@@ -125,18 +125,18 @@ export default async function InfrastructurePage({ params }) {
   })
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 md:px-6 text-white">
-      <Link href="/categories" className="text-sm text-white/50 hover:text-white">
+    <main className="mx-auto max-w-7xl px-4 py-10 md:px-6 text-[#eef0f5]">
+      <Link href="/categories" className="text-[15px] text-[#a3a9b8] hover:text-[#eef0f5]">
         ← Back to discovery
       </Link>
 
-      <h1 className="mt-3 text-4xl font-semibold">{infraName}</h1>
-      <p className="mt-2 max-w-3xl text-white/60">
+      <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>{infraName}</h1>
+      <p className="mt-2 max-w-3xl text-[#a3a9b8]">
         {formatInfraDescription(infraName, category?.description)}
       </p>
 
       {agentList.length === 0 ? (
-        <div className="mt-6 text-white/60">No related agents found for this infrastructure yet.</div>
+        <div className="mt-6 text-[#a3a9b8]">No related agents found for this infrastructure yet.</div>
       ) : (
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {agentList.map((agent) => (

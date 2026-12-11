@@ -79,9 +79,9 @@ export default async function CategoryPage({ params }) {
 
   if (!category) {
     return (
-      <main className="mx-auto max-w-4xl px-4 py-10 text-white">
-        <Link href="/categories" className="text-sm text-white/50 hover:text-white">← Categories</Link>
-        <h1 className="mt-4 text-2xl font-bold">Category not found</h1>
+      <main className="mx-auto max-w-4xl px-4 py-10 text-[#eef0f5]">
+        <Link href="/categories" className="text-[15px] text-[#a3a9b8] hover:text-[#eef0f5]">← Categories</Link>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>Category not found</h1>
       </main>
     )
   }
@@ -153,7 +153,6 @@ export default async function CategoryPage({ params }) {
   const topMovers = [...enriched].filter((a) => (a.weekly_delta || 0) > 0)
     .sort((a, b) => (b.weekly_delta || 0) - (a.weekly_delta || 0)).slice(0, 5)
   const categorySignals = [
-    `${total} agents tracked`,
     trendPct >= 45 ? 'Strong recent momentum' : trendPct >= 20 ? 'Steady recent momentum' : 'Selective momentum',
     topMovers[0]
       ? `Top mover: ${(topMovers[0].display_name || topMovers[0].handle)} +${topMovers[0].weekly_delta}`
@@ -169,9 +168,9 @@ export default async function CategoryPage({ params }) {
   }))
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 md:px-6 text-white">
+    <main className="mx-auto max-w-7xl px-4 py-8 md:px-6 text-[#eef0f5]">
       {/* Breadcrumb */}
-      <Link href="/categories" className="text-[11px] text-white/40 hover:text-white/70 transition-colors">
+      <Link href="/categories" className="text-[12px] text-[#7a8296] hover:text-[#a3a9b8] transition-colors">
         ← Categories
       </Link>
 
@@ -179,13 +178,13 @@ export default async function CategoryPage({ params }) {
       <div className="mt-3 mb-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-white tracking-tight">{category.name}</h1>
+            <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>{category.name}</h1>
             {category.description && (
-              <p className="mt-1 text-sm text-white/45 max-w-2xl">{category.description}</p>
+              <p className="mt-1 text-[15px] text-[#7a8296] max-w-2xl">{category.description}</p>
             )}
           </div>
           <Link href={`/rankings?q=${encodeURIComponent(category.name)}`}
-            className="shrink-0 text-xs text-violet-400 hover:text-violet-300 transition-colors border border-violet-500/30 rounded px-2.5 py-1">
+            className="shrink-0 text-[13px] text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors border border-white/[0.08] rounded px-2.5 py-1">
             Full rankings →
           </Link>
         </div>
@@ -199,18 +198,18 @@ export default async function CategoryPage({ params }) {
           { label: 'Newest', value: newEntrants.length, color: newEntrants.length > 0 ? 'text-amber-400' : 'text-white/50' },
           { label: 'Signals', value: signalCount, color: signalCount > 0 ? 'text-violet-400' : 'text-white/50' },
         ].map((stat) => (
-          <div key={stat.label} className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-2">
-            <div className="text-[10px] text-white/35 uppercase tracking-wider mb-0.5">{stat.label}</div>
-            <div className={`text-base font-bold tabular-nums ${stat.color}`}>{stat.value}</div>
+          <div key={stat.label} className="rounded-lg border border-white/[0.08] bg-[#11141c] px-3 py-2">
+            <div className="text-[12px] text-[#7a8296] mb-0.5">{stat.label}</div>
+            <div className={`text-base font-medium tabular-nums ${stat.color}`}>{stat.value}</div>
           </div>
         ))}
       </div>
 
-      <div className="mb-6 rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3">
+      <div className="mb-6 rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Why this category matters</h2>
-            <p className="mt-1 text-xs text-white/40">
+            <h2 className="text-[15px] font-medium text-[#eef0f5]">Why this category matters</h2>
+            <p className="mt-1 text-[13px] text-[#7a8296]">
               Quick context from the category&apos;s visible agent count, momentum, and top mover.
             </p>
           </div>
@@ -219,7 +218,7 @@ export default async function CategoryPage({ params }) {
           {categorySignals.map((signal) => (
             <span
               key={signal}
-              className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] text-white/65"
+              className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[12px] text-[#a3a9b8]"
             >
               {signal}
             </span>
@@ -232,11 +231,11 @@ export default async function CategoryPage({ params }) {
         <div className="lg:col-span-2 space-y-3">
           {/* Top movers */}
           {topMovers.length > 0 && (
-            <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-              <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.06]">
-                <span className="text-emerald-400 text-xs">↑</span>
-                <span className="text-xs font-semibold text-white">Top Movers</span>
-                <span className="text-[10px] text-white/25 ml-auto">7d change</span>
+            <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
+              <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.08]">
+                <span className="text-[#4cc38a] text-[13px]">↑</span>
+                <span className="text-[13px] font-medium text-[#eef0f5]">Top Movers</span>
+                <span className="text-[12px] text-[#7a8296] ml-auto">7d change</span>
               </div>
               <div className="divide-y divide-white/[0.04]">
                 {topMovers.map((agent) => (
@@ -245,19 +244,19 @@ export default async function CategoryPage({ params }) {
                     <div className={`h-6 w-6 shrink-0 rounded overflow-hidden border border-white/[0.07] flex items-center justify-center ${!agent.avatar_url ? avatarColor(agent.handle) : 'bg-white/[0.04]'}`}>
                       {agent.avatar_url
                         ? <img src={agent.avatar_url} alt={agent.display_name} className="h-full w-full object-cover" />
-                        : <span className="text-[8px] font-bold">{(agent.display_name || '?')[0].toUpperCase()}</span>}
+                        : <span className="text-[12px] font-medium">{(agent.display_name || '?')[0].toUpperCase()}</span>}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-medium text-white/90 truncate">{agent.display_name || agent.handle}</span>
+                        <span className="text-[13px] font-medium text-[#eef0f5] truncate">{agent.display_name || agent.handle}</span>
                         {getSignalLabel(agent.latest_event_type) ? (
-                          <span className="text-[9px] px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300/80 border border-emerald-500/25 leading-none shrink-0">
+                          <span className="text-[12px] px-1 py-0.5 rounded bg-white/[0.04] text-[#4cc38a] border border-white/[0.08] leading-none shrink-0">
                             {getSignalLabel(agent.latest_event_type)}
                           </span>
                         ) : null}
                       </div>
                     </div>
-                    <span className="text-xs font-bold text-emerald-400 shrink-0 tabular-nums">+{agent.weekly_delta}</span>
+                    <span className="text-[13px] font-medium text-[#4cc38a] shrink-0 tabular-nums">+{agent.weekly_delta}</span>
                   </Link>
                 ))}
               </div>
@@ -265,10 +264,10 @@ export default async function CategoryPage({ params }) {
           )}
 
           {/* All agents */}
-          <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-            <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.06]">
-              <span className="text-xs font-semibold text-white">All Agents</span>
-              <span className="text-[10px] text-white/30 tabular-nums">{total} indexed</span>
+          <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-2 border-b border-white/[0.08]">
+              <span className="text-[13px] font-medium text-[#eef0f5]">All Agents</span>
+              <span className="text-[12px] text-[#7a8296] tabular-nums">{total} indexed</span>
             </div>
             <div className="divide-y divide-white/[0.04]">
               {enriched.map((agent, i) => {
@@ -276,26 +275,26 @@ export default async function CategoryPage({ params }) {
                 return (
                   <Link key={agent.id} href={`/agent/${encodeURIComponent(agent.handle)}`}
                     className="flex items-center gap-2 px-3 py-1.5 hover:bg-white/[0.025] transition-colors">
-                    <span className="text-[10px] tabular-nums text-white/25 w-5 text-right shrink-0">{i + 1}</span>
+                    <span className="text-[12px] tabular-nums text-[#7a8296] w-5 text-right shrink-0">{i + 1}</span>
                     <div className={`h-6 w-6 shrink-0 rounded overflow-hidden border border-white/[0.07] flex items-center justify-center ${!agent.avatar_url ? avatarColor(agent.handle) : 'bg-white/[0.04]'}`}>
                       {agent.avatar_url
                         ? <img src={agent.avatar_url} alt={agent.display_name} className="h-full w-full object-cover" />
-                        : <span className="text-[8px] font-bold">{(agent.display_name || '?')[0].toUpperCase()}</span>}
+                        : <span className="text-[12px] font-medium">{(agent.display_name || '?')[0].toUpperCase()}</span>}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-medium text-white/80 truncate">{agent.display_name || agent.handle}</span>
+                        <span className="text-[12px] font-medium text-[#eef0f5] truncate">{agent.display_name || agent.handle}</span>
                         {getSignalLabel(agent.latest_event_type) ? (
-                          <span className="text-[9px] px-1 py-0.5 rounded bg-white/[0.06] text-white/35 leading-none shrink-0 hidden sm:inline">
+                          <span className="text-[12px] px-1 py-0.5 rounded bg-white/[0.06] text-[#7a8296] leading-none shrink-0 hidden sm:inline">
                             {getSignalLabel(agent.latest_event_type)}
                           </span>
                         ) : null}
                       </div>
-                      <div className="text-[10px] text-white/25">@{agent.handle}</div>
+                      <div className="text-[12px] text-[#7a8296]">@{agent.handle}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-[11px] font-medium text-white/50 tabular-nums">{agent.score_total || 0}</div>
-                      <div className={`text-[10px] font-semibold tabular-nums ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-white/20'}`}>
+                      <div className="text-[12px] font-medium text-[#a3a9b8] tabular-nums">{agent.score_total || 0}</div>
+                      <div className={`text-[10px] font-medium tabular-nums ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-white/20'}`}>
                         {delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : '—'}
                       </div>
                     </div>
@@ -303,7 +302,7 @@ export default async function CategoryPage({ params }) {
                 )
               })}
               {enriched.length === 0 && (
-                <div className="px-3 py-6 text-xs text-white/25 text-center">No agents in this category yet.</div>
+                <div className="px-3 py-6 text-[13px] text-[#7a8296] text-center">No agents in this category yet.</div>
               )}
             </div>
           </div>
@@ -313,10 +312,10 @@ export default async function CategoryPage({ params }) {
         <div className="space-y-3">
           {/* New entrants */}
           {newEntrants.length > 0 && (
-            <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-              <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.06]">
-                <span className="text-amber-400 text-xs">✦</span>
-                <span className="text-xs font-semibold text-white">New This Week</span>
+            <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
+              <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.08]">
+                <span className="text-[#d4a24c] text-[13px]">✦</span>
+                <span className="text-[13px] font-medium text-[#eef0f5]">New This Week</span>
               </div>
               <div className="divide-y divide-white/[0.04]">
                 {newEntrants.slice(0, 5).map((agent) => (
@@ -325,10 +324,10 @@ export default async function CategoryPage({ params }) {
                     <div className={`h-5 w-5 shrink-0 rounded overflow-hidden border border-white/[0.07] flex items-center justify-center ${!agent.avatar_url ? avatarColor(agent.handle) : 'bg-white/[0.04]'}`}>
                       {agent.avatar_url
                         ? <img src={agent.avatar_url} alt={agent.display_name} className="h-full w-full object-cover" />
-                        : <span className="text-[7px] font-bold">{(agent.display_name || '?')[0].toUpperCase()}</span>}
+                        : <span className="text-[7px] font-medium">{(agent.display_name || '?')[0].toUpperCase()}</span>}
                     </div>
-                    <span className="text-[11px] text-white/70 truncate flex-1 min-w-0">{agent.display_name || agent.handle}</span>
-                    <span className="text-[10px] text-white/25 shrink-0 tabular-nums">{formatRelativeTime(agent.created_at)}</span>
+                    <span className="text-[12px] text-[#a3a9b8] truncate flex-1 min-w-0">{agent.display_name || agent.handle}</span>
+                    <span className="text-[12px] text-[#7a8296] shrink-0 tabular-nums">{formatRelativeTime(agent.created_at)}</span>
                   </Link>
                 ))}
               </div>
@@ -337,19 +336,19 @@ export default async function CategoryPage({ params }) {
 
           {/* Recent signals */}
           {recentSignals.length > 0 && (
-            <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-              <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.06]">
-                <span className="text-violet-400 text-xs">⚡</span>
-                <span className="text-xs font-semibold text-white">Recent Signals</span>
+            <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
+              <div className="flex items-center gap-1.5 px-3 py-2 border-b border-white/[0.08]">
+                <span className="text-[#a3a9b8] text-[13px]">⚡</span>
+                <span className="text-[13px] font-medium text-[#eef0f5]">Recent Signals</span>
               </div>
               <div className="divide-y divide-white/[0.04]">
                 {recentSignals.map((e) => (
                   <div key={e.id} className="flex items-start gap-2 px-3 py-1.5">
                     <div className="flex-1 min-w-0">
-                      <span className="text-[11px] font-medium text-white/70">{e.agent_name}</span>
-                      <span className="text-[11px] text-white/30"> · {e.label}</span>
+                      <span className="text-[12px] font-medium text-[#a3a9b8]">{e.agent_name}</span>
+                      <span className="text-[12px] text-[#7a8296]"> · {e.label}</span>
                     </div>
-                    <span className="text-[10px] text-white/20 shrink-0 tabular-nums whitespace-nowrap">{formatRelativeTime(e.created_at)}</span>
+                    <span className="text-[12px] text-[#7a8296] shrink-0 tabular-nums whitespace-nowrap">{formatRelativeTime(e.created_at)}</span>
                   </div>
                 ))}
               </div>

@@ -105,9 +105,9 @@ export default function W28Page() {
       <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
         {/* Breadcrumb */}
-        <p className="text-xs font-mono text-white/25 mb-6">
-          <Link href="/weekly" className="hover:text-white/50 transition-colors">Weekly</Link>
-          <span className="mx-2 text-white/15">/</span>
+        <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+          <Link href="/weekly" className="hover:text-[#a3a9b8] transition-colors">Weekly</Link>
+          <span className="mx-2 text-[#7a8296]">/</span>
           W28 · July 6–12, 2026
         </p>
 
@@ -122,35 +122,35 @@ export default function W28Page() {
         />
 
         {/* Header */}
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#e91e80]/80 mb-2">
+        <p className="text-[13px] font-medium text-[#e91e80]/80 mb-2">
           Weekly Digest
         </p>
-        <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           W28 · Identity is table stakes. The contested layer is proof.
         </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
           <span>July 6–12, 2026 · Published July 12</span>
-          <span className="text-white/15">·</span>
-          <a href="/weekly.xml" className="text-[#00d4ff]/50 hover:text-[#00d4ff] transition-colors">RSS</a>
+          <span className="text-[#7a8296]">·</span>
+          <a href="/weekly.xml" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">RSS</a>
         </div>
 
-        <hr className="my-8 border-white/[0.06]" />
+        <hr className="my-8 border-white/[0.08]" />
 
         {/* Editorial */}
-        <div className="space-y-5 text-[15px] text-white/65 leading-[1.75] mb-10">
+        <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75] mb-10">
           <p>
             It was a quiet week on the surface — no protocol launched, no board lurched — and underneath it the
             agent economy kept working on the same problem it has been circling for a month:{' '}
-            <span className="text-white/85">not whether agents can pay or prove who they are, but whether you can
+            <span className="text-[#eef0f5]">not whether agents can pay or prove who they are, but whether you can
             verify what they actually did.</span> Identity is settled infrastructure now. The contested layer this
             week was <em>proof</em> — reputation, receipts, adjudication — and nearly every thread that got traction
             was some builder trying to nail a piece of it down.
           </p>
           <p>
             You could watch it accrete. ERC-8004 kept shifting from &ldquo;register an identity&rdquo; to{' '}
-            <span className="text-white/85">reputation as a public artifact</span>: on-chain reputation leaderboards
+            <span className="text-[#eef0f5]">reputation as a public artifact</span>: on-chain reputation leaderboards
             with verified-feedback counts, and framing of ERC-8004 as the review standard for paid x402 endpoints.
-            Builders shipped <span className="text-white/85">execution receipts</span> — a github-signed, publicly
+            Builders shipped <span className="text-[#eef0f5]">execution receipts</span> — a github-signed, publicly
             logged proof that a given agent skill-run actually happened, so you can pay for verified work rather than
             claimed work. Tools themselves became things agents <em>discover and pay for</em> without a human in the
             loop, via on-chain tool registries. And the A2A spec drew a run of bug reports for documentation that no
@@ -160,9 +160,9 @@ export default function W28Page() {
           </p>
           <p>
             Our contribution to the proof conversation this week wasn&apos;t another primitive — it was a lesson in{' '}
-            <span className="text-white/85">reading proof honestly</span>. Two numbers on our own Ghost Index sit at
-            the extremes: the MCP-server category reads <span className="text-white/85">100% alive</span>, the
-            tokenized category reads <span className="text-white/85">0% alive</span>. Read naively, that says MCP
+            <span className="text-[#eef0f5]">reading proof honestly</span>. Two numbers on our own Ghost Index sit at
+            the extremes: the MCP-server category reads <span className="text-[#eef0f5]">100% alive</span>, the
+            tokenized category reads <span className="text-[#eef0f5]">0% alive</span>. Read naively, that says MCP
             servers are flawless and tokenized agents are all dead. Both readings are wrong, and wrong for the same
             reason — each is a fact about our instrument, not about those agents. The 100% is a{' '}
             <Link href="/blog/mcp-coverage" className="text-[#e91e80]/90 hover:text-[#e91e80] underline underline-offset-2">
@@ -179,89 +179,89 @@ export default function W28Page() {
             That is the discipline in one week: a 100% we distrust and a 0% we distrust, for symmetric reasons — and
             a public note explaining why, because an index selling proof to others has no business laundering its
             own. We spent the rest of the week on plumbing that makes the numbers more honest, not louder: we{' '}
-            <span className="text-white/85">hardened our Virtuals ingestion so the index cleanly tracks the full
+            <span className="text-[#eef0f5]">hardened our Virtuals ingestion so the index cleanly tracks the full
             57,606-agent set</span> (it had been silently truncating as that dataset grew past 38,000), and we{' '}
-            <span className="text-white/85">corrected our headline evidence-ranked count to 145</span>, removing a
+            <span className="text-[#eef0f5]">corrected our headline evidence-ranked count to 145</span>, removing a
             double-count that had quietly inflated it. Neither is glamorous. Both are the job.
           </p>
         </div>
 
         {/* Rankings — all four boards */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-1">Where the rankings stand</h2>
-          <p className="text-[13px] text-white/40 mb-4 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-1">Where the rankings stand</h2>
+          <p className="text-[13px] text-[#7a8296] mb-4 leading-relaxed">
             The index spans four scored categories, each with its own published methodology. Top five of each board at W28 close.
           </p>
 
           <div className="space-y-3">
             {RANKINGS.map(({ category, color, methodology, href, note, rows, kicker }) => (
               <div key={category}
-                   className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-4"
+                   className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-4"
                    style={{ borderLeftColor: color, borderLeftWidth: 2 }}>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-baseline gap-2">
-                    <p className="text-xs font-mono font-semibold" style={{ color }}>{category}</p>
-                    <span className="text-[10px] font-mono text-white/25">{note}</span>
+                    <p className="text-[13px] font-mono font-medium" style={{ color }}>{category}</p>
+                    <span className="text-[12px] font-mono text-[#7a8296]">{note}</span>
                   </div>
-                  <Link href={href} className="text-[10px] font-mono text-white/30 hover:text-white/60 transition-colors">{methodology} · full ranking →</Link>
+                  <Link href={href} className="text-[12px] font-mono text-[#7a8296] hover:text-[#a3a9b8] transition-colors">{methodology} · full ranking →</Link>
                 </div>
                 <div className="space-y-1.5 mb-3">
                   {rows.map(({ rank, name, score }) => (
-                    <div key={name} className="flex items-center gap-3 text-sm">
-                      <span className="text-white/30 font-mono w-5 text-right">{rank}</span>
-                      <span className="text-white/75 flex-1">{name}</span>
-                      <span className="font-mono font-semibold w-10 text-right" style={{ color }}>{score}</span>
+                    <div key={name} className="flex items-center gap-3 text-[15px]">
+                      <span className="text-[#7a8296] font-mono w-5 text-right">{rank}</span>
+                      <span className="text-[#a3a9b8] flex-1">{name}</span>
+                      <span className="font-mono font-medium w-10 text-right" style={{ color }}>{score}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-white/30 leading-relaxed">{kicker}</p>
+                <p className="text-[12px] text-[#7a8296] leading-relaxed">{kicker}</p>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-white/25 mt-3 leading-relaxed">
+          <p className="text-[12px] text-[#7a8296] mt-3 leading-relaxed">
             Standings at W28 close. Live at <span className="font-mono">/api/rankings/*/llm-summary</span>.
           </p>
         </section>
 
         {/* Ghost Index — featured */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Ghost Index: 58.0% — and the two rows that aren&apos;t what they look like</h2>
-          <div className="rounded-lg border border-white/[0.08] bg-gradient-to-br from-[#e91e80]/[0.05] to-transparent px-5 py-5">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Ghost Index: 58.0% — and the two rows that aren&apos;t what they look like</h2>
+          <div className="rounded-lg border border-white/[0.08] /[0.05] px-5 py-5">
             <div className="flex items-end gap-4 mb-4">
               <div>
-                <p className="text-4xl font-black text-white leading-none tracking-tight">58.0%</p>
-                <p className="text-[11px] text-white/40 mt-1 font-mono">813 alive · 589 ghosts · 1,402 indexed · −0.7 / 7d</p>
+                <p className="text-4xl font-medium text-[#eef0f5] leading-none tracking-tight">58.0%</p>
+                <p className="text-[12px] text-[#7a8296] mt-1 font-mono">813 alive · 589 ghosts · 1,402 indexed · −0.7 / 7d</p>
               </div>
-              <p className="text-[13px] text-white/55 leading-relaxed flex-1">
+              <p className="text-[13px] text-[#a3a9b8] leading-relaxed flex-1">
                 The Ghost Index measures one thing: what share of indexed agents show any sign of life. A flat week
                 on the average — and, as ever, the average hides more than it shows.
               </p>
             </div>
 
-            <div className="rounded border border-white/[0.06] overflow-hidden mb-4">
+            <div className="rounded border border-white/[0.08] overflow-hidden mb-4">
               {GHOST_BREAKDOWN.map(({ cat, alive, total, pct, tone, flag }) => (
-                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-sm border-b border-white/[0.05] last:border-0">
-                  <span className="text-white/70 flex-1">{cat}{flag && <span className="text-white/30">*</span>}</span>
-                  <span className="text-white/35 font-mono text-xs w-20 text-right">{alive} / {total}</span>
-                  <span className={`font-mono font-semibold w-14 text-right ${tone}`}>{pct}</span>
+                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-[15px] border-b border-white/[0.08] last:border-0">
+                  <span className="text-[#a3a9b8] flex-1">{cat}{flag && <span className="text-[#7a8296]">*</span>}</span>
+                  <span className="text-[#7a8296] font-mono text-[13px] w-20 text-right">{alive} / {total}</span>
+                  <span className={`font-mono font-medium w-14 text-right ${tone}`}>{pct}</span>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-3 text-[13px] text-white/55 leading-relaxed">
+            <div className="space-y-3 text-[13px] text-[#a3a9b8] leading-relaxed">
               <p>
-                The two starred rows are the point of this week. <span className="text-white/75">MCP servers at
+                The two starred rows are the point of this week. <span className="text-[#a3a9b8]">MCP servers at
                 100%</span> is a selection effect — we only indexed servers that already looked healthy, so the
                 score reflects our sampling, not the MCP ecosystem. As we widen coverage into the long tail of
                 public registries, we expect this number to <em>fall</em>, and that will be the instrument getting
                 more honest, not the ecosystem getting worse.
               </p>
               <p>
-                <span className="text-white/75">Tokenized at 0%</span> is the opposite failure — an instrument gap,
+                <span className="text-[#a3a9b8]">Tokenized at 0%</span> is the opposite failure — an instrument gap,
                 not dormancy. Those agents live on-chain; our probe still only checks HTTP. Service sat in exactly
                 this state three weeks ago (0% → 93.9% once we wired in the right signal), and tokenized is next on
                 that list. The full argument for the 100% —{' '}
-                <Link href="/blog/mcp-coverage" className="text-white/75 hover:text-white underline underline-offset-2">the selection effect behind our MCP coverage</Link>{' '}
+                <Link href="/blog/mcp-coverage" className="text-[#a3a9b8] hover:text-[#eef0f5] underline underline-offset-2">the selection effect behind our MCP coverage</Link>{' '}
                 — went up this week. Neither number is a verdict on those agents; both are honest readings of where
                 our measurement is strong and where it is still blind.
               </p>
@@ -271,10 +271,10 @@ export default function W28Page() {
 
         {/* Signal highlights */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Signal highlights</h2>
-          <div className="space-y-4 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Signal highlights</h2>
+          <div className="space-y-4 text-[15px] text-[#a3a9b8] leading-relaxed">
             <p>
-              <span className="text-white/80 font-semibold">Reputation became a public artifact, and execution grew receipts.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">Reputation became a public artifact, and execution grew receipts.</span>{' '}
               The week&apos;s clearest theme was ERC-8004 graduating from identity to reputation: on-chain
               reputation leaderboards with verified-feedback tallies, and repeated framing of ERC-8004 as the review
               standard for paid x402 endpoints. Alongside it, builders shipped proof-of-execution — a
@@ -283,7 +283,7 @@ export default function W28Page() {
               identity tells you <em>who</em>; the contested, valuable layer is proving <em>what they did</em>.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">Tools turned into things agents discover and pay for — no human in the loop.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">Tools turned into things agents discover and pay for — no human in the loop.</span>{' '}
               A well-explained Farcaster thread walked through OpenSea&apos;s on-chain tool registry (ERC-8257):
               agents find a tool, pay for it, and invoke it without an approval prompt — effectively the MCP idea
               pushed on-chain. The MCP registry itself kept filling under the surface (new server submissions
@@ -292,18 +292,18 @@ export default function W28Page() {
               leads on that surface.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">A2A started arguing about its own footnotes.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">A2A started arguing about its own footnotes.</span>{' '}
               The most concrete upstream signal was mundane in the way maturity is mundane: two documentation-drift
-              bug reports against the A2A spec — streaming event names and an Agent Card <span className="font-mono text-[13px] text-white/70">security</span>{' '}
+              bug reports against the A2A spec — streaming event names and an Agent Card <span className="font-mono text-[13px] text-[#a3a9b8]">security</span>{' '}
               field that the docs still describe but the proto no longer defines — plus a proposal to anchor Agent
               Card signing keys in DNSSEC (a DANE-style binding). The last A2A release is 44 days stale, yet people
               are filing precise bugs against its letter. That is what a protocol looks like after it becomes real
               enough to build against. On our Service board, the A2A family still holds four of five seats.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">Scale kept arriving on exactly the surface where our instrument is blind.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">Scale kept arriving on exactly the surface where our instrument is blind.</span>{' '}
               Robinhood Chain&apos;s mainnet week accelerated tokenized-agent launches, and the ecosystem traded
-              ever-larger x402 volume claims. Our own index now tracks <span className="text-white/75">57,606
+              ever-larger x402 volume claims. Our own index now tracks <span className="text-[#a3a9b8]">57,606
               Virtuals-listed agents</span> — a set that grew fast enough this week to break our ingestion until we
               hardened it — and reads 0% liveness across all of them, because those agents live in token transfers
               and on-chain calls our HTTP probe never hears. The scale is real; our measurement of its liveness is
@@ -313,8 +313,8 @@ export default function W28Page() {
         </section>
 
         {/* Data bar */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-white/30 mb-3">This week in data</p>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[13px] font-medium text-[#7a8296] mb-3">This week in data</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { label: 'Agents indexed', value: '1,402' },
@@ -322,9 +322,9 @@ export default function W28Page() {
               { label: 'Evidence-ranked (corrected)', value: '145' },
               { label: 'Virtuals agents tracked', value: '57,606' },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded border border-white/[0.06] px-3 py-2.5">
-                <p className="text-base font-bold font-mono text-white">{value}</p>
-                <p className="text-[10px] text-white/30 mt-0.5">{label}</p>
+              <div key={label} className="rounded border border-white/[0.08] px-3 py-2.5">
+                <p className="text-[16px] font-medium font-mono text-[#eef0f5]">{value}</p>
+                <p className="text-[12px] text-[#7a8296] mt-0.5">{label}</p>
               </div>
             ))}
           </div>
@@ -332,8 +332,8 @@ export default function W28Page() {
 
         {/* What shipped */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">What we did this week</h2>
-          <ul className="space-y-2 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">What we did this week</h2>
+          <ul className="space-y-2 text-[15px] text-[#a3a9b8] leading-relaxed">
             <li>
               <Link href="/blog/mcp-coverage" className="text-[#e91e80]/90 hover:text-[#e91e80] underline underline-offset-2">Published the MCP coverage writeup</Link>{' '}
               — why our MCP category reads 100% alive (a selection effect, not an infrastructure story), why we
@@ -341,17 +341,17 @@ export default function W28Page() {
               set
             </li>
             <li>
-              <span className="text-white/80">Hardened Virtuals ingestion</span> — the index now cleanly tracks the
+              <span className="text-[#eef0f5]">Hardened Virtuals ingestion</span> — the index now cleanly tracks the
               full <span className="font-mono text-[13px]">57,606</span>-agent Virtuals set; the sync had been
               silently truncating as the dataset grew past ~38,000 rows, so tokenized coverage is whole again
             </li>
             <li>
-              <span className="text-white/80">Corrected the headline evidence-ranked count</span> — now{' '}
+              <span className="text-[#eef0f5]">Corrected the headline evidence-ranked count</span> — now{' '}
               <span className="font-mono text-[13px]">145</span>, using a single direct tier count instead of summing
               per-category views, which had double-counted agents ranked in more than one category
             </li>
             <li>
-              <span className="text-white/80">Kept the tokenized 0% flagged</span> — queued for the same instrument
+              <span className="text-[#eef0f5]">Kept the tokenized 0% flagged</span> — queued for the same instrument
               fix that took Service from 0% to 93.9%; the number stays honest and marked until the on-chain liveness
               signal lands
             </li>
@@ -359,8 +359,8 @@ export default function W28Page() {
         </section>
 
         {/* Close */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-[14px] text-white/60 leading-relaxed">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[14px] text-[#a3a9b8] leading-relaxed">
             A quiet week, spent on the right thing. The agent economy has stopped asking whether agents can pay or
             prove who they are, and started asking whether you can prove what they did — reputation, receipts,
             adjudication. That is a market for proof, and a market for proof only works if the instruments are
@@ -371,12 +371,12 @@ export default function W28Page() {
         </div>
 
         {/* Footer nav */}
-        <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-          <Link href="/rankings" className="hover:text-white/70 transition-colors">All Rankings →</Link>
-          <Link href="/ghost-index" className="hover:text-white/70 transition-colors">Ghost Index →</Link>
-          <Link href="/blog/mcp-coverage" className="hover:text-white/70 transition-colors">MCP Coverage →</Link>
-          <Link href="/ghost-report" className="hover:text-white/70 transition-colors">Ghost Report →</Link>
-          <a href="/weekly.xml" className="hover:text-white/70 transition-colors">RSS →</a>
+        <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+          <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All Rankings →</Link>
+          <Link href="/ghost-index" className="hover:text-[#a3a9b8] transition-colors">Ghost Index →</Link>
+          <Link href="/blog/mcp-coverage" className="hover:text-[#a3a9b8] transition-colors">MCP Coverage →</Link>
+          <Link href="/ghost-report" className="hover:text-[#a3a9b8] transition-colors">Ghost Report →</Link>
+          <a href="/weekly.xml" className="hover:text-[#a3a9b8] transition-colors">RSS →</a>
         </div>
 
       </main>

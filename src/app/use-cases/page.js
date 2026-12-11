@@ -55,8 +55,8 @@ export default async function UseCasesPage() {
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
       <div className="mb-6">
-        <h1 className="font-mono text-2xl font-bold text-white tracking-tight">Use Cases</h1>
-        <p className="mt-1 font-mono text-xs text-white/40">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>Use Cases</h1>
+        <p className="mt-1 font-mono text-[13px] text-[#7a8296]">
           Find the right agent for your workflow. {entries.length} use cases — each with a curated short list of agents picked for the job. Click through for live evidence signals.
         </p>
       </div>
@@ -66,58 +66,58 @@ export default async function UseCasesPage() {
           <Link
             key={slug}
             href={`/use-cases/${slug}`}
-            className="relative rounded-lg border border-white/[0.06] bg-[#0a0a14] px-4 py-3 overflow-hidden transition-all hover:border-[rgba(233,30,128,0.4)] hover:shadow-[0_0_20px_rgba(233,30,128,0.12)] group block"
+            className="relative rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3 overflow-hidden transition-all hover:border-white/[0.08] group block"
           >
             {/* Corner accents */}
-            <span className="pointer-events-none absolute top-0 left-0 w-2 h-2 border-t border-l border-[rgba(233,30,128,0.35)]" />
-            <span className="pointer-events-none absolute top-0 right-0 w-2 h-2 border-t border-r border-[rgba(233,30,128,0.35)]" />
-            <span className="pointer-events-none absolute bottom-0 left-0 w-2 h-2 border-b border-l border-[rgba(233,30,128,0.35)]" />
-            <span className="pointer-events-none absolute bottom-0 right-0 w-2 h-2 border-b border-r border-[rgba(233,30,128,0.35)]" />
+            <span className="pointer-events-none absolute top-0 left-0 w-2 h-2 border-t border-l border-white/[0.08]" />
+            <span className="pointer-events-none absolute top-0 right-0 w-2 h-2 border-t border-r border-white/[0.08]" />
+            <span className="pointer-events-none absolute bottom-0 left-0 w-2 h-2 border-b border-l border-white/[0.08]" />
+            <span className="pointer-events-none absolute bottom-0 right-0 w-2 h-2 border-b border-r border-white/[0.08]" />
 
             <div className="flex items-center gap-2.5 mb-2">
-              <span className="text-lg">{USE_CASE_ICONS[slug]}</span>
-              <span className="font-mono font-bold text-white text-sm">
+              <span className="text-[17px]">{USE_CASE_ICONS[slug]}</span>
+              <span className="font-mono font-medium text-[#eef0f5] text-[15px]">
                 {uc.title}
               </span>
             </div>
-            <p className="font-mono text-xs text-white/50 leading-relaxed line-clamp-2 mb-2">
+            <p className="font-mono text-[13px] text-[#a3a9b8] leading-relaxed line-clamp-2 mb-2">
               {uc.description}
             </p>
 
             {/* Meta row: real counts */}
             <div className="flex items-center justify-between gap-2 mt-2">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-white/40">
+                <span className="font-mono text-[12px] text-[#7a8296]">
                   {total} curated
                 </span>
                 {indexed > 0 && (
                   <>
-                    <span className="text-white/15 text-[10px]">·</span>
-                    <span className="font-mono text-[10px] text-white/55">
+                    <span className="text-[#7a8296] text-[12px]">·</span>
+                    <span className="font-mono text-[12px] text-[#a3a9b8]">
                       {indexed} indexed
                     </span>
                   </>
                 )}
                 {evidenceRanked > 0 && (
                   <>
-                    <span className="text-white/15 text-[10px]">·</span>
-                    <span className="font-mono text-[10px] font-semibold text-emerald-400/85">
+                    <span className="text-[#7a8296] text-[12px]">·</span>
+                    <span className="font-mono text-[12px] font-medium text-[#4cc38a]">
                       {evidenceRanked} evidence-ranked
                     </span>
                   </>
                 )}
               </div>
-              <span className="font-mono text-xs text-[#e91e80] shrink-0">View →</span>
+              <span className="font-mono text-[13px] text-[#e91e80] shrink-0">View →</span>
             </div>
           </Link>
         ))}
       </div>
 
       {/* Methodology + discovery */}
-      <div className="mt-8 rounded-xl border border-white/[0.06] bg-white/[0.02] px-5 py-4">
-        <p className="font-mono text-[10px] uppercase tracking-wider text-white/35 mb-2">How use cases work</p>
-        <p className="text-xs text-white/55 leading-relaxed">
-          Each use case is a curated short list — agents that match the job in our view. The <span className="text-white/75">curated</span> count is the picks; <span className="text-white/75">indexed</span> is how many of those picks AgentCrush is actively tracking; <span className="text-emerald-400/85">evidence-ranked</span> is how many have passed multi-signal corroboration. To browse by category instead, see <Link href="/categories" className="text-violet-400 hover:text-violet-300 underline underline-offset-2">/categories</Link>. To explore the full index see <Link href="/explore" className="text-violet-400 hover:text-violet-300 underline underline-offset-2">/explore</Link> or <Link href="/rankings" className="text-violet-400 hover:text-violet-300 underline underline-offset-2">/rankings</Link>.
+      <div className="mt-8 rounded-xl border border-white/[0.08] bg-[#11141c] px-5 py-4">
+        <p className="font-mono text-[12px] text-[#7a8296] mb-2">How use cases work</p>
+        <p className="text-[13px] text-[#a3a9b8] leading-relaxed">
+          Each use case is a curated short list — agents that match the job in our view. The <span className="text-[#a3a9b8]">curated</span> count is the picks; <span className="text-[#a3a9b8]">indexed</span> is how many of those picks AgentCrush is actively tracking; <span className="text-[#4cc38a]">evidence-ranked</span> is how many have passed multi-signal corroboration. To browse by category instead, see <Link href="/categories" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/categories</Link>. To explore the full index see <Link href="/explore" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/explore</Link> or <Link href="/rankings" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/rankings</Link>.
         </p>
       </div>
     </main>

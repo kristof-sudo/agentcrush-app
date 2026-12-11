@@ -82,15 +82,11 @@ export default function CategoryCard({ category }) {
                 fontSize: 11,
                 fontWeight: 700,
                 color: `rgba(74,222,128,${greenOpacity})`,
-                textShadow: `0 0 ${Math.round(greenOpacity * 8)}px rgba(74,222,128,${greenOpacity * 0.8})`,
               }}>
                 <TrendingUpIcon />
                 {category.risingPct}% gaining
               </span>
             )}
-            <span style={{ fontFamily: 'monospace', fontSize: 11, color: 'rgba(255,255,255,0.25)' }}>
-              {category.indexed} tracked
-            </span>
           </div>
         </div>
       </Link>
@@ -125,7 +121,6 @@ export default function CategoryCard({ category }) {
             fontFamily: 'monospace',
             fontSize: 11,
             color: category.color,
-            textShadow: `0 0 6px ${category.glowColor}`,
             textDecoration: 'none',
           }}
         >

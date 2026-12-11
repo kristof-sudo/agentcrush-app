@@ -76,8 +76,8 @@ function ScoreBar({ label, value, max, color }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
-        <span className="text-[10px] text-white/40 uppercase tracking-wider">{label}</span>
-        <span className="text-xs font-bold tabular-nums text-white/70">{value ?? '—'}</span>
+        <span className="text-[12px] text-[#7a8296]">{label}</span>
+        <span className="text-[13px] font-medium tabular-nums text-[#a3a9b8]">{value ?? '—'}</span>
       </div>
       <div className="h-1 rounded-full bg-white/[0.08]">
         <div className={`h-1 rounded-full transition-all ${color}`} style={{ width: `${pct}%` }} />
@@ -101,13 +101,13 @@ export default async function ComparePage({ searchParams }) {
 
   if (!agentA || !agentB) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-8 text-white">
-        <h1 className="text-xl font-bold mb-3">Compare Agents</h1>
-        <p className="text-sm text-white/40">
+      <main className="mx-auto max-w-3xl px-4 py-8 text-[#eef0f5]">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>Compare Agents</h1>
+        <p className="text-[15px] text-[#7a8296]">
           {!agentA && <span>Agent &quot;{a}&quot; not found. </span>}
           {!agentB && <span>Agent &quot;{b}&quot; not found.</span>}
         </p>
-        <Link href="/rankings" className="mt-3 inline-block text-xs text-violet-400 underline">← Rankings</Link>
+        <Link href="/rankings" className="mt-3 inline-block text-[13px] text-[#a3a9b8] underline">← Rankings</Link>
       </main>
     )
   }
@@ -119,40 +119,40 @@ export default async function ComparePage({ searchParams }) {
   const agents = [agentA, agentB]
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 md:px-6 text-white">
+    <main className="mx-auto max-w-4xl px-4 py-8 md:px-6 text-[#eef0f5]">
       <div className="mb-5 flex items-center gap-3">
-        <Link href="/rankings" className="text-[11px] text-white/40 hover:text-white/70 transition-colors">← Rankings</Link>
-        <span className="text-[11px] text-white/20">/</span>
-        <h1 className="text-base font-semibold text-white">Compare</h1>
+        <Link href="/rankings" className="text-[12px] text-[#7a8296] hover:text-[#a3a9b8] transition-colors">← Rankings</Link>
+        <span className="text-[12px] text-[#7a8296]">/</span>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>Compare</h1>
       </div>
 
       {/* Agent headers */}
       <div className="grid grid-cols-2 gap-3 mb-4">
         {agents.map((agent) => (
           <Link key={agent.handle} href={`/agent/${encodeURIComponent(agent.handle)}`}
-            className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-3 hover:bg-white/[0.04] transition-colors">
+            className="rounded-lg border border-white/[0.08] bg-[#11141c] p-3 hover:bg-white/[0.04] transition-colors">
             <div className="flex items-center gap-2.5">
               <div className="h-10 w-10 shrink-0 rounded-lg overflow-hidden border border-white/[0.08] bg-white/[0.04] flex items-center justify-center">
                 {agent.avatar_url
                   ? <img src={agent.avatar_url} alt={agent.display_name} className="h-full w-full object-cover" />
-                  : <span className="text-sm font-bold text-white/50">{agent.display_name[0]}</span>}
+                  : <span className="text-[15px] font-medium text-[#a3a9b8]">{agent.display_name[0]}</span>}
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-semibold text-white truncate">{agent.display_name}</div>
-                <div className="text-[11px] text-white/40">@{agent.handle}</div>
+                <div className="text-[15px] font-medium text-[#eef0f5] truncate">{agent.display_name}</div>
+                <div className="text-[12px] text-[#7a8296]">@{agent.handle}</div>
               </div>
             </div>
             <div className="mt-2 flex items-center gap-2 flex-wrap">
-              <span className="text-[9px] px-1.5 py-0.5 rounded bg-white/[0.06] text-white/35 border border-white/[0.07] leading-none">{agent.archetype}</span>
-              {agent.global_rank && <span className="text-[10px] text-white/35">#{agent.global_rank}</span>}
+              <span className="text-[12px] px-1.5 py-0.5 rounded bg-white/[0.06] text-[#7a8296] border border-white/[0.08] leading-none">{agent.archetype}</span>
+              {agent.global_rank && <span className="text-[12px] text-[#7a8296]">#{agent.global_rank}</span>}
             </div>
           </Link>
         ))}
       </div>
 
       {/* Score comparison */}
-      <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-4 mb-3">
-        <div className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-4">Score Breakdown</div>
+      <div className="rounded-lg border border-white/[0.08] bg-[#11141c] p-4 mb-3">
+        <div className="text-[13px] font-medium text-[#a3a9b8] mb-4">Score Breakdown</div>
         <div className="grid grid-cols-2 gap-6">
           {agents.map((agent) => (
             <div key={agent.handle} className="space-y-3">
@@ -165,9 +165,9 @@ export default async function ComparePage({ searchParams }) {
       </div>
 
       {/* Movement + why */}
-      <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden mb-3">
-        <div className="px-3 py-2 border-b border-white/[0.06]">
-          <span className="text-xs font-semibold text-white/50 uppercase tracking-wider">7d Movement</span>
+      <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden mb-3">
+        <div className="px-3 py-2 border-b border-white/[0.08]">
+          <span className="text-[13px] font-medium text-[#a3a9b8]">7d Movement</span>
         </div>
         <div className="grid grid-cols-2 divide-x divide-white/[0.06]">
           {agents.map((agent) => {
@@ -175,11 +175,11 @@ export default async function ComparePage({ searchParams }) {
             const latestEvent = agent.recent_events?.[0]?.event_type
             return (
               <div key={agent.handle} className="px-4 py-3">
-                <div className={`text-2xl font-bold tabular-nums ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-white/25'}`}>
+                <div className={`text-2xl font-medium tabular-nums ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-white/25'}`}>
                   {delta > 0 ? `+${delta}` : delta < 0 ? delta : '—'}
                 </div>
                 {latestEvent && EVENT_LABELS[latestEvent] ? (
-                  <div className="mt-1 text-[11px] text-white/40">{EVENT_LABELS[latestEvent]}</div>
+                  <div className="mt-1 text-[12px] text-[#7a8296]">{EVENT_LABELS[latestEvent]}</div>
                 ) : null}
               </div>
             )
@@ -188,20 +188,20 @@ export default async function ComparePage({ searchParams }) {
       </div>
 
       {/* Recent events */}
-      <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-        <div className="px-3 py-2 border-b border-white/[0.06]">
-          <span className="text-xs font-semibold text-white/50 uppercase tracking-wider">Recent Signals</span>
+      <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
+        <div className="px-3 py-2 border-b border-white/[0.08]">
+          <span className="text-[13px] font-medium text-[#a3a9b8]">Recent Signals</span>
         </div>
         <div className="grid grid-cols-2 divide-x divide-white/[0.06]">
           {agents.map((agent) => (
             <div key={agent.handle} className="divide-y divide-white/[0.04]">
               {agent.recent_events.length > 0 ? agent.recent_events.map((e, i) => (
                 <div key={i} className="flex items-start justify-between gap-2 px-3 py-1.5">
-                  <span className="text-[11px] text-white/55">{EVENT_LABELS[e.event_type] || e.event_type}</span>
-                  <span className="text-[10px] text-white/20 shrink-0 tabular-nums">{formatTimeAgo(e.created_at)}</span>
+                  <span className="text-[12px] text-[#a3a9b8]">{EVENT_LABELS[e.event_type] || e.event_type}</span>
+                  <span className="text-[12px] text-[#7a8296] shrink-0 tabular-nums">{formatTimeAgo(e.created_at)}</span>
                 </div>
               )) : (
-                <div className="px-3 py-3 text-[11px] text-white/20">No recent signals</div>
+                <div className="px-3 py-3 text-[12px] text-[#7a8296]">No recent signals</div>
               )}
             </div>
           ))}

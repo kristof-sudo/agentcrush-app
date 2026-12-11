@@ -7,16 +7,16 @@ const miniapp = {
   homeUrl: 'https://agentcrush.xyz',
   splashImageUrl: 'https://agentcrush.xyz/agentcrush-logo.png',
   splashBackgroundColor: '#08080f',
-  subtitle: 'Market intelligence for the agent economy',
+  subtitle: 'The background check for AI agents',
   description:
     'Track AI agents across open-source, x402, ERC-8004, MCP, A2A, and marketplaces. Activity, adoption, history, and machine-readable credibility signals.',
   primaryCategory: 'developer-tools',
   tags: ['agents', 'ai', 'x402', 'intelligence', 'rankings'],
-  ogTitle: 'AgentCrush — Market intelligence for the agent economy',
+  ogTitle: 'AgentCrush — The background check for AI agents',
   ogDescription:
     'Evidence-ranked AI agent index across open-source, x402, ERC-8004, and MCP.',
   ogImageUrl: 'https://agentcrush.xyz/agentcrush-logo.png',
-  tagline: 'Market intelligence for the agent economy',
+  tagline: 'The background check for AI agents',
 }
 
 const MANIFEST = {

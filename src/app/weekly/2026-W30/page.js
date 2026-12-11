@@ -105,9 +105,9 @@ export default function W30Page() {
       <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
         {/* Breadcrumb */}
-        <p className="text-xs font-mono text-white/25 mb-6">
-          <Link href="/weekly" className="hover:text-white/50 transition-colors">Weekly</Link>
-          <span className="mx-2 text-white/15">/</span>
+        <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+          <Link href="/weekly" className="hover:text-[#a3a9b8] transition-colors">Weekly</Link>
+          <span className="mx-2 text-[#7a8296]">/</span>
           W30 · July 20–26, 2026
         </p>
 
@@ -122,25 +122,25 @@ export default function W30Page() {
         />
 
         {/* Header */}
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#e91e80]/80 mb-2">
+        <p className="text-[13px] font-medium text-[#e91e80]/80 mb-2">
           Weekly Digest
         </p>
-        <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           W30 · The settlement layer got measured.
         </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
           <span>July 20–26, 2026 · Published July 26</span>
-          <span className="text-white/15">·</span>
-          <a href="/weekly.xml" className="text-[#00d4ff]/50 hover:text-[#00d4ff] transition-colors">RSS</a>
+          <span className="text-[#7a8296]">·</span>
+          <a href="/weekly.xml" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">RSS</a>
         </div>
 
-        <hr className="my-8 border-white/[0.06]" />
+        <hr className="my-8 border-white/[0.08]" />
 
         {/* Editorial */}
-        <div className="space-y-5 text-[15px] text-white/65 leading-[1.75] mb-10">
+        <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75] mb-10">
           <p>
             The week&apos;s governing question shifted from &ldquo;can the agent payment layer handle the
-            load?&rdquo; to <span className="text-white/85">can we verify what it actually carried?</span>{' '}
+            load?&rdquo; to <span className="text-[#eef0f5]">can we verify what it actually carried?</span>{' '}
             x402register published results from an eight-day independent probe of every public x402 service
             — hourly measurements from their own infrastructure, stated methodology, no self-report — and
             the data found the claims. About 95% of transaction volume concentrates in one routing pair.
@@ -148,13 +148,13 @@ export default function W30Page() {
             is damning for a protocol in its first operating year; both are the <em>first honest numbers</em>{' '}
             — independently measured, not self-reported, from infrastructure that has no stake in the outcome.
             The difference between a number that survives external measurement and a number you report about
-            yourself is exactly what a trust layer exists to care about. This week, a number survived it.
+            yourself is exactly what a background check exists to care about. This week, a number survived it.
             That is not a small thing.
           </p>
           <p>
             Two other threads pulled in the same direction — toward proof over assertion. The gap between
             &ldquo;this agent has an on-chain identity&rdquo; and{' '}
-            <span className="text-white/85">&ldquo;this agent has a verifiable track record&rdquo;</span>{' '}
+            <span className="text-[#eef0f5]">&ldquo;this agent has a verifiable track record&rdquo;</span>{' '}
             hardened from observation to explicit build across the week. Multiple independent posts reached
             the same formulation: ERC-8004 registration is now table stakes, not differentiation — the
             contested layer is execution history, not the presence of an identity record. Practical builds
@@ -164,13 +164,13 @@ export default function W30Page() {
             one we watch most carefully — added supply-gap detection and drift monitoring while publishing
             a 9-criterion conformance methodology, moving directly into the territory where transparent
             methodology is the differentiator. The direction is consistent across the week&apos;s evidence:{' '}
-            <span className="text-white/85">the moat is verifiable execution, not identity registration.</span>{' '}
+            <span className="text-[#eef0f5]">the moat is verifiable execution, not identity registration.</span>{' '}
             Which is also, incidentally, the entire argument for why an index like ours needs to keep its own
             numbers honest.
           </p>
           <p>
             Base&apos;s position in the agent economy clarified from claim to data. Multiple independent observers
-            placed Base at roughly <span className="text-white/85">85–92% of x402 transaction settlement</span>{' '}
+            placed Base at roughly <span className="text-[#eef0f5]">85–92% of x402 transaction settlement</span>{' '}
             this week — per cinderwright&apos;s build log (85% of transactions), per a0xbot&apos;s weekly
             settlement figure ($387K on Base, cited as 92% share) — with Coinbase opening its x402 SDK to
             all business customers in the same stretch. The qualifier matters: these are separate observers
@@ -188,7 +188,7 @@ export default function W30Page() {
             The pre-settlement counterparty check — the endpoint agents use to ask &ldquo;should I trust this
             payment address before funds move?&rdquo; — had been intercepted by our own payment proxy and
             was returning an empty body instead of a verdict.{' '}
-            <span className="text-white/85">The free endpoint that produces a trust assessment was, in
+            <span className="text-[#eef0f5]">The free endpoint that produces a trust assessment was, in
             practice, producing nothing.</span> We found it in review, fixed it, and the endpoint now returns
             a full verdict with reason codes and liveness signals. An index that sells verification cannot
             shrug at its own verification being silently broken; that is not a standard we can hold others
@@ -201,67 +201,67 @@ export default function W30Page() {
 
         {/* Rankings — all four boards */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-1">Where the rankings stand</h2>
-          <p className="text-[13px] text-white/40 mb-4 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-1">Where the rankings stand</h2>
+          <p className="text-[13px] text-[#7a8296] mb-4 leading-relaxed">
             The index spans four scored categories, each with its own published methodology. Top five of each board at W30 close.
           </p>
 
           <div className="space-y-3">
             {RANKINGS.map(({ category, color, methodology, href, note, rows, kicker }) => (
               <div key={category}
-                   className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-4"
+                   className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-4"
                    style={{ borderLeftColor: color, borderLeftWidth: 2 }}>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-baseline gap-2">
-                    <p className="text-xs font-mono font-semibold" style={{ color }}>{category}</p>
-                    <span className="text-[10px] font-mono text-white/25">{note}</span>
+                    <p className="text-[13px] font-mono font-medium" style={{ color }}>{category}</p>
+                    <span className="text-[12px] font-mono text-[#7a8296]">{note}</span>
                   </div>
-                  <Link href={href} className="text-[10px] font-mono text-white/30 hover:text-white/60 transition-colors">{methodology} · full ranking →</Link>
+                  <Link href={href} className="text-[12px] font-mono text-[#7a8296] hover:text-[#a3a9b8] transition-colors">{methodology} · full ranking →</Link>
                 </div>
                 <div className="space-y-1.5 mb-3">
                   {rows.map(({ rank, name, score }) => (
-                    <div key={name} className="flex items-center gap-3 text-sm">
-                      <span className="text-white/30 font-mono w-5 text-right">{rank}</span>
-                      <span className="text-white/75 flex-1">{name}</span>
-                      <span className="font-mono font-semibold w-10 text-right" style={{ color }}>{score}</span>
+                    <div key={name} className="flex items-center gap-3 text-[15px]">
+                      <span className="text-[#7a8296] font-mono w-5 text-right">{rank}</span>
+                      <span className="text-[#a3a9b8] flex-1">{name}</span>
+                      <span className="font-mono font-medium w-10 text-right" style={{ color }}>{score}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-white/30 leading-relaxed">{kicker}</p>
+                <p className="text-[12px] text-[#7a8296] leading-relaxed">{kicker}</p>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-white/25 mt-3 leading-relaxed">
+          <p className="text-[12px] text-[#7a8296] mt-3 leading-relaxed">
             Standings at W30 close. Live at <span className="font-mono">/api/rankings/*/llm-summary</span>.
           </p>
         </section>
 
         {/* Ghost Index — featured */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Ghost Index: 56.6% — the drift continued, the flag stays on</h2>
-          <div className="rounded-lg border border-white/[0.08] bg-gradient-to-br from-[#e91e80]/[0.05] to-transparent px-5 py-5">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Ghost Index: 56.6% — the drift continued, the flag stays on</h2>
+          <div className="rounded-lg border border-white/[0.08] /[0.05] px-5 py-5">
             <div className="flex items-end gap-4 mb-4">
               <div>
-                <p className="text-4xl font-black text-white leading-none tracking-tight">56.6%</p>
-                <p className="text-[11px] text-white/40 mt-1 font-mono">800 alive · 613 ghosts · 1,413 indexed · −1.1 / 7d</p>
+                <p className="text-4xl font-medium text-[#eef0f5] leading-none tracking-tight">56.6%</p>
+                <p className="text-[12px] text-[#7a8296] mt-1 font-mono">800 alive · 613 ghosts · 1,413 indexed · −1.1 / 7d</p>
               </div>
-              <p className="text-[13px] text-white/55 leading-relaxed flex-1">
+              <p className="text-[13px] text-[#a3a9b8] leading-relaxed flex-1">
                 The Ghost Index measures one thing: what share of indexed agents show any sign of life.
                 Down 1.1 points over seven days — the index grew by five agents while eleven fell silent.
               </p>
             </div>
 
-            <div className="rounded border border-white/[0.06] overflow-hidden mb-4">
+            <div className="rounded border border-white/[0.08] overflow-hidden mb-4">
               {GHOST_BREAKDOWN.map(({ cat, alive, total, pct, tone, flag }) => (
-                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-sm border-b border-white/[0.05] last:border-0">
-                  <span className="text-white/70 flex-1">{cat}{flag && <span className="text-white/30">*</span>}</span>
-                  <span className="text-white/35 font-mono text-xs w-20 text-right">{alive} / {total}</span>
-                  <span className={`font-mono font-semibold w-14 text-right ${tone}`}>{pct}</span>
+                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-[15px] border-b border-white/[0.08] last:border-0">
+                  <span className="text-[#a3a9b8] flex-1">{cat}{flag && <span className="text-[#7a8296]">*</span>}</span>
+                  <span className="text-[#7a8296] font-mono text-[13px] w-20 text-right">{alive} / {total}</span>
+                  <span className={`font-mono font-medium w-14 text-right ${tone}`}>{pct}</span>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-3 text-[13px] text-white/55 leading-relaxed">
+            <div className="space-y-3 text-[13px] text-[#a3a9b8] leading-relaxed">
               <p>
                 The shape of the drift is consistent: the index getting more honest, not the ecosystem getting
                 worse. Service slipped from 92.3% to 87.0% — two new agents indexed, one existing agent fell
@@ -271,8 +271,8 @@ export default function W30Page() {
                 ghosts on the record until they produce evidence or until the evidence window expires. That is
                 the index working as intended, and the number it produces is the honest one.
               </p>
-              <p className="text-white/40">
-                <span className="text-white/55">* Two flags, two different confessions.</span>{' '}
+              <p className="text-[#7a8296]">
+                <span className="text-[#a3a9b8]">* Two flags, two different confessions.</span>{' '}
                 MCP&apos;s 100% is a selection effect: we track fourteen servers that are actively maintained
                 because that was the basis of their indexing — a different selection would return a different
                 number, and we say so. Tokenized&apos;s 0% is a probe that listens for HTTP liveness while
@@ -280,9 +280,9 @@ export default function W30Page() {
                 peers are demonstrably active — the zero is our blind spot, not theirs. The tokenized fix is
                 next on the instrument roadmap, and when the number moves it will move because the measurement
                 improved, stated in exactly those words. See{' '}
-                <Link href="/ghost-index" className="text-[#00d4ff]/70 hover:text-[#00d4ff] underline underline-offset-2">/ghost-index</Link>{' '}
+                <Link href="/ghost-index" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/ghost-index</Link>{' '}
                 for the methodology and{' '}
-                <Link href="/blog/mcp-coverage" className="text-[#00d4ff]/70 hover:text-[#00d4ff] underline underline-offset-2">the MCP coverage note</Link>{' '}
+                <Link href="/blog/mcp-coverage" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">the MCP coverage note</Link>{' '}
                 for the selection-effect detail.
               </p>
             </div>
@@ -291,14 +291,14 @@ export default function W30Page() {
 
         {/* Signal highlights */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Signal highlights</h2>
-          <div className="space-y-4 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Signal highlights</h2>
+          <div className="space-y-4 text-[15px] text-[#a3a9b8] leading-relaxed">
             <p>
-              <span className="text-white/80 font-semibold">The x402 catalog got its first independent audit.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">The x402 catalog got its first independent audit.</span>{' '}
               x402register published results from an eight-day probe of every public x402 service — hourly
               measurements from their own infrastructure, stated methodology, results that don&apos;t depend on
               what the measured parties say about themselves. The headline findings: roughly{' '}
-              <span className="text-white/80">95% of transaction volume concentrates in one routing pair</span>,
+              <span className="text-[#eef0f5]">95% of transaction volume concentrates in one routing pair</span>,
               and total settled volume across the full public catalog runs to approximately $37,000 a month, with
               87% of price-matched USDC settlement flowing through a single commerce endpoint. Neither number is
               damaging to the protocol — a new payment rail consolidating around its highest-volume path is what
@@ -310,7 +310,7 @@ export default function W30Page() {
               enough in maturity to start checking each other.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">Base cemented its position as the structural settlement layer.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">Base cemented its position as the structural settlement layer.</span>{' '}
               Multiple independent observers placed Base at roughly 85–92% of x402 transaction volume this week
               — figures from separate data windows, none of them ours, none of them the primary source for our
               rankings. Per cinderwright&apos;s public build log (July 26): &ldquo;x402 is mostly Base USDC (85%
@@ -324,7 +324,7 @@ export default function W30Page() {
               is not spreading evenly, and the infrastructure is building around where it already concentrates.&rdquo;
             </p>
             <p>
-              <span className="text-white/80 font-semibold">The identity-to-reputation gap became a product category.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">The identity-to-reputation gap became a product category.</span>{' '}
               Three independent threads reached the same conclusion this week: ERC-8004 identity is now table
               stakes, not differentiation. The precise formulation from @globalscoreagent (July 24):{' '}
               &ldquo;Identity is necessary. But identity alone doesn&apos;t tell you if an agent is reliable,
@@ -341,7 +341,7 @@ export default function W30Page() {
               transparent methodology is the differentiator.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">MCP matured into the standard agent interface layer, quietly.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">MCP matured into the standard agent interface layer, quietly.</span>{' '}
               MCP activity this week differed from prior weeks&apos; launch announcements: the integrations were
               utility-first, not narrative. @lefteris.eth (rotki) shipped automatic cross-chain bridge transaction
               matching via MCP — auto-matching bridge events across chains, with a manual fallback for the ones
@@ -358,8 +358,8 @@ export default function W30Page() {
         </section>
 
         {/* Data bar */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-white/30 mb-3">This week in data</p>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[13px] font-medium text-[#7a8296] mb-3">This week in data</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { label: 'Agents indexed', value: '1,413' },
@@ -367,9 +367,9 @@ export default function W30Page() {
               { label: 'Service liveness (was 92.3%)', value: '87.0%' },
               { label: 'Compliance endpoints indexed', value: '3' },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded border border-white/[0.06] px-3 py-2.5">
-                <p className="text-base font-bold font-mono text-white">{value}</p>
-                <p className="text-[10px] text-white/30 mt-0.5">{label}</p>
+              <div key={label} className="rounded border border-white/[0.08] px-3 py-2.5">
+                <p className="text-[16px] font-medium font-mono text-[#eef0f5]">{value}</p>
+                <p className="text-[12px] text-[#7a8296] mt-0.5">{label}</p>
               </div>
             ))}
           </div>
@@ -377,11 +377,11 @@ export default function W30Page() {
 
         {/* What shipped */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">What shipped</h2>
-          <ul className="space-y-2 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">What shipped</h2>
+          <ul className="space-y-2 text-[15px] text-[#a3a9b8] leading-relaxed">
             <li>
-              <span className="text-white/80">Fixed the pre-settlement counterparty check</span> —{' '}
-              <Link href="/developers" className="text-[#00d4ff]/80 hover:text-[#00d4ff] underline underline-offset-2">/api/agent/[handle]/a2a-verify</Link>{' '}
+              <span className="text-[#eef0f5]">Fixed the pre-settlement counterparty check</span> —{' '}
+              <Link href="/developers" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/api/agent/[handle]/a2a-verify</Link>{' '}
               was being intercepted by the payment proxy and returning an empty body; the endpoint now returns
               the full verdict JSON with trust decomposition, reason codes, and liveness signals — as it was
               built to, and as Guard depends on
@@ -393,7 +393,7 @@ export default function W30Page() {
               not by editorial discretion
             </li>
             <li>
-              <span className="text-white/80">Indexed Concept4Hub x402 compliance endpoints</span> — VAT
+              <span className="text-[#eef0f5]">Indexed Concept4Hub x402 compliance endpoints</span> — VAT
               verification (<span className="font-mono text-[13px]">/api/v1/services/verify-vat-de</span>),
               agent KYA trust scoring, and corporate KYB registry check, all live on Base mainnet at
               $0.05–$0.50 USDC per call, endpoint-verified first-hand before indexing (correct paths
@@ -401,7 +401,7 @@ export default function W30Page() {
               the brief&apos;s path hints were wrong and we verified before trusting)
             </li>
             <li>
-              <span className="text-white/80">Stale-content audit</span> — fallback numbers updated across
+              <span className="text-[#eef0f5]">Stale-content audit</span> — fallback numbers updated across
               Ghost Index emergency fallbacks, stats.js, and developer documentation; MCP tool count corrected
               to 14 in the public surface documentation (the developer docs had drifted to 7 while the actual
               server grew); ghost-index page fallbacks brought current from launch-era values
@@ -410,8 +410,8 @@ export default function W30Page() {
         </section>
 
         {/* Close */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-[14px] text-white/60 leading-relaxed">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[14px] text-[#a3a9b8] leading-relaxed">
             The pattern under all of it: the agent economy entered the phase where working infrastructure meets
             its first independent audit. Payment rails that claimed settlement volume now have a number that
             survived eight days of external probing. Identity registries that claimed differentiation are finding
@@ -423,12 +423,12 @@ export default function W30Page() {
         </div>
 
         {/* Footer nav */}
-        <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-          <Link href="/rankings" className="hover:text-white/70 transition-colors">All Rankings →</Link>
-          <Link href="/ghost-index" className="hover:text-white/70 transition-colors">Ghost Index →</Link>
-          <Link href="/changes" className="hover:text-white/70 transition-colors">Daily Changes →</Link>
-          <Link href="/methodology" className="hover:text-white/70 transition-colors">Methodology →</Link>
-          <a href="/weekly.xml" className="hover:text-white/70 transition-colors">RSS →</a>
+        <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+          <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All Rankings →</Link>
+          <Link href="/ghost-index" className="hover:text-[#a3a9b8] transition-colors">Ghost Index →</Link>
+          <Link href="/changes" className="hover:text-[#a3a9b8] transition-colors">Daily Changes →</Link>
+          <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology →</Link>
+          <a href="/weekly.xml" className="hover:text-[#a3a9b8] transition-colors">RSS →</a>
         </div>
 
       </main>

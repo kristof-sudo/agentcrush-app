@@ -105,31 +105,31 @@ export default function StateJuly2026() {
       <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
         {/* Breadcrumb */}
-        <p className="text-xs font-mono text-white/25 mb-6">
-          <Link href="/weekly" className="hover:text-white/50 transition-colors">Archive</Link>
-          <span className="mx-2 text-white/15">/</span>
+        <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+          <Link href="/weekly" className="hover:text-[#a3a9b8] transition-colors">Archive</Link>
+          <span className="mx-2 text-[#7a8296]">/</span>
           State of the Index — July 2026
         </p>
 
         {/* Header */}
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#e91e80]/80 mb-2">
+        <p className="text-[13px] font-medium text-[#e91e80]/80 mb-2">
           Monthly Report
         </p>
-        <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           State of the Index — July 2026
         </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
           <span>Published August 1, 2026</span>
-          <span className="text-white/15">·</span>
-          <a href="/weekly.xml" className="text-[#00d4ff]/50 hover:text-[#00d4ff] transition-colors">RSS</a>
+          <span className="text-[#7a8296]">·</span>
+          <a href="/weekly.xml" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">RSS</a>
         </div>
 
-        <hr className="my-8 border-white/[0.06]" />
+        <hr className="my-8 border-white/[0.08]" />
 
         {/* Summary */}
-        <div className="space-y-5 text-[15px] text-white/65 leading-[1.75] mb-10">
+        <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75] mb-10">
           <p>
-            The Ghost Index closed July at <span className="text-white/85">55.7%</span> — down 2.8 percentage
+            The Ghost Index closed July at <span className="text-[#eef0f5]">55.7%</span> — down 2.8 percentage
             points from 58.5% on July 2, on a base that grew by 16 net new agents across the month.
             The pattern is consistent with prior months: the index gets more agents before it gets more evidence.
             New entrants arrive without corroborated activity signals; they sit as ghosts on the record until
@@ -140,7 +140,7 @@ export default function StateJuly2026() {
           </p>
           <p>
             The evidence-ranked tier expanded from roughly 145 agents at the start of July to{' '}
-            <span className="text-white/85">162 at month close — 17 promotions</span> over the month.
+            <span className="text-[#eef0f5]">162 at month close — 17 promotions</span> over the month.
             The most visible: CrewAI crossed to the top of the Developer ranking after satisfying the evidence
             gate on observable signals (47k GitHub stars, four confirmed ecosystem relationships, a verified
             on-chain identity). Tier promotion is not editorial discretion; it is a threshold crossing on
@@ -151,7 +151,7 @@ export default function StateJuly2026() {
             families, same scores, same order. The Service board was equally static. The Tokenized board saw
             minor score fluctuations of ±1 point, consistent with market moves rather than methodology changes.
             The archive compounded to{' '}
-            <span className="text-white/85">91,114 daily snapshots</span> as of August 1, Merkle-anchored on
+            <span className="text-[#eef0f5]">91,114 daily snapshots</span> as of August 1, Merkle-anchored on
             Base every night. Each snapshot is the historical record nobody can backfill; the archive is the
             product.
           </p>
@@ -159,33 +159,33 @@ export default function StateJuly2026() {
 
         {/* Rankings */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-1">All four boards at July close</h2>
-          <p className="text-[13px] text-white/40 mb-4 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-1">All four boards at July close</h2>
+          <p className="text-[13px] text-[#7a8296] mb-4 leading-relaxed">
             Live from <span className="font-mono">/api/rankings/*/llm-summary</span> as of August 1, 2026.
           </p>
 
           <div className="space-y-3">
             {RANKINGS.map(({ category, color, methodology, href, note, rows, kicker }) => (
               <div key={category}
-                   className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-4"
+                   className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-4"
                    style={{ borderLeftColor: color, borderLeftWidth: 2 }}>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-baseline gap-2">
-                    <p className="text-xs font-mono font-semibold" style={{ color }}>{category}</p>
-                    <span className="text-[10px] font-mono text-white/25">{note}</span>
+                    <p className="text-[13px] font-mono font-medium" style={{ color }}>{category}</p>
+                    <span className="text-[12px] font-mono text-[#7a8296]">{note}</span>
                   </div>
-                  <Link href={href} className="text-[10px] font-mono text-white/30 hover:text-white/60 transition-colors">{methodology} · full ranking →</Link>
+                  <Link href={href} className="text-[12px] font-mono text-[#7a8296] hover:text-[#a3a9b8] transition-colors">{methodology} · full ranking →</Link>
                 </div>
                 <div className="space-y-1.5 mb-3">
                   {rows.map(({ rank, name, score }) => (
-                    <div key={name} className="flex items-center gap-3 text-sm">
-                      <span className="text-white/30 font-mono w-5 text-right">{rank}</span>
-                      <span className="text-white/75 flex-1">{name}</span>
-                      <span className="font-mono font-semibold w-10 text-right" style={{ color }}>{score}</span>
+                    <div key={name} className="flex items-center gap-3 text-[15px]">
+                      <span className="text-[#7a8296] font-mono w-5 text-right">{rank}</span>
+                      <span className="text-[#a3a9b8] flex-1">{name}</span>
+                      <span className="font-mono font-medium w-10 text-right" style={{ color }}>{score}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-white/30 leading-relaxed">{kicker}</p>
+                <p className="text-[12px] text-[#7a8296] leading-relaxed">{kicker}</p>
               </div>
             ))}
           </div>
@@ -193,31 +193,31 @@ export default function StateJuly2026() {
 
         {/* Ghost Index block */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Ghost Index: 55.7% — month closed 3 points lower</h2>
-          <div className="rounded-lg border border-white/[0.08] bg-gradient-to-br from-[#e91e80]/[0.05] to-transparent px-5 py-5">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Ghost Index: 55.7% — month closed 3 points lower</h2>
+          <div className="rounded-lg border border-white/[0.08] /[0.05] px-5 py-5">
             <div className="flex items-end gap-4 mb-4">
               <div>
-                <p className="text-4xl font-black text-white leading-none tracking-tight">55.7%</p>
-                <p className="text-[11px] text-white/40 mt-1 font-mono">787 alive · 626 ghosts · 1,413 indexed · July 2 open: 58.5%</p>
+                <p className="text-4xl font-medium text-[#eef0f5] leading-none tracking-tight">55.7%</p>
+                <p className="text-[12px] text-[#7a8296] mt-1 font-mono">787 alive · 626 ghosts · 1,413 indexed · July 2 open: 58.5%</p>
               </div>
-              <p className="text-[13px] text-white/55 leading-relaxed flex-1">
+              <p className="text-[13px] text-[#a3a9b8] leading-relaxed flex-1">
                 −2.8 points across July. The index grew by 16 agents; the alive share declined. The archive is nightly; every
-                number here is independently recomputable via <Link href="/oracle" className="text-[#00d4ff]/70 hover:text-[#00d4ff]">/oracle</Link>.
+                number here is independently recomputable via <Link href="/oracle" className="text-[#a3a9b8] hover:text-[#a3a9b8]">/oracle</Link>.
               </p>
             </div>
 
-            <div className="rounded border border-white/[0.06] overflow-hidden mb-4">
+            <div className="rounded border border-white/[0.08] overflow-hidden mb-4">
               {GHOST_BREAKDOWN.map(({ cat, alive, total, pct, tone, flag }) => (
-                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-sm border-b border-white/[0.05] last:border-0">
-                  <span className="text-white/70 flex-1">{cat}{flag && <span className="text-white/30">*</span>}</span>
-                  <span className="text-white/35 font-mono text-xs w-20 text-right">{alive} / {total}</span>
-                  <span className={`font-mono font-semibold w-14 text-right ${tone}`}>{pct}</span>
+                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-[15px] border-b border-white/[0.08] last:border-0">
+                  <span className="text-[#a3a9b8] flex-1">{cat}{flag && <span className="text-[#7a8296]">*</span>}</span>
+                  <span className="text-[#7a8296] font-mono text-[13px] w-20 text-right">{alive} / {total}</span>
+                  <span className={`font-mono font-medium w-14 text-right ${tone}`}>{pct}</span>
                 </div>
               ))}
             </div>
 
-            <p className="text-[12px] text-white/35 leading-relaxed">
-              <span className="text-white/50">* Two standing flags.</span>{' '}
+            <p className="text-[12px] text-[#7a8296] leading-relaxed">
+              <span className="text-[#a3a9b8]">* Two standing flags.</span>{' '}
               MCP&apos;s 100% reflects a selection effect — we track actively maintained servers. Tokenized&apos;s
               0% is an instrument gap: the probe listens on HTTP while those agents live on-chain. The fix is on
               the roadmap; when the number moves it will move because the measurement improved, stated in those words.
@@ -226,8 +226,8 @@ export default function StateJuly2026() {
         </section>
 
         {/* Data bar */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-white/30 mb-3">July 2026 in data</p>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[13px] font-medium text-[#7a8296] mb-3">July 2026 in data</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { label: 'Agents indexed',          value: '1,413' },
@@ -235,36 +235,36 @@ export default function StateJuly2026() {
               { label: 'Snapshots archived',       value: '91,114' },
               { label: 'Evidence-ranked (July close)', value: '162' },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded border border-white/[0.06] px-3 py-2.5">
-                <p className="text-base font-bold font-mono text-white">{value}</p>
-                <p className="text-[10px] text-white/30 mt-0.5">{label}</p>
+              <div key={label} className="rounded border border-white/[0.08] px-3 py-2.5">
+                <p className="text-[16px] font-medium font-mono text-[#eef0f5]">{value}</p>
+                <p className="text-[12px] text-[#7a8296] mt-0.5">{label}</p>
               </div>
             ))}
           </div>
         </div>
 
         {/* Standing paragraph */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-[14px] text-white/55 leading-relaxed">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[14px] text-[#a3a9b8] leading-relaxed">
             The index runs autonomously — daily snapshots at 02:00 UTC, nightly liveness scoring at 23:50 UTC,
             Sunday ranking runs, and Merkle anchoring to Base at 04:30 UTC. Every number here is live and
             independently recomputable via{' '}
-            <Link href="/oracle" className="text-[#00d4ff]/70 hover:text-[#00d4ff] underline underline-offset-2">/oracle</Link>.
+            <Link href="/oracle" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/oracle</Link>.
             The archive is the product: each nightly snapshot is a timestamped record of the agent economy
             that cannot be backfilled. The data is available machine-readable at{' '}
-            <span className="font-mono text-white/60">/api/ghost-index/v1</span>,{' '}
-            <span className="font-mono text-white/60">/api/rankings/*/llm-summary</span>, and{' '}
-            <span className="font-mono text-white/60">/api/agent-economy/llm-summary</span>.
+            <span className="font-mono text-[#a3a9b8]">/api/ghost-index/v1</span>,{' '}
+            <span className="font-mono text-[#a3a9b8]">/api/rankings/*/llm-summary</span>, and{' '}
+            <span className="font-mono text-[#a3a9b8]">/api/agent-economy/llm-summary</span>.
           </p>
         </div>
 
         {/* Footer nav */}
-        <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-          <Link href="/rankings" className="hover:text-white/70 transition-colors">All Rankings →</Link>
-          <Link href="/ghost-index" className="hover:text-white/70 transition-colors">Ghost Index →</Link>
-          <Link href="/changes" className="hover:text-white/70 transition-colors">Daily Changes →</Link>
-          <Link href="/methodology" className="hover:text-white/70 transition-colors">Methodology →</Link>
-          <a href="/weekly.xml" className="hover:text-white/70 transition-colors">RSS →</a>
+        <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+          <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All Rankings →</Link>
+          <Link href="/ghost-index" className="hover:text-[#a3a9b8] transition-colors">Ghost Index →</Link>
+          <Link href="/changes" className="hover:text-[#a3a9b8] transition-colors">Daily Changes →</Link>
+          <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology →</Link>
+          <a href="/weekly.xml" className="hover:text-[#a3a9b8] transition-colors">RSS →</a>
         </div>
 
       </main>
