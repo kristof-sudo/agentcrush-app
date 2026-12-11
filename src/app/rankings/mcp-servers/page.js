@@ -18,6 +18,8 @@ export const metadata = {
   },
 }
 
+import RankingShell from '@/components/rankings/RankingShell'
+import RankingList from '@/components/rankings/RankingList'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
 
@@ -254,112 +256,22 @@ export default async function MCPServersPage() {
   const indexed = rows.filter(r => r.tier !== 'evidence_ranked')
   const totalRegistryListings = rows.reduce((acc, r) => acc + (r.registry_listings?.length || 0), 0)
 
+  // We never rank ourselves.
+  const ordered = [...evidenceRanked, ...indexed].filter((r) => !/agentcrush/i.test(`${r.handle} ${r.name || ''}`))
+  const hasStars = ordered.some((r) => Number(r.github_stars) > 0)
+  const listRows = ordered.map((r, i) => ({
+    handle: r.handle, name: r.name || r.display_name || r.handle, avatar: null, rank: i + 1,
+    score: r.score, delta: 0,
+    signals: { tools: r.tool_count, stars: r.github_stars, reg: Array.isArray(r.registry_listings) ? r.registry_listings.length : null },
+  }))
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
-      {/* Header */}
-      <div className="mb-4">
-        <div className="flex items-center gap-3 mb-3">
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest" style={{ color: MCP_COLOR }}>
-            MCP INDEX
-          </span>
-          <div style={{ flex: 1, height: 1, background: MCP_DIM }} />
-          <span className="font-mono text-[9px] text-white/25 uppercase tracking-widest">NEW</span>
-        </div>
-        <h1 className="text-2xl font-bold text-white tracking-tight" style={{ fontFamily: "var(--font-michroma,'Michroma',sans-serif)" }}>
-          MCP Server <span style={{ color: MCP_COLOR, textShadow: `0 0 20px ${MCP_GLOW}` }}>Rankings</span>
-        </h1>
-        <p className="mt-1 font-mono text-xs text-white/40">
-          {rows.length} servers indexed ·{' '}
-          <span style={{ color: MCP_COLOR }}>{evidenceRanked.length} evidence-ranked</span>
-          {' '}·{' '}
-          {totalRegistryListings} registry listings ·{' '}
-          <Link href="/rankings" className="text-white/35 hover:text-white/60 transition-colors underline underline-offset-2">
-            all rankings →
-          </Link>
-        </p>
-      </div>
-
-      {/* Breadcrumb */}
-      <div className="mb-4 flex items-center gap-2 font-mono text-[11px]">
-        <Link href="/rankings" className="text-white/35 hover:text-white/60 transition-colors">← All rankings</Link>
-        <span className="text-white/15">·</span>
-        <span className="text-white/50">MCP Servers</span>
-      </div>
-
-      {/* Methodology callout */}
-      <div
-        className="mb-4 rounded-lg border px-4 py-3 font-mono text-[11px] text-white/50 leading-relaxed"
-        style={{ borderColor: MCP_DIM, background: 'rgba(249,115,22,0.04)' }}
-      >
-        <span style={{ color: MCP_COLOR }} className="font-bold">Scoring v1.0:</span>
-        {' '}GitHub stars (30%) · Tool count (25%) · Registry listings (20%) · Forks (15%) · Community signal (10%).
-        {' '}Only servers with public evidence and at least one registry listing qualify for evidence-ranked tier.
-        {' '}<Link href="/methodology" className="text-white/40 hover:text-white/70 transition-colors underline underline-offset-2">Full methodology →</Link>
-      </div>
-
-      {/* What is MCP callout */}
-      <div className="mb-5 rounded-lg border border-white/[0.06] bg-[#0a0a14] px-4 py-3 font-mono text-[11px] text-white/40 leading-relaxed">
-        MCP (Model Context Protocol) servers extend AI capabilities by exposing tools, resources, and prompts to LLMs.
-        This index tracks which servers are most adopted, highest quality, and most widely listed — making it the first
-        evidence-based ranking for the MCP ecosystem.{' '}
-        <a href="https://modelcontextprotocol.io" target="_blank" rel="noopener noreferrer" className="text-white/30 hover:text-white/60 transition-colors underline underline-offset-2">
-          MCP spec →
-        </a>
-      </div>
-
-      {/* Server list */}
-      <div className="space-y-2">
-        {rows.map((server, idx) => (
-          <MCPServerRow key={server.handle} rank={idx + 1} server={server} />
-        ))}
-
-        {rows.length === 0 && (
-          <div className="rounded-lg border border-white/[0.06] bg-[#0a0a14] px-4 py-8 text-center font-mono text-sm text-white/30">
-            Migration pending — apply{' '}
-            <code className="text-white/50">migrations/20260607_0900_mcp_server_category.sql</code>
-            {' '}in Supabase to seed the MCP server index.
-          </div>
-        )}
-      </div>
-
-      {/* Submit CTA */}
-      <div className="mt-8 rounded-lg border px-4 py-4 text-center" style={{ borderColor: MCP_DIM, background: 'rgba(249,115,22,0.03)' }}>
-        <p className="font-mono text-xs text-white/40 mb-2">
-          Built an MCP server? Get it indexed and ranked.
-        </p>
-        <a
-          href="/api/agent-feedback?type=mcp_server_submission"
-          className="inline-flex items-center gap-2 rounded-md border px-4 py-2 font-mono text-xs transition-colors hover:text-white"
-          style={{ borderColor: MCP_DIM, color: MCP_COLOR }}
-        >
-          Submit your MCP server →
-        </a>
-      </div>
-
-      {/* Machine data */}
-      <div className="mt-6 font-mono text-[10px] text-white/20 text-center">
-        Machine-readable:{' '}
-        <a
-          href="/api/agents/dataset?category=mcp_server&format=jsonl"
-          className="text-white/30 hover:text-white/50 transition-colors underline underline-offset-2"
-        >
-          JSONL dataset
-        </a>
-        {' '}·{' '}
-        <a
-          href="/api/agents/dataset?category=mcp_server"
-          className="text-white/30 hover:text-white/50 transition-colors underline underline-offset-2"
-        >
-          JSON API
-        </a>
-        {' '}·{' '}
-        <Link
-          href="/.well-known/ai-agents.json"
-          className="text-white/30 hover:text-white/50 transition-colors underline underline-offset-2"
-        >
-          ai-agents.json
-        </Link>
-      </div>
-    </main>
+    <RankingShell
+      active="/rankings/mcp-servers"
+      title="MCP servers"
+      intro="The Model Context Protocol servers your assistant can plug into, ranked on what they offer and how widely they are used."
+      signalsNote="Signals: number of tools, adoption, and how many registries list the server (official registry, Smithery, mcp.so). Our own server is never ranked."
+    >
+      <RankingList rows={listRows} signals={[{ key: 'tools', label: 'Tools' }, ...(hasStars ? [{ key: 'stars', label: 'Stars' }] : []), { key: 'reg', label: 'Registries' }]} />
+    </RankingShell>
   )
 }
