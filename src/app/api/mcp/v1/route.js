@@ -1190,6 +1190,14 @@ export async function POST(request) {
   const { jsonrpc, id, method, params } = body || {}
   if (jsonrpc !== '2.0') return jsonError(id, -32600, 'Invalid Request: jsonrpc must be "2.0"', rl)
 
+  // JSON-RPC notifications (no id, e.g. notifications/initialized) must get
+  // 202 Accepted with an EMPTY body (MCP Streamable HTTP). Replying with a
+  // JSON-RPC object here made spec-strict clients (Codex/rmcp) drop the
+  // connection right after initialize.
+  if (id === undefined && typeof method === 'string' && (method.startsWith('notifications/') || method === 'initialized')) {
+    return new Response(null, { status: 202, headers: { 'Access-Control-Allow-Origin': '*' } })
+  }
+
   switch (method) {
     case 'initialize':
       // G-24 north-star measurement: which MCP CLIENT is connecting (claude-code, codex, cursor, hermes…).
