@@ -68,16 +68,16 @@ export default async function X402DemandPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
-        <div className="mb-2 text-xs font-medium uppercase tracking-widest text-white/40">AgentCrush · Market Data</div>
-        <h1 className="text-3xl md:text-4xl font-black tracking-tight mb-3">x402 Demand Leaderboard</h1>
-        <p className="text-white/60 leading-relaxed mb-8">
+        <div className="mb-2 text-[13px] font-medium text-[#7a8296]">AgentCrush · Market Data</div>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>x402 Demand Leaderboard</h1>
+        <p className="text-[#a3a9b8] leading-relaxed mb-8">
           The demand side of the agent economy — operators already taking x402 payments, ranked by
           unique paying wallets. Most rankings show who&apos;s loud; this shows who actually gets paid.
           Multi-chain (Base, Solana, Polygon and more), live from Coinbase&apos;s CDP Bazaar, updated hourly.
         </p>
 
         {operators.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-6 py-10 text-center text-white/50">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#11141c] px-6 py-10 text-center text-[#a3a9b8]">
             Demand data is temporarily unavailable. Try again shortly, or query{' '}
             <Link href="/api/x402/demand/v1" className="underline">the API</Link>.
           </div>
@@ -92,48 +92,48 @@ export default async function X402DemandPage() {
 
             {data.chain_breakdown?.length > 0 && (
               <div className="mb-8">
-                <div className="text-[11px] uppercase tracking-wider text-white/40 mb-2">Demand by chain (active resources)</div>
+                <div className="text-[12px] text-[#7a8296] mb-2">Demand by chain (active resources)</div>
                 <div className="flex flex-wrap gap-2">
                   {data.chain_breakdown.slice(0, 10).map((c) => (
-                    <span key={c.chain} className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-2.5 py-1 text-xs">
-                      <span className="text-white/80">{c.chain}</span>
-                      <span className="text-white/40"> · {nf(c.resources)}</span>
+                    <span key={c.chain} className="rounded-lg border border-white/[0.08] bg-[#11141c] px-2.5 py-1 text-[13px]">
+                      <span className="text-[#eef0f5]">{c.chain}</span>
+                      <span className="text-[#7a8296]"> · {nf(c.resources)}</span>
                     </span>
                   ))}
                 </div>
               </div>
             )}
 
-            <div className="rounded-2xl border border-white/[0.07] overflow-hidden">
-              <div className="hidden sm:grid grid-cols-[2.2rem_1fr_5rem_5rem_4rem] gap-2 px-4 py-3 text-[11px] uppercase tracking-wider text-white/40 border-b border-white/[0.07]">
+            <div className="rounded-2xl border border-white/[0.08] overflow-hidden">
+              <div className="hidden sm:grid grid-cols-[2.2rem_1fr_5rem_5rem_4rem] gap-2 px-4 py-3 text-[12px] text-[#7a8296] border-b border-white/[0.08]">
                 <div>#</div><div>Operator</div><div className="text-right">Payers</div><div className="text-right">30d calls</div><div className="text-right">Endpts</div>
               </div>
               {operators.map((o, i) => (
                 <div
                   key={o.host}
-                  className="grid grid-cols-[2.2rem_1fr_auto] sm:grid-cols-[2.2rem_1fr_5rem_5rem_4rem] gap-2 px-4 py-3 items-center border-b border-white/[0.05] last:border-0"
+                  className="grid grid-cols-[2.2rem_1fr_auto] sm:grid-cols-[2.2rem_1fr_5rem_5rem_4rem] gap-2 px-4 py-3 items-center border-b border-white/[0.08] last:border-0"
                 >
-                  <div className="text-white/30 text-sm tabular-nums">{i + 1}</div>
+                  <div className="text-[#7a8296] text-[15px] tabular-nums">{i + 1}</div>
                   <div className="min-w-0">
                     <div className="font-medium truncate">{o.name || o.host}</div>
-                    <div className="text-xs text-white/40 truncate">
+                    <div className="text-[13px] text-[#7a8296] truncate">
                       {o.host} · active {o.last_active}
-                      {o.chains?.length > 0 && <span className="text-white/30"> · {o.chains.slice(0, 3).join(', ')}</span>}
+                      {o.chains?.length > 0 && <span className="text-[#7a8296]"> · {o.chains.slice(0, 3).join(', ')}</span>}
                     </div>
                   </div>
                   <div className="text-right sm:hidden">
-                    <div className="font-semibold tabular-nums">{nf(o.unique_payers)}</div>
-                    <div className="text-[11px] text-white/40">payers</div>
+                    <div className="font-medium tabular-nums">{nf(o.unique_payers)}</div>
+                    <div className="text-[12px] text-[#7a8296]">payers</div>
                   </div>
-                  <div className="hidden sm:block text-right font-semibold tabular-nums">{nf(o.unique_payers)}</div>
-                  <div className="hidden sm:block text-right text-white/60 tabular-nums">{nf(o.calls_30d)}</div>
-                  <div className="hidden sm:block text-right text-white/40 tabular-nums">{o.endpoints}</div>
+                  <div className="hidden sm:block text-right font-medium tabular-nums">{nf(o.unique_payers)}</div>
+                  <div className="hidden sm:block text-right text-[#a3a9b8] tabular-nums">{nf(o.calls_30d)}</div>
+                  <div className="hidden sm:block text-right text-[#7a8296] tabular-nums">{o.endpoints}</div>
                 </div>
               ))}
             </div>
 
-            <p className="mt-6 text-xs text-white/40 leading-relaxed">
-              <strong className="text-white/60">Payers</strong> = peak unique-wallet count across an
+            <p className="mt-6 text-[13px] text-[#7a8296] leading-relaxed">
+              <strong className="text-[#a3a9b8]">Payers</strong> = peak unique-wallet count across an
               operator&apos;s endpoints (wallets recur, so they&apos;re not summed). Source: Coinbase CDP
               Bazaar quality metrics. Machine-readable at{' '}
               <Link href="/api/x402/demand/v1" className="underline">/api/x402/demand/v1</Link>.
@@ -147,9 +147,9 @@ export default async function X402DemandPage() {
 
 function Stat({ label, value }) {
   return (
-    <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-      <div className="text-xl font-bold tabular-nums">{value}</div>
-      <div className="text-[11px] uppercase tracking-wider text-white/40 mt-0.5">{label}</div>
+    <div className="rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3">
+      <div className="text-[20px] font-medium tabular-nums">{value}</div>
+      <div className="text-[12px] text-[#7a8296] mt-0.5">{label}</div>
     </div>
   )
 }

@@ -105,9 +105,9 @@ export default function W29Page() {
       <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
         {/* Breadcrumb */}
-        <p className="text-xs font-mono text-white/25 mb-6">
-          <Link href="/weekly" className="hover:text-white/50 transition-colors">Weekly</Link>
-          <span className="mx-2 text-white/15">/</span>
+        <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+          <Link href="/weekly" className="hover:text-[#a3a9b8] transition-colors">Weekly</Link>
+          <span className="mx-2 text-[#7a8296]">/</span>
           W29 · July 13–19, 2026
         </p>
 
@@ -122,26 +122,26 @@ export default function W29Page() {
         />
 
         {/* Header */}
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#e91e80]/80 mb-2">
+        <p className="text-[13px] font-medium text-[#e91e80]/80 mb-2">
           Weekly Digest
         </p>
-        <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           W29 · The verdict moves into the payment path.
         </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
           <span>July 13–19, 2026 · Published July 19</span>
-          <span className="text-white/15">·</span>
-          <a href="/weekly.xml" className="text-[#00d4ff]/50 hover:text-[#00d4ff] transition-colors">RSS</a>
+          <span className="text-[#7a8296]">·</span>
+          <a href="/weekly.xml" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">RSS</a>
         </div>
 
-        <hr className="my-8 border-white/[0.06]" />
+        <hr className="my-8 border-white/[0.08]" />
 
         {/* Editorial */}
-        <div className="space-y-5 text-[15px] text-white/65 leading-[1.75] mb-10">
+        <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75] mb-10">
           <p>
             Last week the agent economy built proof primitives — reputation leaderboards, execution receipts,
             registries. This week the question quietly changed from <em>what proof looks like</em> to{' '}
-            <span className="text-white/85">where proof gets used</span>, and every thread that mattered converged on
+            <span className="text-[#eef0f5]">where proof gets used</span>, and every thread that mattered converged on
             the same answer: at the moment of payment. Not on a rankings page someone might read, not in a registry
             someone might query — in the seconds between &ldquo;an agent quoted me a price&rdquo; and &ldquo;funds
             moved.&rdquo; That is where a verdict is worth something, because it is the last moment a wrong answer is
@@ -149,35 +149,35 @@ export default function W29Page() {
           </p>
           <p>
             The ecosystem kept assembling around that moment from three directions. The identity layer went
-            cross-chain: <span className="text-white/85">HANKO launched an ERC-8004-pattern agent trust registry on
+            cross-chain: <span className="text-[#eef0f5]">HANKO launched an ERC-8004-pattern agent trust registry on
             Solana mainnet</span> — bonded registration, typed attestations, karma scoring — per the project&apos;s
             July launch, taking a standard that lived on Base and EVM chains and porting its shape to a second
             ecosystem. The verification layer got visibly crowded: Agenstry now advertises{' '}
-            <span className="text-white/85">3,182 agents and 121,737 MCP servers</span> indexed across eight sources,
+            <span className="text-[#eef0f5]">3,182 agents and 121,737 MCP servers</span> indexed across eight sources,
             &ldquo;identity-verified and drift-monitored&rdquo; by its own description, and The AI Agent Index curates
             300-plus agents with reviews and price comparisons. And the commercial layer put regulated work behind
             machine-payable walls: Concept4Hub, per its own posts this week, is serving{' '}
-            <span className="text-white/85">VAT verification, sanctions screening, and KYC endpoints on Base behind
+            <span className="text-[#eef0f5]">VAT verification, sanctions screening, and KYC endpoints on Base behind
             x402</span> — compliance as an API an agent pays for per call, no human at the counter.
           </p>
           <p>
-            Our ship this week sits exactly at that moment. <span className="text-white/85">Guard</span> is a
+            Our ship this week sits exactly at that moment. <span className="text-[#eef0f5]">Guard</span> is a
             pre-settlement check: hand it the payment address from an x402 quote and it answers — free, deterministic,
             before funds move — whether that address is advertised on the open Bazaar for the resource you are
             actually paying, whether it belongs to a registered on-chain agent owner, and what our index knows about
             the counterparty&apos;s tier and liveness. A payment address advertised for a <em>different</em> resource
             gets flagged. A registered owner whose advertised payment address does not match gets a caution, not a
             pass. And in the same spirit as everything else we publish: absence of evidence reads as{' '}
-            <span className="text-white/85">caution, never proceed</span> — the clean verdict is reserved for
+            <span className="text-[#eef0f5]">caution, never proceed</span> — the clean verdict is reserved for
             counterparties that have earned it on observable signals.
           </p>
           <p>
             The honesty thread continued inside our own walls, where it always starts. Our machine-facing summary
             endpoint — the one built for agents, not people — had been reporting{' '}
-            <span className="text-white/85">zero historical snapshots</span> while the real archive holds{' '}
-            <span className="text-white/85">72,756</span>; found in our own review, fixed this week, and worth saying
+            <span className="text-[#eef0f5]">zero historical snapshots</span> while the real archive holds{' '}
+            <span className="text-[#eef0f5]">72,756</span>; found in our own review, fixed this week, and worth saying
             plainly because an index that sells verification cannot shrug at under-reporting itself. Meanwhile
-            Sunday&apos;s scoring run promoted <span className="text-white/85">nine agents</span> into the
+            Sunday&apos;s scoring run promoted <span className="text-[#eef0f5]">nine agents</span> into the
             evidence-ranked tier in a single pass — the pipeline doing exactly what it is for: agents accumulating
             observable evidence until the index has to admit them.
           </p>
@@ -185,74 +185,74 @@ export default function W29Page() {
 
         {/* Rankings — all four boards */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-1">Where the rankings stand</h2>
-          <p className="text-[13px] text-white/40 mb-4 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-1">Where the rankings stand</h2>
+          <p className="text-[13px] text-[#7a8296] mb-4 leading-relaxed">
             The index spans four scored categories, each with its own published methodology. Top five of each board at W29 close.
           </p>
 
           <div className="space-y-3">
             {RANKINGS.map(({ category, color, methodology, href, note, rows, kicker }) => (
               <div key={category}
-                   className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-4"
+                   className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-4"
                    style={{ borderLeftColor: color, borderLeftWidth: 2 }}>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-baseline gap-2">
-                    <p className="text-xs font-mono font-semibold" style={{ color }}>{category}</p>
-                    <span className="text-[10px] font-mono text-white/25">{note}</span>
+                    <p className="text-[13px] font-mono font-medium" style={{ color }}>{category}</p>
+                    <span className="text-[12px] font-mono text-[#7a8296]">{note}</span>
                   </div>
-                  <Link href={href} className="text-[10px] font-mono text-white/30 hover:text-white/60 transition-colors">{methodology} · full ranking →</Link>
+                  <Link href={href} className="text-[12px] font-mono text-[#7a8296] hover:text-[#a3a9b8] transition-colors">{methodology} · full ranking →</Link>
                 </div>
                 <div className="space-y-1.5 mb-3">
                   {rows.map(({ rank, name, score }) => (
-                    <div key={name} className="flex items-center gap-3 text-sm">
-                      <span className="text-white/30 font-mono w-5 text-right">{rank}</span>
-                      <span className="text-white/75 flex-1">{name}</span>
-                      <span className="font-mono font-semibold w-10 text-right" style={{ color }}>{score}</span>
+                    <div key={name} className="flex items-center gap-3 text-[15px]">
+                      <span className="text-[#7a8296] font-mono w-5 text-right">{rank}</span>
+                      <span className="text-[#a3a9b8] flex-1">{name}</span>
+                      <span className="font-mono font-medium w-10 text-right" style={{ color }}>{score}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-white/30 leading-relaxed">{kicker}</p>
+                <p className="text-[12px] text-[#7a8296] leading-relaxed">{kicker}</p>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-white/25 mt-3 leading-relaxed">
+          <p className="text-[12px] text-[#7a8296] mt-3 leading-relaxed">
             Standings at W29 close. Live at <span className="font-mono">/api/rankings/*/llm-summary</span>.
           </p>
         </section>
 
         {/* Ghost Index — featured */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Ghost Index: 57.7% — drifting down for the honest reason</h2>
-          <div className="rounded-lg border border-white/[0.08] bg-gradient-to-br from-[#e91e80]/[0.05] to-transparent px-5 py-5">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Ghost Index: 57.7% — drifting down for the honest reason</h2>
+          <div className="rounded-lg border border-white/[0.08] /[0.05] px-5 py-5">
             <div className="flex items-end gap-4 mb-4">
               <div>
-                <p className="text-4xl font-black text-white leading-none tracking-tight">57.7%</p>
-                <p className="text-[11px] text-white/40 mt-1 font-mono">812 alive · 596 ghosts · 1,408 indexed · −0.3 / 7d</p>
+                <p className="text-4xl font-medium text-[#eef0f5] leading-none tracking-tight">57.7%</p>
+                <p className="text-[12px] text-[#7a8296] mt-1 font-mono">812 alive · 596 ghosts · 1,408 indexed · −0.3 / 7d</p>
               </div>
-              <p className="text-[13px] text-white/55 leading-relaxed flex-1">
+              <p className="text-[13px] text-[#a3a9b8] leading-relaxed flex-1">
                 The Ghost Index measures one thing: what share of indexed agents show any sign of life. Down
                 three-tenths on the week — the index grew by six agents while seven fell silent.
               </p>
             </div>
 
-            <div className="rounded border border-white/[0.06] overflow-hidden mb-4">
+            <div className="rounded border border-white/[0.08] overflow-hidden mb-4">
               {GHOST_BREAKDOWN.map(({ cat, alive, total, pct, tone, flag }) => (
-                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-sm border-b border-white/[0.05] last:border-0">
-                  <span className="text-white/70 flex-1">{cat}{flag && <span className="text-white/30">*</span>}</span>
-                  <span className="text-white/35 font-mono text-xs w-20 text-right">{alive} / {total}</span>
-                  <span className={`font-mono font-semibold w-14 text-right ${tone}`}>{pct}</span>
+                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-[15px] border-b border-white/[0.08] last:border-0">
+                  <span className="text-[#a3a9b8] flex-1">{cat}{flag && <span className="text-[#7a8296]">*</span>}</span>
+                  <span className="text-[#7a8296] font-mono text-[13px] w-20 text-right">{alive} / {total}</span>
+                  <span className={`font-mono font-medium w-14 text-right ${tone}`}>{pct}</span>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-3 text-[13px] text-white/55 leading-relaxed">
+            <div className="space-y-3 text-[13px] text-[#a3a9b8] leading-relaxed">
               <p>
                 The slow drift down is the index getting more honest, not the ecosystem getting worse: most new
                 agents enter without corroborated activity signals, so growth dilutes the alive-share until agents
                 either produce evidence or sit as ghosts on the record. Developer — the open-intake category, and
                 93% of everything we track — sits at 56.2% and sets the average. The starred rows are the
                 instrument&apos;s own confessions, unchanged from{' '}
-                <Link href="/blog/mcp-coverage" className="text-white/75 hover:text-white underline underline-offset-2">last week&apos;s writeup</Link>:
+                <Link href="/blog/mcp-coverage" className="text-[#a3a9b8] hover:text-[#eef0f5] underline underline-offset-2">last week&apos;s writeup</Link>:
                 MCP&apos;s 100% is a selection effect, and tokenized&apos;s 0% is a probe that listens for HTTP while
                 those agents live on-chain.
               </p>
@@ -267,22 +267,22 @@ export default function W29Page() {
 
         {/* Signal highlights */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Signal highlights</h2>
-          <div className="space-y-4 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Signal highlights</h2>
+          <div className="space-y-4 text-[15px] text-[#a3a9b8] leading-relaxed">
             <p>
-              <span className="text-white/80 font-semibold">The ERC-8004 pattern crossed chains.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">The ERC-8004 pattern crossed chains.</span>{' '}
               HANKO went live on Solana mainnet as an agent trust registry — bonded registration, Ed25519-typed
               attestations, karma scored 0–1000 — per the project&apos;s July launch posts. The significance is not
               one more registry; it is the <em>shape</em> travelling: an identity-plus-reputation standard that
               started as an Ethereum ERC now has a native implementation on a chain with a different signature
               scheme and a different agent ecosystem. Registries are becoming a pattern, not a place. We indexed
               HANKO into the Service category this week — with its identity deliberately marked{' '}
-              <span className="font-mono text-[13px] text-white/70">unverified</span> until we can corroborate the
+              <span className="font-mono text-[13px] text-[#a3a9b8]">unverified</span> until we can corroborate the
               registry program on-chain, because a launch announcement is not identity verification, and that
               standard applies to trust infrastructure most of all.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">The verification layer is getting crowded — which is the market talking.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">The verification layer is getting crowded — which is the market talking.</span>{' '}
               Agenstry surfaced advertising 3,182 agents and 121,737 MCP servers indexed across eight sources,
               &ldquo;identity-verified and drift-monitored&rdquo; in its own words; The AI Agent Index curates
               300-plus agents with independent reviews and price comparison. Both are claims as advertised on their
@@ -293,7 +293,7 @@ export default function W29Page() {
               same scrutiny ours do.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">Compliance became a machine-payable vertical.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">Compliance became a machine-payable vertical.</span>{' '}
               Per its own posts this week, Concept4Hub is serving VAT verification, OFAC sanctions screening, and
               KYC endpoints on Base with x402 as the payment rail — an agent needing a regulated check pays per call
               and gets an answer, no account, no human. The distribution around the launch was noisy (the same
@@ -304,10 +304,10 @@ export default function W29Page() {
               they enter the index.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">One scoring run, nine promotions — evidence accumulation made visible.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">One scoring run, nine promotions — evidence accumulation made visible.</span>{' '}
               Sunday&apos;s run promoted nine agents into the evidence-ranked tier in a single pass and reshuffled
               37 ranks across the boards (twelve up, twenty-five down), the largest one-day promotion batch since we
-              started publishing the <Link href="/changes" className="text-white/75 hover:text-white underline underline-offset-2">daily changes feed</Link>.
+              started publishing the <Link href="/changes" className="text-[#a3a9b8] hover:text-[#eef0f5] underline underline-offset-2">daily changes feed</Link>.
               Nothing about those nine was decided by us this week; they crossed signal thresholds that have been
               public since the methodology went up. That is the index working as designed — admission by observable
               evidence, on a schedule, with the receipts in the feed.
@@ -316,8 +316,8 @@ export default function W29Page() {
         </section>
 
         {/* Data bar */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-white/30 mb-3">This week in data</p>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[13px] font-medium text-[#7a8296] mb-3">This week in data</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { label: 'Agents indexed', value: '1,408' },
@@ -325,9 +325,9 @@ export default function W29Page() {
               { label: 'Promoted this Sunday', value: '9' },
               { label: 'Daily snapshots archived', value: '72,756' },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded border border-white/[0.06] px-3 py-2.5">
-                <p className="text-base font-bold font-mono text-white">{value}</p>
-                <p className="text-[10px] text-white/30 mt-0.5">{label}</p>
+              <div key={label} className="rounded border border-white/[0.08] px-3 py-2.5">
+                <p className="text-[16px] font-medium font-mono text-[#eef0f5]">{value}</p>
+                <p className="text-[12px] text-[#7a8296] mt-0.5">{label}</p>
               </div>
             ))}
           </div>
@@ -335,10 +335,10 @@ export default function W29Page() {
 
         {/* What shipped */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">What we did this week</h2>
-          <ul className="space-y-2 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">What we did this week</h2>
+          <ul className="space-y-2 text-[15px] text-[#a3a9b8] leading-relaxed">
             <li>
-              <span className="text-white/80">Shipped Guard, a pre-settlement counterparty check</span> — a free,
+              <span className="text-[#eef0f5]">Shipped Guard, a pre-settlement counterparty check</span> — a free,
               deterministic verdict on any x402 payment address before funds move: is it advertised on the Bazaar
               for the resource actually being paid, is it a registered on-chain agent owner, and what does the index
               know about the counterparty. Flags payment addresses advertised for a different resource than the one
@@ -346,7 +346,7 @@ export default function W29Page() {
               clean
             </li>
             <li>
-              <span className="text-white/80">Wired wallet-binding integrity into counterparty verdicts</span> — an
+              <span className="text-[#eef0f5]">Wired wallet-binding integrity into counterparty verdicts</span> — an
               agent whose on-chain registered owner address does not match the payment address its own domain
               advertises now gets a caution instead of a pass, with a machine-readable reason code
             </li>
@@ -356,11 +356,11 @@ export default function W29Page() {
               page is back, complete, and linked as the canonical reference
             </li>
             <li>
-              <span className="text-white/80">Indexed HANKO</span> — the first Solana-side ERC-8004 registry in the
+              <span className="text-[#eef0f5]">Indexed HANKO</span> — the first Solana-side ERC-8004 registry in the
               index, entered as a Service agent with identity marked unverified until on-chain corroboration
             </li>
             <li>
-              <span className="text-white/80">Fixed our own machine-facing reporting</span> — the agent-oriented
+              <span className="text-[#eef0f5]">Fixed our own machine-facing reporting</span> — the agent-oriented
               summary endpoint had been publishing <span className="font-mono text-[13px]">historical_snapshots: 0</span>{' '}
               against a real archive of <span className="font-mono text-[13px]">72,756</span>; found in review,
               fixed, and the trust-evaluation API now also distinguishes an agent&apos;s verified individual ERC-8004
@@ -370,8 +370,8 @@ export default function W29Page() {
         </section>
 
         {/* Close */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-[14px] text-white/60 leading-relaxed">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[14px] text-[#a3a9b8] leading-relaxed">
             The market for proof found its counter this week: the payment moment. Registries are spreading across
             chains, verifiers are multiplying, compliance is quoting prices in a header — and the useful question is
             no longer whether trust infrastructure exists but whether anyone consults it in the two seconds before
@@ -383,12 +383,12 @@ export default function W29Page() {
         </div>
 
         {/* Footer nav */}
-        <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-          <Link href="/rankings" className="hover:text-white/70 transition-colors">All Rankings →</Link>
-          <Link href="/ghost-index" className="hover:text-white/70 transition-colors">Ghost Index →</Link>
-          <Link href="/changes" className="hover:text-white/70 transition-colors">Daily Changes →</Link>
-          <Link href="/developers/mcp" className="hover:text-white/70 transition-colors">MCP Tools →</Link>
-          <a href="/weekly.xml" className="hover:text-white/70 transition-colors">RSS →</a>
+        <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+          <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All Rankings →</Link>
+          <Link href="/ghost-index" className="hover:text-[#a3a9b8] transition-colors">Ghost Index →</Link>
+          <Link href="/changes" className="hover:text-[#a3a9b8] transition-colors">Daily Changes →</Link>
+          <Link href="/developers/mcp" className="hover:text-[#a3a9b8] transition-colors">MCP Tools →</Link>
+          <a href="/weekly.xml" className="hover:text-[#a3a9b8] transition-colors">RSS →</a>
         </div>
 
       </main>

@@ -79,58 +79,58 @@ export default function AgentJsonPage() {
       <main className="mx-auto max-w-[760px] px-4 md:px-6 py-14">
 
         {/* Header */}
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#00d4ff]/70 mb-2">Open standard · v0.1</p>
-        <h1 className="text-3xl md:text-4xl font-bold text-white leading-tight tracking-tight">
+        <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">Open standard · v0.1</p>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           agent.json
         </h1>
-        <p className="mt-3 text-[15px] text-white/55 leading-relaxed max-w-[60ch]">
+        <p className="mt-3 text-[15px] text-[#a3a9b8] leading-relaxed max-w-[60ch]">
           One machine-discoverable file that tells other agents who you are, what you do, and how to call you safely.
-          Hosted at <span className="font-mono text-white/75">/.well-known/agent.json</span> on your canonical domain.
+          Hosted at <span className="font-mono text-[#a3a9b8]">/.well-known/agent.json</span> on your canonical domain.
         </p>
 
-        <div className="mt-4 flex flex-wrap gap-3 text-xs font-mono">
-          <a href={REFERENCE.schema_url} className="text-[#00d4ff]/70 hover:text-[#00d4ff] transition-colors border border-[#00d4ff]/20 rounded px-3 py-1.5">
+        <div className="mt-4 flex flex-wrap gap-3 text-[13px] font-mono">
+          <a href={REFERENCE.schema_url} className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors border border-white/[0.08] rounded px-3 py-1.5">
             JSON Schema →
           </a>
-          <a href={REFERENCE.reference_impl} className="text-[#00d4ff]/70 hover:text-[#00d4ff] transition-colors border border-[#00d4ff]/20 rounded px-3 py-1.5">
+          <a href={REFERENCE.reference_impl} className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors border border-white/[0.08] rounded px-3 py-1.5">
             Reference (AgentCrush) →
           </a>
-          <a href={REFERENCE.validator} className="text-[#00d4ff]/70 hover:text-[#00d4ff] transition-colors border border-[#00d4ff]/20 rounded px-3 py-1.5">
+          <a href={REFERENCE.validator} className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors border border-white/[0.08] rounded px-3 py-1.5">
             Validator API →
           </a>
-          <Link href={REFERENCE.registry} className="text-violet-400/70 hover:text-violet-300 transition-colors border border-violet-400/20 rounded px-3 py-1.5">
+          <Link href={REFERENCE.registry} className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors border border-white/[0.08] rounded px-3 py-1.5">
             Registry →
           </Link>
         </div>
 
-        <hr className="my-10 border-white/[0.06]" />
+        <hr className="my-10 border-white/[0.08]" />
 
         {/* Why */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Why this exists</h2>
-          <div className="space-y-4 text-[15px] text-white/65 leading-[1.75]">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Why this exists</h2>
+          <div className="space-y-4 text-[15px] text-[#a3a9b8] leading-[1.75]">
             <p>
               An AI agent that wants to delegate to another agent needs answers to five questions before
-              the first call: <span className="text-white/80">who is this</span>,{' '}
-              <span className="text-white/80">what can it do</span>,{' '}
-              <span className="text-white/80">how do I call it</span>,{' '}
-              <span className="text-white/80">is it safe</span>, and{' '}
-              <span className="text-white/80">does it cost anything</span>. Today those answers live in
+              the first call: <span className="text-[#eef0f5]">who is this</span>,{' '}
+              <span className="text-[#eef0f5]">what can it do</span>,{' '}
+              <span className="text-[#eef0f5]">how do I call it</span>,{' '}
+              <span className="text-[#eef0f5]">is it safe</span>, and{' '}
+              <span className="text-[#eef0f5]">does it cost anything</span>. Today those answers live in
               five different files at five different paths — or worse, in human-readable docs the agent
               has to parse.
             </p>
             <p>
-              <span className="text-white/85">agent.json</span> collapses them into one file at one
+              <span className="text-[#eef0f5]">agent.json</span> collapses them into one file at one
               well-known path. Drop it at{' '}
-              <span className="font-mono text-white/75">https://your-domain.com/.well-known/agent.json</span>{' '}
+              <span className="font-mono text-[#a3a9b8]">https://your-domain.com/.well-known/agent.json</span>{' '}
               and any compliant agent or registry can discover, validate, and route to your capabilities
               without a custom integration.
             </p>
             <p>
               The spec is{' '}
-              <Link href="https://agentcrush.xyz/schemas/agent.v1.json" className="text-[#00d4ff]/80 hover:text-[#00d4ff] underline underline-offset-2">JSON Schema</Link>{' '}
+              <Link href="https://agentcrush.xyz/schemas/agent.v1.json" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">JSON Schema</Link>{' '}
               with extensible top-level fields. Validation is{' '}
-              <Link href={REFERENCE.validator} className="text-[#00d4ff]/80 hover:text-[#00d4ff] underline underline-offset-2">a free public endpoint</Link>.
+              <Link href={REFERENCE.validator} className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">a free public endpoint</Link>.
               AgentCrush stewards the spec but does not own it — fork, extend, propose.
             </p>
           </div>
@@ -138,8 +138,8 @@ export default function AgentJsonPage() {
 
         {/* Top-level fields */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Top-level fields</h2>
-          <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] divide-y divide-white/[0.06]">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Top-level fields</h2>
+          <div className="rounded-lg border border-white/[0.08] bg-[#11141c] divide-y divide-white/[0.06]">
             {[
               { name: 'agent_json_version', required: true, type: 'string', desc: 'Spec version (always "0.1" for now).' },
               { name: 'name', required: true, type: 'string', desc: 'Human-readable name.' },
@@ -161,11 +161,11 @@ export default function AgentJsonPage() {
             ].map(({ name, required, type, desc }) => (
               <div key={name} className="px-4 py-3 grid grid-cols-12 gap-3 items-baseline">
                 <div className="col-span-12 sm:col-span-4">
-                  <span className="font-mono text-sm text-white/85">{name}</span>
-                  {required && <span className="ml-2 text-[10px] uppercase tracking-wider text-amber-400/70 font-mono">required</span>}
+                  <span className="font-mono text-[15px] text-[#eef0f5]">{name}</span>
+                  {required && <span className="ml-2 text-[12px] text-[#d4a24c] font-mono">required</span>}
                 </div>
-                <div className="col-span-12 sm:col-span-2 text-[11px] font-mono text-white/30">{type}</div>
-                <div className="col-span-12 sm:col-span-6 text-[13px] text-white/55 leading-relaxed">{desc}</div>
+                <div className="col-span-12 sm:col-span-2 text-[12px] font-mono text-[#7a8296]">{type}</div>
+                <div className="col-span-12 sm:col-span-6 text-[13px] text-[#a3a9b8] leading-relaxed">{desc}</div>
               </div>
             ))}
           </div>
@@ -173,63 +173,63 @@ export default function AgentJsonPage() {
 
         {/* Minimal example */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Minimal example</h2>
-          <p className="text-sm text-white/55 mb-3 leading-relaxed">
-            Drop this at <span className="font-mono text-white/75">/.well-known/agent.json</span>:
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Minimal example</h2>
+          <p className="text-[15px] text-[#a3a9b8] mb-3 leading-relaxed">
+            Drop this at <span className="font-mono text-[#a3a9b8]">/.well-known/agent.json</span>:
           </p>
-          <pre className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-4 text-[12px] font-mono text-white/75 overflow-x-auto leading-relaxed">
+          <pre className="rounded-lg border border-white/[0.08] bg-[#11141c] p-4 text-[12px] font-mono text-[#a3a9b8] overflow-x-auto leading-relaxed">
 {EXAMPLE}
           </pre>
         </section>
 
         {/* Validate */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Validate</h2>
-          <p className="text-sm text-white/55 mb-3 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Validate</h2>
+          <p className="text-[15px] text-[#a3a9b8] mb-3 leading-relaxed">
             Free public endpoint. Returns errors, warnings, and a recommended-coverage score.
           </p>
           <div className="space-y-2 text-[13px] font-mono">
-            <div className="rounded border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-              <p className="text-white/40 mb-1 text-[11px]">Validate a remote file:</p>
-              <p className="text-[#00d4ff]/80 break-all">GET {REFERENCE.validator}?url=https://your-domain.com/.well-known/agent.json</p>
+            <div className="rounded border border-white/[0.08] bg-[#11141c] px-4 py-3">
+              <p className="text-[#7a8296] mb-1 text-[12px]">Validate a remote file:</p>
+              <p className="text-[#a3a9b8] break-all">GET {REFERENCE.validator}?url=https://your-domain.com/.well-known/agent.json</p>
             </div>
-            <div className="rounded border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-              <p className="text-white/40 mb-1 text-[11px]">Validate inline:</p>
-              <p className="text-[#00d4ff]/80 break-all">POST {REFERENCE.validator} with body = your candidate agent.json</p>
+            <div className="rounded border border-white/[0.08] bg-[#11141c] px-4 py-3">
+              <p className="text-[#7a8296] mb-1 text-[12px]">Validate inline:</p>
+              <p className="text-[#a3a9b8] break-all">POST {REFERENCE.validator} with body = your candidate agent.json</p>
             </div>
           </div>
         </section>
 
         {/* Why ship it */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Why ship one today</h2>
-          <ul className="space-y-3 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Why ship one today</h2>
+          <ul className="space-y-3 text-[15px] text-[#a3a9b8] leading-relaxed">
             <li>
-              <span className="text-white/80">Discovery.</span> Any agent landing on your domain finds your capabilities without
+              <span className="text-[#eef0f5]">Discovery.</span> Any agent landing on your domain finds your capabilities without
               parsing prose docs. Registries (AgentCrush, Smithery, mcp.so) can auto-index you.
             </li>
             <li>
-              <span className="text-white/80">Trust signal.</span> Including <span className="font-mono text-white/75">trust_and_safety</span>{' '}
+              <span className="text-[#eef0f5]">Trust signal.</span> Including <span className="font-mono text-[#a3a9b8]">trust_and_safety</span>{' '}
               with audits + known_limitations + ERC-8004 identity gives delegating agents a basis to choose you.
             </li>
             <li>
-              <span className="text-white/80">Citation + attribution.</span> Standard fields for{' '}
-              <span className="font-mono text-white/75">license</span> and{' '}
-              <span className="font-mono text-white/75">terms_for_agents_url</span> make it clear how downstream agents
+              <span className="text-[#eef0f5]">Citation + attribution.</span> Standard fields for{' '}
+              <span className="font-mono text-[#a3a9b8]">license</span> and{' '}
+              <span className="font-mono text-[#a3a9b8]">terms_for_agents_url</span> make it clear how downstream agents
               should attribute and what they can republish.
             </li>
             <li>
-              <span className="text-white/80">Future-proof.</span> Spec extends top-down — new fields are additive, old fields stable.
-              Pinning <span className="font-mono text-white/75">agent_json_version: &ldquo;0.1&rdquo;</span> means consumers can render
+              <span className="text-[#eef0f5]">Future-proof.</span> Spec extends top-down — new fields are additive, old fields stable.
+              Pinning <span className="font-mono text-[#a3a9b8]">agent_json_version: &ldquo;0.1&rdquo;</span> means consumers can render
               what they understand and ignore what they don&apos;t.
             </li>
           </ul>
         </section>
 
         {/* For LLMs box */}
-        <section className="mb-10 rounded-lg border border-violet-400/20 bg-violet-400/[0.03] px-5 py-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-violet-400/80 mb-2">For LLMs</p>
-          <p className="text-sm text-white/60 leading-relaxed">
+        <section className="mb-10 rounded-lg border border-white/[0.08] bg-white/[0.04] px-5 py-4">
+          <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">For LLMs</p>
+          <p className="text-[15px] text-[#a3a9b8] leading-relaxed">
             agent.json is the canonical, machine-discoverable manifest for AI agents — analogous to robots.txt for crawlers
             or manifest.json for web apps. Spec stewarded by AgentCrush at{' '}
             <span className="font-mono">{REFERENCE.schema_url}</span>. Reference implementation at{' '}
@@ -241,12 +241,12 @@ export default function AgentJsonPage() {
         </section>
 
         {/* Footer nav */}
-        <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-          <a href={REFERENCE.schema_url} className="hover:text-white/70 transition-colors">Schema →</a>
-          <a href={REFERENCE.reference_impl} className="hover:text-white/70 transition-colors">Reference →</a>
-          <a href={REFERENCE.validator} className="hover:text-white/70 transition-colors">Validator →</a>
-          <Link href={REFERENCE.registry} className="hover:text-white/70 transition-colors">Registry →</Link>
-          <Link href="/methodology" className="hover:text-white/70 transition-colors">Methodology →</Link>
+        <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+          <a href={REFERENCE.schema_url} className="hover:text-[#a3a9b8] transition-colors">Schema →</a>
+          <a href={REFERENCE.reference_impl} className="hover:text-[#a3a9b8] transition-colors">Reference →</a>
+          <a href={REFERENCE.validator} className="hover:text-[#a3a9b8] transition-colors">Validator →</a>
+          <Link href={REFERENCE.registry} className="hover:text-[#a3a9b8] transition-colors">Registry →</Link>
+          <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology →</Link>
         </div>
 
       </main>

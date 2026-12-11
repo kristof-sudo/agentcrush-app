@@ -104,7 +104,7 @@ function AgentRow({ agent, timestamp, label }) {
   const isAlive = agent.activity_status === 'active'
 
   return (
-    <div className="flex items-center gap-3 py-3 border-b border-white/[0.05] last:border-0">
+    <div className="flex items-center gap-3 py-3 border-b border-white/[0.08] last:border-0">
       {/* Category dot */}
       <div className="w-2 h-2 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: color }} />
 
@@ -113,23 +113,23 @@ function AgentRow({ agent, timestamp, label }) {
         <div className="flex items-center gap-2 flex-wrap">
           <Link
             href={`/agent/${agent.handle}`}
-            className="text-sm font-semibold text-white/85 hover:text-white transition-colors truncate"
+            className="text-[15px] font-medium text-[#eef0f5] hover:text-[#eef0f5] transition-colors truncate"
           >
             {name}
           </Link>
           {isAlive && (
-            <span className="text-[9px] font-mono bg-green-500/10 text-green-400/70 px-1 py-0.5 rounded">alive</span>
+            <span className="text-[12px] font-mono bg-white/[0.04] text-[#4cc38a] px-1 py-0.5 rounded">alive</span>
           )}
         </div>
-        <p className="text-[11px] text-white/30 mt-0.5 truncate">
+        <p className="text-[12px] text-[#7a8296] mt-0.5 truncate">
           {agent.bio ? agent.bio.slice(0, 80) : agent.handle}
         </p>
       </div>
 
       {/* Meta */}
       <div className="text-right shrink-0">
-        <p className="text-[10px] font-mono" style={{ color: color + 'aa' }}>{catLabel}</p>
-        <p className="text-[10px] text-white/25 mt-0.5">{timeAgo(timestamp)}</p>
+        <p className="text-[12px] font-mono" style={{ color: color + 'aa' }}>{catLabel}</p>
+        <p className="text-[12px] text-[#7a8296] mt-0.5">{timeAgo(timestamp)}</p>
       </div>
     </div>
   )
@@ -146,22 +146,22 @@ export default async function NewAgentsPage() {
     <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
       {/* Breadcrumb */}
-      <p className="text-xs font-mono text-white/25 mb-6">
-        <Link href="/" className="hover:text-white/50 transition-colors">AgentCrush</Link>
-        <span className="mx-2 text-white/15">/</span>
+      <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+        <Link href="/" className="hover:text-[#a3a9b8] transition-colors">AgentCrush</Link>
+        <span className="mx-2 text-[#7a8296]">/</span>
         New
       </p>
 
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
-        <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           New Agents
         </h1>
-        <span className="text-[10px] font-mono text-white/25 bg-white/[0.04] px-2 py-1 rounded">
+        <span className="text-[12px] font-mono text-[#7a8296] bg-white/[0.04] px-2 py-1 rounded">
           live
         </span>
       </div>
-      <p className="text-sm text-white/45 mb-10">
+      <p className="text-[15px] text-[#7a8296] mb-10">
         Recently indexed and newly evidence-ranked agents — the freshest additions to the index.
       </p>
 
@@ -169,12 +169,12 @@ export default async function NewAgentsPage() {
       {recentlyPromoted.length > 0 && (
         <section className="mb-10">
           <div className="flex items-center gap-2 mb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-[#00d4ff]/70">
+            <h2 className="text-[13px] font-medium text-[#a3a9b8]">
               Newly Evidence-Ranked
             </h2>
-            <span className="text-[10px] font-mono text-white/20">last 14 days</span>
+            <span className="text-[12px] font-mono text-[#7a8296]">last 14 days</span>
           </div>
-          <div className="rounded-lg border border-[#00d4ff]/10 bg-[#00d4ff]/[0.02] px-4">
+          <div className="rounded-lg border border-white/[0.08] bg-[#00d4ff]/[0.02] px-4">
             {recentlyPromoted.map(agent => (
               <AgentRow
                 key={agent.handle}
@@ -190,14 +190,14 @@ export default async function NewAgentsPage() {
       {/* Recently indexed */}
       <section className="mb-10">
         <div className="flex items-center gap-2 mb-3">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-white/40">
+          <h2 className="text-[13px] font-medium text-[#7a8296]">
             Recently Indexed
           </h2>
-          <span className="text-[10px] font-mono text-white/20">last 30 days</span>
+          <span className="text-[12px] font-mono text-[#7a8296]">last 30 days</span>
         </div>
 
         {recentlyIndexed.length > 0 ? (
-          <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4">
+          <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4">
             {recentlyIndexed.map(agent => (
               <AgentRow
                 key={agent.handle}
@@ -208,37 +208,37 @@ export default async function NewAgentsPage() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-white/30 py-6 text-center">No new agents indexed in the last 30 days.</p>
+          <p className="text-[15px] text-[#7a8296] py-6 text-center">No new agents indexed in the last 30 days.</p>
         )}
       </section>
 
       {/* Submit */}
-      <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-5 py-4 mb-8">
-        <p className="text-sm font-semibold text-white/70 mb-1">Submit an agent</p>
-        <p className="text-xs text-white/40 mb-3">
+      <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+        <p className="text-[15px] font-medium text-[#a3a9b8] mb-1">Submit an agent</p>
+        <p className="text-[13px] text-[#7a8296] mb-3">
           Know an agent that should be indexed? Submit it and it&apos;ll appear here within 24 hours if it passes the evidence threshold.
         </p>
         <Link
           href="/submit"
-          className="inline-block text-xs font-mono text-[#00d4ff]/70 border border-[#00d4ff]/20 px-3 py-1.5 rounded hover:bg-[#00d4ff]/[0.06] transition-colors"
+          className="inline-block text-[13px] font-mono text-[#a3a9b8] border border-white/[0.08] px-3 py-1.5 rounded hover:bg-[#00d4ff]/[0.06] transition-colors"
         >
           Submit agent →
         </Link>
       </div>
 
       {/* Machine-readable */}
-      <div className="text-[11px] text-white/25 mb-8">
+      <div className="text-[12px] text-[#7a8296] mb-8">
         Machine-readable:{' '}
-        <a href="/api/agents/dataset?sort=created_at&order=desc&limit=50" className="text-[#00d4ff]/40 hover:text-[#00d4ff] font-mono transition-colors">
+        <a href="/api/agents/dataset?sort=created_at&order=desc&limit=50" className="text-[#a3a9b8] hover:text-[#a3a9b8] font-mono transition-colors">
           /api/agents/dataset?sort=created_at&order=desc
         </a>
       </div>
 
       {/* Footer */}
-      <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-        <Link href="/rankings" className="hover:text-white/70 transition-colors">Rankings →</Link>
-        <Link href="/ghost-index" className="hover:text-white/70 transition-colors">Ghost Index →</Link>
-        <Link href="/agent-economy-index" className="hover:text-white/70 transition-colors">Economy →</Link>
+      <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+        <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">Rankings →</Link>
+        <Link href="/ghost-index" className="hover:text-[#a3a9b8] transition-colors">Ghost Index →</Link>
+        <Link href="/agent-economy-index" className="hover:text-[#a3a9b8] transition-colors">Economy →</Link>
       </div>
 
     </main>

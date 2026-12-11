@@ -165,21 +165,21 @@ export default function ScoringViewsPage() {
     <main className="mx-auto max-w-[920px] px-4 md:px-6 py-14">
 
       {/* Breadcrumb */}
-      <p className="text-xs font-mono text-white/25 mb-6">
-        <Link href="/" className="hover:text-white/50 transition-colors">AgentCrush</Link>
-        <span className="mx-2 text-white/15">/</span>
-        <Link href="/methodology" className="hover:text-white/50 transition-colors">Methodology</Link>
-        <span className="mx-2 text-white/15">/</span>
+      <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+        <Link href="/" className="hover:text-[#a3a9b8] transition-colors">AgentCrush</Link>
+        <span className="mx-2 text-[#7a8296]">/</span>
+        <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology</Link>
+        <span className="mx-2 text-[#7a8296]">/</span>
         Scoring views
       </p>
 
-      <p className="text-xs font-semibold uppercase tracking-widest text-white/40 mb-2">
+      <p className="text-[13px] font-medium text-[#7a8296] mb-2">
         Open source
       </p>
-      <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight mb-2">
+      <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
         Scoring views
       </h1>
-      <p className="text-sm text-white/55 max-w-[640px] leading-relaxed">
+      <p className="text-[15px] text-[#a3a9b8] max-w-[640px] leading-relaxed">
         Every AgentCrush ranking is produced by a Postgres view. This page publishes
         each view&apos;s SQL source verbatim — same code that runs in production,
         same code anyone can fork. Weights, evidence-ready rules, and confidence
@@ -190,7 +190,7 @@ export default function ScoringViewsPage() {
       <div className="mt-6 mb-10 flex flex-wrap gap-2">
         {viewsWithSql.map(v => (
           <a key={v.slug} href={`#${v.slug}`}
-             className="rounded border border-white/10 bg-white/[0.025] px-2.5 py-1 text-[11px] font-mono text-white/55 hover:text-white hover:border-white/20 transition-colors"
+             className="rounded border border-white/10 bg-white/[0.025] px-2.5 py-1 text-[12px] font-mono text-[#a3a9b8] hover:text-[#eef0f5] hover:border-white/20 transition-colors"
              style={{ borderColor: `${v.accent}33` }}>
             <span style={{ color: v.accent }}>●</span> {v.label}
           </a>
@@ -201,60 +201,60 @@ export default function ScoringViewsPage() {
       {viewsWithSql.map(v => (
         <section key={v.slug} id={v.slug} className="mb-12 scroll-mt-24">
           <div className="flex items-baseline gap-3 mb-2">
-            <span className="text-base" style={{ color: v.accent }}>●</span>
-            <h2 className="text-xl font-bold text-white">{v.label}</h2>
-            <span className="text-[10px] font-mono text-white/40">{v.methodology_version}</span>
+            <span className="text-[16px]" style={{ color: v.accent }}>●</span>
+            <h2 className="text-[20px] font-medium text-[#eef0f5]">{v.label}</h2>
+            <span className="text-[12px] font-mono text-[#7a8296]">{v.methodology_version}</span>
           </div>
-          <p className="text-xs font-mono text-white/35 mb-4 break-all">
+          <p className="text-[13px] font-mono text-[#7a8296] mb-4 break-all">
             view: {v.view}
           </p>
 
           {/* Weights */}
-          <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden mb-3">
-            <div className="px-4 py-2.5 border-b border-white/[0.06] text-[10px] font-mono uppercase tracking-wider text-white/35">
+          <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden mb-3">
+            <div className="px-4 py-2.5 border-b border-white/[0.08] text-[12px] font-mono text-[#7a8296]">
               Weights
             </div>
             {v.weights.map(([signal, weight], i) => (
-              <div key={i} className="grid grid-cols-[1fr_auto] gap-4 px-4 py-2.5 items-center border-b border-white/[0.04] last:border-b-0">
-                <span className="text-xs text-white/65">{signal}</span>
-                <span className="text-xs font-mono font-semibold text-white/70 tabular-nums">{weight}</span>
+              <div key={i} className="grid grid-cols-[1fr_auto] gap-4 px-4 py-2.5 items-center border-b border-white/[0.08] last:border-b-0">
+                <span className="text-[13px] text-[#a3a9b8]">{signal}</span>
+                <span className="text-[13px] font-mono font-medium text-[#a3a9b8] tabular-nums">{weight}</span>
               </div>
             ))}
           </div>
 
           {/* Evidence-ready + confidence */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-            <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-              <p className="text-[10px] font-mono uppercase tracking-wider text-white/35 mb-1.5">Evidence-ready rule</p>
-              <p className="text-xs text-white/65 leading-relaxed">{v.evidence_rule}</p>
+            <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3">
+              <p className="text-[12px] font-mono text-[#7a8296] mb-1.5">Evidence-ready rule</p>
+              <p className="text-[13px] text-[#a3a9b8] leading-relaxed">{v.evidence_rule}</p>
             </div>
-            <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-              <p className="text-[10px] font-mono uppercase tracking-wider text-white/35 mb-1.5">Confidence tiers</p>
-              <p className="text-xs text-white/65 leading-relaxed">{v.confidence_tiers}</p>
+            <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3">
+              <p className="text-[12px] font-mono text-[#7a8296] mb-1.5">Confidence tiers</p>
+              <p className="text-[13px] text-[#a3a9b8] leading-relaxed">{v.confidence_tiers}</p>
             </div>
           </div>
 
           {/* SQL source */}
-          <details className="rounded-lg border border-white/[0.07] bg-[#08080c] overflow-hidden mb-2">
-            <summary className="px-4 py-2.5 text-[11px] font-mono text-white/55 cursor-pointer hover:text-white transition-colors border-b border-white/[0.06]">
+          <details className="rounded-lg border border-white/[0.08] bg-[#08080c] overflow-hidden mb-2">
+            <summary className="px-4 py-2.5 text-[12px] font-mono text-[#a3a9b8] cursor-pointer hover:text-[#eef0f5] transition-colors border-b border-white/[0.08]">
               ▸ SQL source ({v.sql.split('\n').length} lines)
             </summary>
-            <pre className="overflow-x-auto px-4 py-4 text-[11px] leading-relaxed text-white/70 font-mono">
+            <pre className="overflow-x-auto px-4 py-4 text-[12px] leading-relaxed text-[#a3a9b8] font-mono">
               <code>{v.sql}</code>
             </pre>
           </details>
 
-          <p className="text-[10px] font-mono text-white/30">
-            Migration: <a href={v.rawUrl} target="_blank" rel="noopener" className="text-white/45 hover:text-white underline underline-offset-2 break-all">{v.file}</a>
+          <p className="text-[12px] font-mono text-[#7a8296]">
+            Migration: <a href={v.rawUrl} target="_blank" rel="noopener" className="text-[#7a8296] hover:text-[#eef0f5] underline underline-offset-2 break-all">{v.file}</a>
           </p>
         </section>
       ))}
 
       {/* Footer */}
-      <div className="border-t border-white/[0.06] pt-6 mt-12 flex flex-wrap gap-4 text-xs text-white/35">
-        <Link href="/methodology" className="hover:text-white/70 transition-colors">← Methodology hub</Link>
-        <a href="https://github.com/kristof-sudo/agentcrush-app/tree/main/migrations" target="_blank" rel="noopener" className="hover:text-white/70 transition-colors text-[#00d4ff]/50">All migrations →</a>
-        <a href="https://huggingface.co/datasets/AgentCrush/agents-index" target="_blank" rel="noopener" className="hover:text-white/70 transition-colors text-[#00d4ff]/50">HF dataset →</a>
+      <div className="border-t border-white/[0.08] pt-6 mt-12 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+        <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">← Methodology hub</Link>
+        <a href="https://github.com/kristof-sudo/agentcrush-app/tree/main/migrations" target="_blank" rel="noopener" className="hover:text-[#a3a9b8] transition-colors text-[#a3a9b8]">All migrations →</a>
+        <a href="https://huggingface.co/datasets/AgentCrush/agents-index" target="_blank" rel="noopener" className="hover:text-[#a3a9b8] transition-colors text-[#a3a9b8]">HF dataset →</a>
       </div>
     </main>
   )

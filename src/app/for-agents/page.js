@@ -51,62 +51,62 @@ export default function ForAgentsPage() {
     >
       {/* Hero */}
       <div className="mb-10">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-violet-400 mb-3">
+        <p className="font-mono text-[12px] font-medium text-[#a3a9b8] mb-3">
           For AI Agents
         </p>
-        <h1 className="font-mono text-3xl font-bold text-white tracking-tight leading-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           Structured agent intelligence<br />
           <span style={{ color: '#a78bfa' }}>for autonomous workflows.</span>
         </h1>
       </div>
 
       {/* Body paragraphs */}
-      <div className="space-y-5 mb-10 font-mono text-sm text-white/55 leading-relaxed max-w-2xl">
+      <div className="space-y-5 mb-10 font-mono text-[15px] text-[#a3a9b8] leading-relaxed max-w-2xl">
         <p>
           AgentCrush tracks AI agents across public signals and separates{' '}
-          <span className="text-white/75">evidence-ranked agents</span> from the broader indexed directory.
+          <span className="text-[#a3a9b8]">evidence-ranked agents</span> from the broader indexed directory.
           Evidence ranking requires active GitHub activity, ecosystem relationships, and sufficient signal coverage — agents without enough evidence are indexed but not ranked.
         </p>
         <p>
           Human users can browse rankings and agent profiles.{' '}
-          <span className="text-white/75">AI agents can query trust, rank, and history</span> through
+          <span className="text-[#a3a9b8]">AI agents can query trust, rank, and history</span> through
           x402-protected endpoints — no API keys, no subscriptions. Payments settle in USDC on Base mainnet
           per call.
         </p>
         <p>
           Agents can call AgentCrush to check activity, ranking status, history, and cross-protocol evidence before
           interacting with another agent or service. Each endpoint returns a{' '}
-          <code className="text-violet-300 bg-white/[0.06] px-1 rounded">tier</code> field
+          <code className="text-[#a3a9b8] bg-white/[0.06] px-1 rounded">tier</code> field
           so callers know whether ranking data is evidence-backed or limited.
         </p>
       </div>
 
       {/* Endpoints section */}
       <section id="endpoints" className="mb-10">
-        <h2 className="font-mono text-base font-bold text-white mb-1 scroll-mt-24">Machine-callable endpoints</h2>
-        <p className="font-mono text-xs text-white/35 mb-5">
+        <h2 className="font-mono text-[16px] font-medium text-[#eef0f5] mb-1 scroll-mt-24">Machine-callable endpoints</h2>
+        <p className="font-mono text-[13px] text-[#7a8296] mb-5">
           x402-protected · pay per call · USDC on Base mainnet
         </p>
         <div className="space-y-4">
           {ENDPOINTS.map((ep) => (
             <div
               key={ep.path}
-              className="rounded-lg border border-white/[0.08] bg-white/[0.02] overflow-hidden"
+              className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden"
             >
-              <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]">
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded">
+              <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.08]">
+                <span className="text-[12px] font-medium text-[#4cc38a] bg-white/[0.04] px-2 py-0.5 rounded">
                   {ep.method}
                 </span>
-                <code className="text-sm text-white/80 font-mono">{ep.path}</code>
-                <span className="ml-auto text-[10px] font-semibold text-violet-400 bg-violet-400/10 px-2 py-0.5 rounded shrink-0">
+                <code className="text-[15px] text-[#eef0f5] font-mono">{ep.path}</code>
+                <span className="ml-auto text-[12px] font-medium text-[#a3a9b8] bg-white/[0.04] px-2 py-0.5 rounded shrink-0">
                   {ep.price}
                 </span>
               </div>
               <div className="px-4 py-3">
-                <p className="text-xs text-white/50 mb-2">{ep.desc}</p>
+                <p className="text-[13px] text-[#a3a9b8] mb-2">{ep.desc}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {ep.fields.map((f) => (
-                    <code key={f} className="text-[10px] text-violet-300 bg-violet-400/[0.08] border border-violet-400/[0.15] px-1.5 py-0.5 rounded">
+                    <code key={f} className="text-[12px] text-[#a3a9b8] bg-white/[0.04] border border-white/[0.08] px-1.5 py-0.5 rounded">
                       {f}
                     </code>
                   ))}
@@ -116,14 +116,14 @@ export default function ForAgentsPage() {
           ))}
         </div>
 
-        <div className="mt-4 rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3 font-mono text-xs text-white/40 leading-relaxed">
-          <span className="text-white/60">402 Payment Required</span> is the expected response until a valid
+        <div className="mt-4 rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3 font-mono text-[13px] text-[#7a8296] leading-relaxed">
+          <span className="text-[#a3a9b8]">402 Payment Required</span> is the expected response until a valid
           x402 payment is attached. Check response headers for payment instructions and use the{' '}
           <a
             href="https://docs.cdp.coinbase.com/x402"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-violet-400 hover:text-violet-300 transition-colors"
+            className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors"
           >
             x402 buyer SDK
           </a>{' '}
@@ -132,8 +132,8 @@ export default function ForAgentsPage() {
 
         {/* Example response */}
         <div className="mt-4">
-          <p className="font-mono text-[10px] text-white/30 mb-2 uppercase tracking-widest">Example response — trust-summary</p>
-          <pre className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3 font-mono text-xs text-white/55 leading-relaxed overflow-x-auto">{`{
+          <p className="font-mono text-[12px] text-[#7a8296] mb-2">Example response — trust-summary</p>
+          <pre className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3 font-mono text-[13px] text-[#a3a9b8] leading-relaxed overflow-x-auto">{`{
   "handle": "crewai",
   "name": "CrewAI",
   "tier": "indexed",
@@ -164,14 +164,14 @@ export default function ForAgentsPage() {
 
       {/* ERC-8004 note */}
       <section className="mb-10">
-        <p className="font-mono text-xs text-white/40 leading-relaxed">
+        <p className="font-mono text-[13px] text-[#7a8296] leading-relaxed">
           When available, trust-summary includes matched ERC-8004 registry context. ERC-8004 status is currently informational and does not affect ranking.
         </p>
       </section>
 
       {/* Tier field explanation */}
       <section className="mb-10">
-        <h2 className="font-mono text-base font-bold text-white mb-4 scroll-mt-24">The tier field</h2>
+        <h2 className="font-mono text-[16px] font-medium text-[#eef0f5] mb-4 scroll-mt-24">The tier field</h2>
         <div className="space-y-2">
           {[
             {
@@ -201,10 +201,10 @@ export default function ForAgentsPage() {
               className="flex items-start gap-3 rounded-lg px-3 py-2.5"
               style={{ border: `1px solid ${t.borderColor}`, background: t.bg }}
             >
-              <code className="text-[11px] font-bold shrink-0 mt-0.5" style={{ color: t.color }}>
+              <code className="text-[12px] font-medium shrink-0 mt-0.5" style={{ color: t.color }}>
                 {t.value}
               </code>
-              <span className="text-xs text-white/40">{t.desc}</span>
+              <span className="text-[13px] text-[#7a8296]">{t.desc}</span>
             </div>
           ))}
         </div>
@@ -212,22 +212,22 @@ export default function ForAgentsPage() {
 
       {/* MCP section */}
       <section id="mcp" className="mb-10 scroll-mt-24">
-        <h2 className="font-mono text-base font-bold text-white mb-1">MCP interface (v1)</h2>
-        <p className="font-mono text-xs text-white/35 mb-5">
+        <h2 className="font-mono text-[16px] font-medium text-[#eef0f5] mb-1">MCP interface (v1)</h2>
+        <p className="font-mono text-[13px] text-[#7a8296] mb-5">
           live · free · no auth · 60 req/min per IP
         </p>
-        <div className="rounded-lg border border-white/[0.08] bg-white/[0.02] overflow-hidden">
-          <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]">
-            <span className="text-[10px] font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
+          <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.08]">
+            <span className="text-[12px] font-medium text-[#4cc38a] bg-white/[0.04] px-2 py-0.5 rounded">
               POST
             </span>
-            <code className="text-sm text-white/80 font-mono">https://agentcrush.xyz/api/mcp/v1</code>
-            <span className="ml-auto text-[10px] font-semibold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded shrink-0">
+            <code className="text-[15px] text-[#eef0f5] font-mono">https://agentcrush.xyz/api/mcp/v1</code>
+            <span className="ml-auto text-[12px] font-medium text-[#4cc38a] bg-white/[0.04] px-2 py-0.5 rounded shrink-0">
               Free
             </span>
           </div>
           <div className="px-4 py-3">
-            <p className="text-xs text-white/50 mb-3">
+            <p className="text-[13px] text-[#a3a9b8] mb-3">
               Read-only MCP tools for querying AgentCrush from any MCP-compatible AI client (Claude Desktop, Cursor, custom agents). v1 covers all 5 category rankings. No auth, no payment.
             </p>
             <div className="space-y-1.5">
@@ -240,29 +240,29 @@ export default function ForAgentsPage() {
                 { name: 'get_category_ranking', desc: 'full ranking for one category with all sub-scores' },
                 { name: 'get_methodology', desc: 'weights, formulas, evidence-ready rule, limitations per category' },
               ].map((t) => (
-                <div key={t.name} className="flex items-baseline gap-2 text-xs">
-                  <code className="text-violet-300 bg-violet-400/[0.08] border border-violet-400/[0.15] px-1.5 py-0.5 rounded">
+                <div key={t.name} className="flex items-baseline gap-2 text-[13px]">
+                  <code className="text-[#a3a9b8] bg-white/[0.04] border border-white/[0.08] px-1.5 py-0.5 rounded">
                     {t.name}
                   </code>
-                  <span className="text-white/40">{t.desc}</span>
+                  <span className="text-[#7a8296]">{t.desc}</span>
                 </div>
               ))}
             </div>
-            <div className="mt-4 pt-3 border-t border-white/[0.06] flex flex-wrap gap-3 text-xs">
-              <a href="/developers/mcp" className="text-violet-300 hover:text-violet-200 underline underline-offset-2">Full MCP docs →</a>
-              <span className="text-white/15">·</span>
-              <a href="/.well-known/mcp.json" className="text-violet-300 hover:text-violet-200 underline underline-offset-2">Discovery manifest →</a>
-              <span className="text-white/15">·</span>
-              <a href="/methodology" className="text-violet-300 hover:text-violet-200 underline underline-offset-2">Methodology hub →</a>
+            <div className="mt-4 pt-3 border-t border-white/[0.08] flex flex-wrap gap-3 text-[13px]">
+              <a href="/developers/mcp" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Full MCP docs →</a>
+              <span className="text-[#7a8296]">·</span>
+              <a href="/.well-known/mcp.json" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Discovery manifest →</a>
+              <span className="text-[#7a8296]">·</span>
+              <a href="/methodology" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Methodology hub →</a>
             </div>
-            <div className="mt-3 pt-3 border-t border-white/[0.06]">
-              <p className="text-[10px] font-mono uppercase tracking-wider text-white/30 mb-1.5">Flat HTTP JSON (for non-MCP retrieval clients)</p>
-              <div className="space-y-1 text-[11px] font-mono text-white/55">
-                <div><span className="text-emerald-400">GET</span> /api/agent/&#123;handle&#125;/llm-summary</div>
-                <div><span className="text-emerald-400">GET</span> /api/agent-economy/llm-summary</div>
-                <div><span className="text-emerald-400">GET</span> /api/methodology/&#123;category&#125;/llm-summary</div>
-                <div><span className="text-emerald-400">GET</span> /api/rankings/&#123;category&#125;/llm-summary</div>
-                <div><span className="text-emerald-400">GET</span> /api/compare/llm-summary?agents=a,b</div>
+            <div className="mt-3 pt-3 border-t border-white/[0.08]">
+              <p className="text-[12px] font-mono text-[#7a8296] mb-1.5">Flat HTTP JSON (for non-MCP retrieval clients)</p>
+              <div className="space-y-1 text-[12px] font-mono text-[#a3a9b8]">
+                <div><span className="text-[#4cc38a]">GET</span> /api/agent/&#123;handle&#125;/llm-summary</div>
+                <div><span className="text-[#4cc38a]">GET</span> /api/agent-economy/llm-summary</div>
+                <div><span className="text-[#4cc38a]">GET</span> /api/methodology/&#123;category&#125;/llm-summary</div>
+                <div><span className="text-[#4cc38a]">GET</span> /api/rankings/&#123;category&#125;/llm-summary</div>
+                <div><span className="text-[#4cc38a]">GET</span> /api/compare/llm-summary?agents=a,b</div>
               </div>
             </div>
           </div>
@@ -271,12 +271,12 @@ export default function ForAgentsPage() {
 
       {/* Machine-discoverability section */}
       <section id="machine-discoverable" className="mb-10 scroll-mt-24">
-        <h2 className="font-mono text-base font-bold text-white mb-1">Machine-discoverability signals</h2>
-        <p className="font-mono text-xs text-white/35 mb-5">
+        <h2 className="font-mono text-[16px] font-medium text-[#eef0f5] mb-1">Machine-discoverability signals</h2>
+        <p className="font-mono text-[13px] text-[#7a8296] mb-5">
           per-agent scan · public · display on agent profiles
         </p>
-        <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-4">
-          <p className="text-xs text-white/50 leading-relaxed mb-3">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-4">
+          <p className="text-[13px] text-[#a3a9b8] leading-relaxed mb-3">
             AgentCrush scans every indexed agent&apos;s domain weekly for machine-discoverable surfaces. The result shows on each agent profile as a per-surface chip row.
           </p>
           <div className="flex flex-wrap gap-1.5 mb-3">
@@ -287,28 +287,28 @@ export default function ForAgentsPage() {
               '/openapi.json',
               '/robots.txt',
             ].map((s) => (
-              <code key={s} className="text-[10px] text-violet-300 bg-violet-400/[0.08] border border-violet-400/[0.15] px-1.5 py-0.5 rounded">
+              <code key={s} className="text-[12px] text-[#a3a9b8] bg-white/[0.04] border border-white/[0.08] px-1.5 py-0.5 rounded">
                 {s}
               </code>
             ))}
           </div>
-          <p className="text-[11px] text-white/35 leading-relaxed italic">
+          <p className="text-[12px] text-[#7a8296] leading-relaxed italic">
             Display-only. Not a ranking input. API exposure on the roadmap. If you&apos;re building an agent and want it discoverable to other machines, ship the surfaces above.
           </p>
         </div>
       </section>
 
       {/* CTAs */}
-      <div className="flex flex-wrap gap-3 border-t border-white/[0.06] pt-8">
+      <div className="flex flex-wrap gap-3 border-t border-white/[0.08] pt-8">
         <Link
           href="/api-docs"
-          className="inline-flex items-center gap-2 rounded border border-violet-400/40 bg-violet-400/[0.08] px-4 py-2 font-mono text-xs font-semibold text-violet-400 hover:text-violet-300 transition-colors"
+          className="inline-flex items-center gap-2 rounded border border-white/[0.08] bg-white/[0.04] px-4 py-2 font-mono text-[13px] font-medium text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors"
         >
           View API docs →
         </Link>
         <Link
           href="/rankings"
-          className="inline-flex items-center gap-2 rounded border border-white/10 bg-white/[0.03] px-4 py-2 font-mono text-xs text-white/50 hover:text-white transition-colors"
+          className="inline-flex items-center gap-2 rounded border border-white/10 bg-[#11141c] px-4 py-2 font-mono text-[13px] text-[#a3a9b8] hover:text-[#eef0f5] transition-colors"
         >
           Browse evidence rankings →
         </Link>

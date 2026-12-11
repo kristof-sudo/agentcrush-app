@@ -151,8 +151,8 @@ function SignalBar({ label, value, max }) {
     return (
       <div>
         <div className="flex items-center justify-between mb-0.5">
-          <span className="font-mono text-[9px] text-white/30 uppercase tracking-wider">{label}</span>
-          <span className="font-mono text-[9px] text-white/20">—</span>
+          <span className="font-mono text-[12px] text-[#7a8296]">{label}</span>
+          <span className="font-mono text-[12px] text-[#7a8296]">—</span>
         </div>
         <div className="h-1 rounded-full bg-white/[0.05]" />
       </div>
@@ -163,8 +163,8 @@ function SignalBar({ label, value, max }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-0.5">
-        <span className="font-mono text-[9px] text-white/40 uppercase tracking-wider">{label}</span>
-        <span className="font-mono text-[9px] text-white/60 tabular-nums">{value}</span>
+        <span className="font-mono text-[12px] text-[#7a8296]">{label}</span>
+        <span className="font-mono text-[12px] text-[#a3a9b8] tabular-nums">{value}</span>
       </div>
       <div className="h-1 rounded-full bg-white/[0.07]">
         <div className="h-1 rounded-full transition-all" style={{ width: `${pct}%`, background: color, boxShadow: `0 0 4px ${color}88` }} />
@@ -189,9 +189,9 @@ function formatTimeAgo(value) {
 }
 
 function TrendLabel({ trend }) {
-  if (trend === 'rising')  return <span className="text-emerald-400 font-semibold">↑ Rising</span>
-  if (trend === 'falling') return <span className="text-red-400 font-semibold">↓ Falling</span>
-  return <span className="text-white/30">→ Flat</span>
+  if (trend === 'rising')  return <span className="text-[#4cc38a] font-medium">↑ Rising</span>
+  if (trend === 'falling') return <span className="text-[#e5484d] font-medium">↓ Falling</span>
+  return <span className="text-[#7a8296]">→ Flat</span>
 }
 
 // ── Page ───────────────────────────────────────────────────────────────────
@@ -265,53 +265,53 @@ export default async function CompareSlugPage({ params }) {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 md:px-6 text-white">
+    <main className="mx-auto max-w-4xl px-4 py-8 md:px-6 text-[#eef0f5]">
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 mb-5 flex-wrap">
-        <Link href="/rankings" className="font-mono text-[11px] text-white/35 hover:text-white/60 transition-colors">Rankings</Link>
-        <span className="font-mono text-[11px] text-white/15">/</span>
-        <Link href="/compare" className="font-mono text-[11px] text-white/35 hover:text-white/60 transition-colors">Compare</Link>
-        <span className="font-mono text-[11px] text-white/15">/</span>
-        <span className="font-mono text-[11px] text-white/50">{agentA.display_name} vs {agentB.display_name}</span>
+        <Link href="/rankings" className="font-mono text-[12px] text-[#7a8296] hover:text-[#a3a9b8] transition-colors">Rankings</Link>
+        <span className="font-mono text-[12px] text-[#7a8296]">/</span>
+        <Link href="/compare" className="font-mono text-[12px] text-[#7a8296] hover:text-[#a3a9b8] transition-colors">Compare</Link>
+        <span className="font-mono text-[12px] text-[#7a8296]">/</span>
+        <span className="font-mono text-[12px] text-[#a3a9b8]">{agentA.display_name} vs {agentB.display_name}</span>
       </div>
 
       {/* Hero title */}
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-white leading-tight">
-          {agentA.display_name} <span className="text-white/25">vs</span> {agentB.display_name}
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
+          {agentA.display_name} <span className="text-[#7a8296]">vs</span> {agentB.display_name}
         </h1>
-        <p className="mt-1 font-mono text-xs text-white/40">
+        <p className="mt-1 font-mono text-[13px] text-[#7a8296]">
           Compare ranking, evidence, ecosystem context, and trust signals.
         </p>
       </div>
 
       {/* ── AI-READABLE SUMMARY (LLM Gateway block) ────────────────────────── */}
-      <div className="mb-5 rounded-lg border border-violet-400/[0.18] bg-gradient-to-b from-violet-400/[0.04] to-violet-400/[0.01] px-4 py-3">
+      <div className="mb-5 rounded-lg border border-white/[0.08] [0.04] [0.01] px-4 py-3">
         <div className="flex items-center justify-between gap-2 flex-wrap mb-1.5">
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-violet-300/85">
+          <span className="font-mono text-[12px] font-medium text-[#a3a9b8]">
             ◆ AI-readable summary
           </span>
           <Link
             href={`/api/compare/llm-summary?agents=${encodeURIComponent(agentA.handle)},${encodeURIComponent(agentB.handle)}`}
-            className="font-mono text-[9px] font-semibold rounded px-1.5 py-0.5 bg-violet-400/[0.08] text-violet-300/80 hover:text-violet-200 transition-colors"
+            className="font-mono text-[12px] font-medium rounded px-1.5 py-0.5 bg-white/[0.04] text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors"
           >
             JSON →
           </Link>
         </div>
-        <p className="text-xs leading-relaxed text-white/75">
-          AgentCrush compares <strong className="text-white">{agentA.display_name}</strong> and <strong className="text-white">{agentB.display_name}</strong> across public evidence signals — GitHub activity, package usage, dependency adoption, docs quality, ecosystem links, and discourse. {hasV2 ? (
-            <>At least one agent is <span className="text-emerald-400">evidence-ranked</span> under multi-signal corroboration. </>
+        <p className="text-[13px] leading-relaxed text-[#a3a9b8]">
+          AgentCrush compares <strong className="text-[#eef0f5]">{agentA.display_name}</strong> and <strong className="text-[#eef0f5]">{agentB.display_name}</strong> across public evidence signals — GitHub activity, package usage, dependency adoption, docs quality, ecosystem links, and discourse. {hasV2 ? (
+            <>At least one agent is <span className="text-[#4cc38a]">evidence-ranked</span> under multi-signal corroboration. </>
           ) : (
-            <>Both are <span className="text-white/85">indexed</span> but not yet evidence-ranked. </>
+            <>Both are <span className="text-[#eef0f5]">indexed</span> but not yet evidence-ranked. </>
           )}
           The comparison shows evidence differences, not a universal winner. Methodology at{' '}
-          <Link href="/methodology" className="text-violet-300 hover:text-violet-200 underline underline-offset-2">/methodology</Link>.
+          <Link href="/methodology" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/methodology</Link>.
         </p>
-        <p className="text-[10px] text-white/35 mt-1">
-          For machine retrieval: <code className="font-mono bg-white/[0.05] px-1 rounded text-violet-300/75">GET /api/compare/llm-summary?agents={agentA.handle},{agentB.handle}</code> or MCP <code className="font-mono bg-white/[0.05] px-1 rounded text-violet-300/75">compare_agents([&quot;{agentA.handle}&quot;,&quot;{agentB.handle}&quot;])</code>.
+        <p className="text-[12px] text-[#7a8296] mt-1">
+          For machine retrieval: <code className="font-mono bg-white/[0.05] px-1 rounded text-[#a3a9b8]">GET /api/compare/llm-summary?agents={agentA.handle},{agentB.handle}</code> or MCP <code className="font-mono bg-white/[0.05] px-1 rounded text-[#a3a9b8]">compare_agents([&quot;{agentA.handle}&quot;,&quot;{agentB.handle}&quot;])</code>.
         </p>
       </div>
 
@@ -321,31 +321,31 @@ export default async function CompareSlugPage({ params }) {
           <Link
             key={agent.handle}
             href={`/agent/${encodeURIComponent(agent.handle)}`}
-            className="rounded-lg border border-white/[0.08] bg-white/[0.02] p-4 hover:bg-white/[0.04] hover:border-white/[0.12] transition-colors"
+            className="rounded-lg border border-white/[0.08] bg-[#11141c] p-4 hover:bg-white/[0.04] hover:border-white/[0.12] transition-colors"
           >
             <div className="flex items-center gap-3">
               <div className="h-11 w-11 shrink-0 rounded-lg overflow-hidden border border-white/[0.1] bg-white/[0.04] flex items-center justify-center">
                 {agent.avatar_url
                   ? <img src={agent.avatar_url} alt={agent.display_name} className="h-full w-full object-cover" />
-                  : <span className="font-mono text-sm font-bold text-white/50">{agent.display_name[0]}</span>}
+                  : <span className="font-mono text-[15px] font-medium text-[#a3a9b8]">{agent.display_name[0]}</span>}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-mono text-sm font-semibold text-white/90 truncate">{agent.display_name}</div>
-                <div className="font-mono text-[11px] text-white/35">@{agent.handle}</div>
+                <div className="font-mono text-[15px] font-medium text-[#eef0f5] truncate">{agent.display_name}</div>
+                <div className="font-mono text-[12px] text-[#7a8296]">@{agent.handle}</div>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {agent.is_evidence_ranked ? <EvidenceBadge size="sm" /> : <IndexedBadge size="sm" />}
               {agent.archetype && (
-                <span className="font-mono text-[9px] px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.04] text-white/40 uppercase tracking-wider">
+                <span className="font-mono text-[12px] px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.04] text-[#7a8296]">
                   {agent.archetype}
                 </span>
               )}
               {agent.global_rank && (
-                <span className="font-mono text-[10px] text-white/40">#{agent.global_rank}</span>
+                <span className="font-mono text-[12px] text-[#7a8296]">#{agent.global_rank}</span>
               )}
             </div>
-            <div className="mt-2 font-mono text-[10px] text-white/25 hover:text-white/50 transition-colors">
+            <div className="mt-2 font-mono text-[12px] text-[#7a8296] hover:text-[#a3a9b8] transition-colors">
               View profile →
             </div>
           </Link>
@@ -353,9 +353,9 @@ export default async function CompareSlugPage({ params }) {
       </div>
 
       {/* Score + Rank */}
-      <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden mb-3">
-        <div className="px-4 py-2.5 border-b border-white/[0.05]">
-          <span className="font-mono text-[10px] font-bold text-white/40 uppercase tracking-widest">Score &amp; Rank</span>
+      <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden mb-3">
+        <div className="px-4 py-2.5 border-b border-white/[0.08]">
+          <span className="font-mono text-[12px] font-medium text-[#7a8296]">Score &amp; Rank</span>
         </div>
         <div className="grid grid-cols-2 divide-x divide-white/[0.05]">
           {agents.map((agent) => {
@@ -364,21 +364,21 @@ export default async function CompareSlugPage({ params }) {
             return (
               <div key={agent.handle} className="px-4 py-4 space-y-3">
                 <div>
-                  <div className="font-mono text-[9px] text-white/30 uppercase tracking-wider mb-1">Score</div>
-                  <div className="font-mono text-2xl font-bold text-white/90 tabular-nums">{agent.score_total || '—'}</div>
+                  <div className="font-mono text-[12px] text-[#7a8296] mb-1">Score</div>
+                  <div className="font-mono text-2xl font-medium text-[#eef0f5] tabular-nums">{agent.score_total || '—'}</div>
                   <div className="mt-1.5 h-1 rounded-full bg-white/[0.06]">
-                    <div className="h-1 rounded-full bg-violet-400/70" style={{ width: `${scoreBarWidth}%` }} />
+                    <div className="h-1 rounded-full bg-white/[0.04]" style={{ width: `${scoreBarWidth}%` }} />
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[9px] text-white/30 uppercase tracking-wider mb-1">Rank</div>
-                  <div className="font-mono text-lg font-bold tabular-nums">
-                    {agent.global_rank ? `#${agent.global_rank}` : <span className="text-white/20">—</span>}
+                  <div className="font-mono text-[12px] text-[#7a8296] mb-1">Rank</div>
+                  <div className="font-mono text-[17px] font-medium tabular-nums">
+                    {agent.global_rank ? `#${agent.global_rank}` : <span className="text-[#7a8296]">—</span>}
                   </div>
                 </div>
                 <div>
-                  <div className="font-mono text-[9px] text-white/30 uppercase tracking-wider mb-1">7d Change</div>
-                  <div className={`font-mono text-xl font-bold tabular-nums ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-white/20'}`}>
+                  <div className="font-mono text-[12px] text-[#7a8296] mb-1">7d Change</div>
+                  <div className={`font-mono text-xl font-medium tabular-nums ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-white/20'}`}>
                     {delta > 0 ? `+${delta}` : delta < 0 ? delta : '—'}
                   </div>
                 </div>
@@ -389,10 +389,10 @@ export default async function CompareSlugPage({ params }) {
       </div>
 
       {/* Signal Breakdown */}
-      <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden mb-3">
-        <div className="px-4 py-2.5 border-b border-white/[0.05] flex items-center justify-between">
-          <span className="font-mono text-[10px] font-bold text-white/40 uppercase tracking-widest">Evidence Signals</span>
-          {!hasV2 && <span className="font-mono text-[9px] text-white/20">Evidence ranking not yet assigned</span>}
+      <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden mb-3">
+        <div className="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between">
+          <span className="font-mono text-[12px] font-medium text-[#7a8296]">Evidence Signals</span>
+          {!hasV2 && <span className="font-mono text-[12px] text-[#7a8296]">Evidence ranking not yet assigned</span>}
         </div>
         <div className="grid grid-cols-2 divide-x divide-white/[0.05]">
           {agents.map((agent) => (
@@ -406,15 +406,15 @@ export default async function CompareSlugPage({ params }) {
                   <SignalBar label="Discourse" value={agent.hn_score}     max={maxHn} />
                   <SignalBar label="Ecosystem" value={agent.eco_score}    max={maxEco} />
                   {agent.coverage_tier && (
-                    <div className="font-mono text-[9px] text-white/25 pt-1">
+                    <div className="font-mono text-[12px] text-[#7a8296] pt-1">
                       Coverage: {agent.coverage_tier}
                     </div>
                   )}
                 </>
               ) : (
-                <div className="font-mono text-[11px] text-white/25 py-2">
+                <div className="font-mono text-[12px] text-[#7a8296] py-2">
                   Not evidence-ranked yet.{' '}
-                  <Link href="/how-we-rank" className="text-violet-400/70 hover:text-violet-400 transition-colors">
+                  <Link href="/how-we-rank" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
                     How evidence ranking works →
                   </Link>
                 </div>
@@ -425,9 +425,9 @@ export default async function CompareSlugPage({ params }) {
       </div>
 
       {/* Trust context */}
-      <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden mb-3">
-        <div className="px-4 py-2.5 border-b border-white/[0.05]">
-          <span className="font-mono text-[10px] font-bold text-white/40 uppercase tracking-widest">Trust Context</span>
+      <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden mb-3">
+        <div className="px-4 py-2.5 border-b border-white/[0.08]">
+          <span className="font-mono text-[12px] font-medium text-[#7a8296]">Trust Context</span>
         </div>
         <div className="grid grid-cols-2 divide-x divide-white/[0.05]">
           {agents.map((agent, i) => {
@@ -439,29 +439,29 @@ export default async function CompareSlugPage({ params }) {
                   {agent.is_evidence_ranked ? <EvidenceBadge size="sm" /> : <IndexedBadge size="sm" />}
                 </div>
                 {isVerified && (
-                  <div className="font-mono text-[10px] text-sky-400 flex items-center gap-1.5">
+                  <div className="font-mono text-[12px] text-[#a3a9b8] flex items-center gap-1.5">
                     <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#38bdf8', display: 'inline-block', flexShrink: 0 }} />
                     Verified
                   </div>
                 )}
                 {agent.claim_status === 'claimed' && !isVerified && (
-                  <div className="font-mono text-[10px] text-white/35 flex items-center gap-1.5">
+                  <div className="font-mono text-[12px] text-[#7a8296] flex items-center gap-1.5">
                     <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'rgba(255,255,255,0.3)', display: 'inline-block', flexShrink: 0 }} />
                     Claimed
                   </div>
                 )}
                 {erc ? (
-                  <div className="rounded border border-emerald-500/20 bg-emerald-500/[0.04] px-2.5 py-2 space-y-1">
-                    <div className="font-mono text-[9px] font-bold text-emerald-400 uppercase tracking-wider">◆ ERC-8004 Registered</div>
-                    <div className="font-mono text-[9px] text-white/40">
+                  <div className="rounded border border-white/[0.08] bg-white/[0.04] px-2.5 py-2 space-y-1">
+                    <div className="font-mono text-[12px] font-medium text-[#4cc38a]">◆ ERC-8004 Registered</div>
+                    <div className="font-mono text-[12px] text-[#7a8296]">
                       {erc.chain_name || erc.chain_id} · token {erc.token_id}
                     </div>
                     {erc.x402_supported && (
-                      <div className="font-mono text-[9px] text-emerald-400">x402 supported</div>
+                      <div className="font-mono text-[12px] text-[#4cc38a]">x402 supported</div>
                     )}
                   </div>
                 ) : (
-                  <div className="font-mono text-[9px] text-white/20">No ERC-8004 registration matched</div>
+                  <div className="font-mono text-[12px] text-[#7a8296]">No ERC-8004 registration matched</div>
                 )}
               </div>
             )
@@ -471,19 +471,19 @@ export default async function CompareSlugPage({ params }) {
 
       {/* 30-day history summary */}
       {(agentA.history_days > 0 || agentB.history_days > 0) && (
-        <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden mb-3">
-          <div className="px-4 py-2.5 border-b border-white/[0.05]">
-            <span className="font-mono text-[10px] font-bold text-white/40 uppercase tracking-widest">30-day Trend</span>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden mb-3">
+          <div className="px-4 py-2.5 border-b border-white/[0.08]">
+            <span className="font-mono text-[12px] font-medium text-[#7a8296]">30-day Trend</span>
           </div>
           <div className="grid grid-cols-2 divide-x divide-white/[0.05]">
             {agents.map((agent) => (
               <div key={agent.handle} className="px-4 py-4 space-y-2">
                 {agent.history_days > 0 ? (
                   <>
-                    <div className="font-mono text-xs text-white/70">
+                    <div className="font-mono text-[13px] text-[#a3a9b8]">
                       <TrendLabel trend={agent.trend30d} />
                     </div>
-                    <div className="font-mono text-[10px] text-white/35 space-y-1">
+                    <div className="font-mono text-[12px] text-[#7a8296] space-y-1">
                       {agent.rank_30d_ago && agent.rank_current && (
                         <div>
                           Rank: #{agent.rank_30d_ago} → #{agent.rank_current}
@@ -494,11 +494,11 @@ export default async function CompareSlugPage({ params }) {
                           Score: {agent.score_30d_ago} → {agent.score_current || agent.score_total}
                         </div>
                       )}
-                      <div className="text-white/20">{agent.history_days} days tracked</div>
+                      <div className="text-[#7a8296]">{agent.history_days} days tracked</div>
                     </div>
                   </>
                 ) : (
-                  <div className="font-mono text-[10px] text-white/20">No 30-day history yet</div>
+                  <div className="font-mono text-[12px] text-[#7a8296]">No 30-day history yet</div>
                 )}
               </div>
             ))}
@@ -507,20 +507,20 @@ export default async function CompareSlugPage({ params }) {
       )}
 
       {/* Recent events */}
-      <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden mb-6">
-        <div className="px-4 py-2.5 border-b border-white/[0.05]">
-          <span className="font-mono text-[10px] font-bold text-white/40 uppercase tracking-widest">Recent Signals</span>
+      <div className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden mb-6">
+        <div className="px-4 py-2.5 border-b border-white/[0.08]">
+          <span className="font-mono text-[12px] font-medium text-[#7a8296]">Recent Signals</span>
         </div>
         <div className="grid grid-cols-2 divide-x divide-white/[0.05]">
           {agents.map((agent) => (
             <div key={agent.handle} className="divide-y divide-white/[0.04]">
               {agent.recent_events.length > 0 ? agent.recent_events.map((e, i) => (
                 <div key={i} className="flex items-start justify-between gap-2 px-3 py-2">
-                  <span className="font-mono text-[10px] text-white/50">{EVENT_LABELS[e.event_type] || e.event_type}</span>
-                  <span className="font-mono text-[9px] text-white/20 shrink-0 tabular-nums">{formatTimeAgo(e.created_at)}</span>
+                  <span className="font-mono text-[12px] text-[#a3a9b8]">{EVENT_LABELS[e.event_type] || e.event_type}</span>
+                  <span className="font-mono text-[12px] text-[#7a8296] shrink-0 tabular-nums">{formatTimeAgo(e.created_at)}</span>
                 </div>
               )) : (
-                <div className="px-3 py-3 font-mono text-[10px] text-white/20">No recent signals</div>
+                <div className="px-3 py-3 font-mono text-[12px] text-[#7a8296]">No recent signals</div>
               )}
             </div>
           ))}
@@ -528,20 +528,20 @@ export default async function CompareSlugPage({ params }) {
       </div>
 
       {/* Navigation links */}
-      <div className="flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs">
-        <Link href={`/agent/${encodeURIComponent(agentA.handle)}`} className="text-violet-400 hover:text-violet-300 transition-colors">
+      <div className="flex flex-wrap gap-x-5 gap-y-2 font-mono text-[13px]">
+        <Link href={`/agent/${encodeURIComponent(agentA.handle)}`} className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
           {agentA.display_name} profile →
         </Link>
-        <Link href={`/agent/${encodeURIComponent(agentB.handle)}`} className="text-violet-400 hover:text-violet-300 transition-colors">
+        <Link href={`/agent/${encodeURIComponent(agentB.handle)}`} className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
           {agentB.display_name} profile →
         </Link>
-        <Link href="/how-we-rank" className="text-white/35 hover:text-white/60 transition-colors">
+        <Link href="/how-we-rank" className="text-[#7a8296] hover:text-[#a3a9b8] transition-colors">
           How we rank →
         </Link>
-        <Link href="/explore" className="text-white/35 hover:text-white/60 transition-colors">
+        <Link href="/explore" className="text-[#7a8296] hover:text-[#a3a9b8] transition-colors">
           Explore agents →
         </Link>
-        <Link href="/rankings" className="text-white/35 hover:text-white/60 transition-colors">
+        <Link href="/rankings" className="text-[#7a8296] hover:text-[#a3a9b8] transition-colors">
           Full rankings →
         </Link>
       </div>

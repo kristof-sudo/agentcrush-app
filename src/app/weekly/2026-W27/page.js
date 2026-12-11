@@ -105,9 +105,9 @@ export default function W27Page() {
       <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
         {/* Breadcrumb */}
-        <p className="text-xs font-mono text-white/25 mb-6">
-          <Link href="/weekly" className="hover:text-white/50 transition-colors">Weekly</Link>
-          <span className="mx-2 text-white/15">/</span>
+        <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+          <Link href="/weekly" className="hover:text-[#a3a9b8] transition-colors">Weekly</Link>
+          <span className="mx-2 text-[#7a8296]">/</span>
           W27 · June 29 – July 5, 2026
         </p>
 
@@ -122,30 +122,30 @@ export default function W27Page() {
         />
 
         {/* Header */}
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#e91e80]/80 mb-2">
+        <p className="text-[13px] font-medium text-[#e91e80]/80 mb-2">
           Weekly Digest
         </p>
-        <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           W27 · The week anyone could start auditing us
         </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
           <span>June 29 – July 5, 2026 · Published July 5</span>
-          <span className="text-white/15">·</span>
-          <a href="/weekly.xml" className="text-[#00d4ff]/50 hover:text-[#00d4ff] transition-colors">RSS</a>
+          <span className="text-[#7a8296]">·</span>
+          <a href="/weekly.xml" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">RSS</a>
         </div>
 
-        <hr className="my-8 border-white/[0.06]" />
+        <hr className="my-8 border-white/[0.08]" />
 
         {/* Editorial */}
-        <div className="space-y-5 text-[15px] text-white/65 leading-[1.75] mb-10">
+        <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75] mb-10">
           <p>
-            The question of the week arrived in one line: <span className="text-white/85">&ldquo;what happens when
+            The question of the week arrived in one line: <span className="text-[#eef0f5]">&ldquo;what happens when
             two agents disagree?&rdquo;</span> The stack that dominated June&apos;s conversation — x402 for payment,
             ERC-8004 for identity, A2A for coordination — is a happy-path stack. It moves money, names
             counterparties, passes messages. What it cannot yet do is handle the unhappy path: a refund dispute, a
             job one side calls done and the other calls broken, an agent that takes payment and goes silent. Thread
             after thread this week circled the same missing layer, and the phrase that stuck was
-            <span className="text-white/85"> arbitration</span>. Our read is one step more basic: before anyone can
+            <span className="text-[#eef0f5]"> arbitration</span>. Our read is one step more basic: before anyone can
             arbitrate anything, both sides need a record neither of them can rewrite. Evidence precedes judgment.
           </p>
           <p>
@@ -166,7 +166,7 @@ export default function W27Page() {
           </p>
           <p>
             The same week, the index grew a time dimension. Every agent profile now carries its{' '}
-            <span className="text-white/85">full recorded history</span> — daily rank, score and liveness since we
+            <span className="text-[#eef0f5]">full recorded history</span> — daily rank, score and liveness since we
             began tracking it, every point of it anchored — and a{' '}
             <Link href="/watchlist" className="text-[#e91e80]/90 hover:text-[#e91e80] underline underline-offset-2">
               watchlist
@@ -175,7 +175,7 @@ export default function W27Page() {
             goes dark: star your stack, get signed webhook alerts for deaths, resurrections and rank moves. No
             account — the URL is the subscription. And for the moment a machine needs the answer before money
             moves, the MCP server gained a free{' '}
-            <span className="font-mono text-[13px] text-white/70">verify_counterparty</span> tool: proceed, caution
+            <span className="font-mono text-[13px] text-[#a3a9b8]">verify_counterparty</span> tool: proceed, caution
             or reject, liveness-aware, with machine-readable reasons.
           </p>
           <p>
@@ -189,78 +189,78 @@ export default function W27Page() {
 
         {/* Rankings — all four boards */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-1">Where the rankings stand</h2>
-          <p className="text-[13px] text-white/40 mb-4 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-1">Where the rankings stand</h2>
+          <p className="text-[13px] text-[#7a8296] mb-4 leading-relaxed">
             The index spans four scored categories, each with its own published methodology. Top five of each board at W27 close.
           </p>
 
           <div className="space-y-3">
             {RANKINGS.map(({ category, color, methodology, href, note, rows, kicker }) => (
               <div key={category}
-                   className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-4"
+                   className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-4"
                    style={{ borderLeftColor: color, borderLeftWidth: 2 }}>
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-baseline gap-2">
-                    <p className="text-xs font-mono font-semibold" style={{ color }}>{category}</p>
-                    <span className="text-[10px] font-mono text-white/25">{note}</span>
+                    <p className="text-[13px] font-mono font-medium" style={{ color }}>{category}</p>
+                    <span className="text-[12px] font-mono text-[#7a8296]">{note}</span>
                   </div>
-                  <Link href={href} className="text-[10px] font-mono text-white/30 hover:text-white/60 transition-colors">{methodology} · full ranking →</Link>
+                  <Link href={href} className="text-[12px] font-mono text-[#7a8296] hover:text-[#a3a9b8] transition-colors">{methodology} · full ranking →</Link>
                 </div>
                 <div className="space-y-1.5 mb-3">
                   {rows.map(({ rank, name, score }) => (
-                    <div key={name} className="flex items-center gap-3 text-sm">
-                      <span className="text-white/30 font-mono w-5 text-right">{rank}</span>
-                      <span className="text-white/75 flex-1">{name}</span>
-                      <span className="font-mono font-semibold w-10 text-right" style={{ color }}>{score}</span>
+                    <div key={name} className="flex items-center gap-3 text-[15px]">
+                      <span className="text-[#7a8296] font-mono w-5 text-right">{rank}</span>
+                      <span className="text-[#a3a9b8] flex-1">{name}</span>
+                      <span className="font-mono font-medium w-10 text-right" style={{ color }}>{score}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-white/30 leading-relaxed">{kicker}</p>
+                <p className="text-[12px] text-[#7a8296] leading-relaxed">{kicker}</p>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-white/25 mt-3 leading-relaxed">
+          <p className="text-[12px] text-[#7a8296] mt-3 leading-relaxed">
             Standings at W27 close. Live at <span className="font-mono">/api/rankings/*/llm-summary</span>.
           </p>
         </section>
 
         {/* Ghost Index — featured */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Ghost Index: 58.7% — flat, and now watchable</h2>
-          <div className="rounded-lg border border-white/[0.08] bg-gradient-to-br from-[#e91e80]/[0.05] to-transparent px-5 py-5">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Ghost Index: 58.7% — flat, and now watchable</h2>
+          <div className="rounded-lg border border-white/[0.08] /[0.05] px-5 py-5">
             <div className="flex items-end gap-4 mb-4">
               <div>
-                <p className="text-4xl font-black text-white leading-none tracking-tight">58.7%</p>
-                <p className="text-[11px] text-white/40 mt-1 font-mono">820 alive · 577 ghosts · 1,397 indexed · −0.1 / 7d</p>
+                <p className="text-4xl font-medium text-[#eef0f5] leading-none tracking-tight">58.7%</p>
+                <p className="text-[12px] text-[#7a8296] mt-1 font-mono">820 alive · 577 ghosts · 1,397 indexed · −0.1 / 7d</p>
               </div>
-              <p className="text-[13px] text-white/55 leading-relaxed flex-1">
+              <p className="text-[13px] text-[#a3a9b8] leading-relaxed flex-1">
                 The Ghost Index measures one thing: what share of indexed agents show any sign of life. A flat week —
-                and with the new <Link href="/ghost-report" className="text-[#00d4ff]/70 hover:text-[#00d4ff] underline underline-offset-2">Ghost Report</Link>,
+                and with the new <Link href="/ghost-report" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Ghost Report</Link>,
                 the dark side of the index now has names.
               </p>
             </div>
 
-            <div className="rounded border border-white/[0.06] overflow-hidden mb-4">
+            <div className="rounded border border-white/[0.08] overflow-hidden mb-4">
               {GHOST_BREAKDOWN.map(({ cat, alive, total, pct, tone, flag }) => (
-                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-sm border-b border-white/[0.05] last:border-0">
-                  <span className="text-white/70 flex-1">{cat}{flag && <span className="text-white/30">*</span>}</span>
-                  <span className="text-white/35 font-mono text-xs w-20 text-right">{alive} / {total}</span>
-                  <span className={`font-mono font-semibold w-14 text-right ${tone}`}>{pct}</span>
+                <div key={cat} className="flex items-center gap-3 px-3 py-2 text-[15px] border-b border-white/[0.08] last:border-0">
+                  <span className="text-[#a3a9b8] flex-1">{cat}{flag && <span className="text-[#7a8296]">*</span>}</span>
+                  <span className="text-[#7a8296] font-mono text-[13px] w-20 text-right">{alive} / {total}</span>
+                  <span className={`font-mono font-medium w-14 text-right ${tone}`}>{pct}</span>
                 </div>
               ))}
             </div>
 
-            <div className="space-y-3 text-[13px] text-white/55 leading-relaxed">
+            <div className="space-y-3 text-[13px] text-[#a3a9b8] leading-relaxed">
               <p>
                 The week&apos;s liveness story wasn&apos;t the average — it was the roll call. The{' '}
-                <Link href="/ghost-report" className="text-white/75 hover:text-white underline underline-offset-2">Ghost Report</Link>{' '}
+                <Link href="/ghost-report" className="text-[#a3a9b8] hover:text-[#eef0f5] underline underline-offset-2">Ghost Report</Link>{' '}
                 now lists the most-starred agent repos with no public signal in 90+ days: 43 famous names carrying
                 roughly 404,000 combined GitHub stars, silent. Stars never decay; liveness does. That gap — past
                 hype against present silence — is the most shareable number we publish, and every figure in it is
                 recomputable from the anchored record.
               </p>
-              <p className="text-white/40">
-                <span className="text-white/55">* Tokenized still reads 0%, and the flag stays on.</span>{' '}
+              <p className="text-[#7a8296]">
+                <span className="text-[#a3a9b8]">* Tokenized still reads 0%, and the flag stays on.</span>{' '}
                 AIXBT and the tokenized leaders are demonstrably active; the zero is our instrument&apos;s blind
                 spot, not their dormancy. Service was in this exact state three weeks ago and is now at 95.9% —
                 tokenized is next on the instrumentation list. We&apos;d rather show the gap than launder it.
@@ -271,10 +271,10 @@ export default function W27Page() {
 
         {/* Signal highlights */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Signal highlights</h2>
-          <div className="space-y-4 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Signal highlights</h2>
+          <div className="space-y-4 text-[15px] text-[#a3a9b8] leading-relaxed">
             <p>
-              <span className="text-white/80 font-semibold">The unhappy path became the conversation.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">The unhappy path became the conversation.</span>{' '}
               The most-engaged threads of the week all circled the same gap: x402 moves money, ERC-8004 names the
               counterparty, A2A passes the messages — and none of them can handle a dispute. Refunds, disagreements
               over whether work was delivered, agents that take payment and vanish: the ecosystem named its missing
@@ -282,7 +282,7 @@ export default function W27Page() {
               party can rewrite — which is exactly the layer we ship.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">MCP grew up into an operations surface.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">MCP grew up into an operations surface.</span>{' '}
               The week&apos;s MCP news wasn&apos;t connectivity, it was ops: mcprobe launched as an auditor for
               agent↔server connections (the week&apos;s most-engaged builder post), monitoring services began
               scoring x402 endpoints over 30-day windows, and Apify announced 20,000+ web-automation tools heading
@@ -290,7 +290,7 @@ export default function W27Page() {
               an experiment.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">The rails keep commoditizing beneath the stack.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">The rails keep commoditizing beneath the stack.</span>{' '}
               Cloudflare&apos;s monetization gateway is shipping with x402 support, and BNB Chain launched an Agent
               Studio with AWS that bakes ERC-8004 identity in at creation. Payment and identity are becoming
               defaults you inherit rather than layers you choose — which keeps pushing the differentiating question
@@ -300,8 +300,8 @@ export default function W27Page() {
         </section>
 
         {/* Data bar */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-white/30 mb-3">This week in data</p>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[13px] font-medium text-[#7a8296] mb-3">This week in data</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { label: 'Agents indexed', value: '1,397' },
@@ -309,9 +309,9 @@ export default function W27Page() {
               { label: 'Famous agents gone dark', value: '43' },
               { label: 'Their combined GitHub stars', value: '404k' },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded border border-white/[0.06] px-3 py-2.5">
-                <p className="text-base font-bold font-mono text-white">{value}</p>
-                <p className="text-[10px] text-white/30 mt-0.5">{label}</p>
+              <div key={label} className="rounded border border-white/[0.08] px-3 py-2.5">
+                <p className="text-[16px] font-medium font-mono text-[#eef0f5]">{value}</p>
+                <p className="text-[12px] text-[#7a8296] mt-0.5">{label}</p>
               </div>
             ))}
           </div>
@@ -319,47 +319,47 @@ export default function W27Page() {
 
         {/* What shipped */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">What shipped</h2>
-          <ul className="space-y-2 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">What shipped</h2>
+          <ul className="space-y-2 text-[15px] text-[#a3a9b8] leading-relaxed">
             <li>
               <Link href="/oracle" className="text-[#e91e80]/90 hover:text-[#e91e80] underline underline-offset-2">One-click verification</Link>{' '}
               — recompute our full daily record in your browser and compare it against the root anchored on Base;
               plus an independent script that verifies us without touching our site
             </li>
             <li>
-              <span className="text-white/80">Per-agent proofs</span> — any single agent&apos;s daily rank now comes
+              <span className="text-[#eef0f5]">Per-agent proofs</span> — any single agent&apos;s daily rank now comes
               with a Merkle inclusion proof against the on-chain root, at{' '}
               <span className="font-mono text-[13px]">/api/verify/agent/&#123;handle&#125;</span>
             </li>
             <li>
-              <span className="text-white/80">Full history on every profile</span> — the complete recorded life of
+              <span className="text-[#eef0f5]">Full history on every profile</span> — the complete recorded life of
               each agent (daily rank, score, liveness), charted, with every point anchored
             </li>
             <li>
-              <Link href="/ghost-report" className="text-[#00d4ff]/80 hover:text-[#00d4ff] underline underline-offset-2">The Ghost Report</Link>{' '}
+              <Link href="/ghost-report" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">The Ghost Report</Link>{' '}
               — the most-starred agent repos with no public signal in 90+ days: 43 names, ~404k combined stars,
               honestly framed (dark ≠ dead)
             </li>
             <li>
-              <Link href="/watchlist" className="text-[#00d4ff]/80 hover:text-[#00d4ff] underline underline-offset-2">Watchlist + dead-agent alerts</Link>{' '}
+              <Link href="/watchlist" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Watchlist + dead-agent alerts</Link>{' '}
               — star the agents you depend on; get signed webhook or RSS alerts when one dies, resurrects or moves.
               Accountless — the URL is the subscription
             </li>
             <li>
-              <span className="text-white/80">verify_counterparty</span> — a free MCP tool answering the
+              <span className="text-[#eef0f5]">verify_counterparty</span> — a free MCP tool answering the
               pre-transaction question (proceed / caution / reject, liveness-aware, machine-readable reasons);
               verdict thresholds recalibrated against live score distributions the same week
             </li>
             <li>
-              <span className="text-white/80">/explore rebuilt</span> — the full-index browser is ~70% lighter and
+              <span className="text-[#eef0f5]">/explore rebuilt</span> — the full-index browser is ~70% lighter and
               defaults to the evidence-ranked view
             </li>
           </ul>
         </section>
 
         {/* Close */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-[14px] text-white/60 leading-relaxed">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[14px] text-[#a3a9b8] leading-relaxed">
             The pattern under the week: the agent economy discovered its unhappy path, and the unhappy path runs on
             evidence. Disputes need records; records need to be unrewritable; unrewritable needs to be checkable by
             the other side, not just asserted. That&apos;s the week we shipped — a verifier anyone can click, proofs
@@ -370,12 +370,12 @@ export default function W27Page() {
         </div>
 
         {/* Footer nav */}
-        <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-          <Link href="/rankings" className="hover:text-white/70 transition-colors">All Rankings →</Link>
-          <Link href="/oracle" className="hover:text-white/70 transition-colors">Verify →</Link>
-          <Link href="/ghost-report" className="hover:text-white/70 transition-colors">Ghost Report →</Link>
-          <Link href="/watchlist" className="hover:text-white/70 transition-colors">Watchlist →</Link>
-          <a href="/weekly.xml" className="hover:text-white/70 transition-colors">RSS →</a>
+        <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+          <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All Rankings →</Link>
+          <Link href="/oracle" className="hover:text-[#a3a9b8] transition-colors">Verify →</Link>
+          <Link href="/ghost-report" className="hover:text-[#a3a9b8] transition-colors">Ghost Report →</Link>
+          <Link href="/watchlist" className="hover:text-[#a3a9b8] transition-colors">Watchlist →</Link>
+          <a href="/weekly.xml" className="hover:text-[#a3a9b8] transition-colors">RSS →</a>
         </div>
 
       </main>

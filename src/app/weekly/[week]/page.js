@@ -94,11 +94,11 @@ async function CoverOrPlaceholder({ coverUrl, weekLabel }) {
   }
 
   return (
-    <div className="w-full mb-8 rounded-xl border border-white/[0.08] bg-gradient-to-br from-violet-600/15 via-cyan-500/8 to-violet-900/20 aspect-[1731/909] flex items-center justify-center">
+    <div className="w-full mb-8 rounded-xl border border-white/[0.08] aspect-[1731/909] flex items-center justify-center">
       <div className="text-center px-6">
-        <p className="text-xs uppercase tracking-widest font-mono text-white/40 mb-2">AgentCrush Weekly</p>
-        <p className="text-2xl font-bold text-white/85 tracking-tight">{weekLabel}</p>
-        <p className="text-[11px] font-mono text-white/30 mt-3">Cover image pending</p>
+        <p className="text-[13px] font-mono text-[#7a8296] mb-2">AgentCrush Weekly</p>
+        <p className="text-2xl font-medium text-[#eef0f5] tracking-tight">{weekLabel}</p>
+        <p className="text-[12px] font-mono text-[#7a8296] mt-3">Cover image pending</p>
       </div>
     </div>
   )
@@ -231,9 +231,9 @@ export default async function WeeklyDynamicPage({ params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
-        <p className="text-xs font-mono text-white/25 mb-6">
-          <Link href="/weekly" className="hover:text-white/50 transition-colors">Weekly</Link>
-          <span className="mx-2 text-white/15">/</span>
+        <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+          <Link href="/weekly" className="hover:text-[#a3a9b8] transition-colors">Weekly</Link>
+          <span className="mx-2 text-[#7a8296]">/</span>
           W{parsed.week} · {periodShort}
         </p>
 
@@ -242,42 +242,42 @@ export default async function WeeklyDynamicPage({ params }) {
             broken image. Once uploaded, page refreshes show the real cover. */}
         <CoverOrPlaceholder coverUrl={coverUrl} weekLabel={`W${parsed.week} · ${periodFull}`} />
 
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#00d4ff]/70 mb-2">Weekly Signal Digest</p>
-        <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">W{parsed.week} · {periodFull}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+        <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">Weekly Signal Digest</p>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>W{parsed.week} · {periodFull}</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
           <span>Published {isoWeekEnd(parsed.year, parsed.week).toISOString().slice(0, 10)}</span>
-          <span className="text-white/15">·</span>
-          <a href="/weekly.xml" className="text-[#00d4ff]/50 hover:text-[#00d4ff] transition-colors">RSS</a>
-          <span className="text-white/15">·</span>
-          <Link href={`/weekly/${week}/json`} className="text-violet-400/50 hover:text-violet-300 transition-colors">JSON</Link>
+          <span className="text-[#7a8296]">·</span>
+          <a href="/weekly.xml" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">RSS</a>
+          <span className="text-[#7a8296]">·</span>
+          <Link href={`/weekly/${week}/json`} className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">JSON</Link>
         </div>
 
-        <hr className="my-8 border-white/[0.06]" />
+        <hr className="my-8 border-white/[0.08]" />
 
         {/* Ecosystem this week */}
         {data.ecosystem && (
           <section className="mb-10">
-            <h2 className="text-lg font-bold text-white mb-4">Ecosystem this week</h2>
-            <div className="space-y-4 text-[15px] text-white/65 leading-[1.75] whitespace-pre-line">
+            <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Ecosystem this week</h2>
+            <div className="space-y-4 text-[15px] text-[#a3a9b8] leading-[1.75] whitespace-pre-line">
               {data.ecosystem}
             </div>
-            <p className="text-[11px] text-white/25 mt-4 leading-relaxed italic">
+            <p className="text-[12px] text-[#7a8296] mt-4 leading-relaxed italic">
               Synthesized from cross-protocol signals tracked across AI Twitter and Farcaster, {periodShort}.
             </p>
           </section>
         )}
         {!data.ecosystem && (
-          <section className="mb-10 rounded-lg border border-white/[0.07] bg-white/[0.02] px-5 py-4">
-            <p className="text-xs font-semibold uppercase tracking-widest text-white/40 mb-2">Ecosystem this week</p>
-            <p className="text-sm text-white/55 leading-relaxed">
-              Ecosystem distillation lands once weekly-digest-generator runs (Sundays 19:00 UTC). Subscribe to <a href="/weekly.xml" className="text-[#00d4ff]/80 hover:text-[#00d4ff]">RSS</a> for notifications.
+          <section className="mb-10 rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4">
+            <p className="text-[13px] font-medium text-[#7a8296] mb-2">Ecosystem this week</p>
+            <p className="text-[15px] text-[#a3a9b8] leading-relaxed">
+              Ecosystem distillation lands once weekly-digest-generator runs (Sundays 19:00 UTC). Subscribe to <a href="/weekly.xml" className="text-[#a3a9b8] hover:text-[#a3a9b8]">RSS</a> for notifications.
             </p>
           </section>
         )}
 
         {/* Where the rankings stand */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Where the rankings stand</h2>
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Where the rankings stand</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[
               { key: 'model_family', label: 'Model Families', color: '#a78bfa', href: '/rankings/model-families' },
@@ -287,11 +287,11 @@ export default async function WeeklyDynamicPage({ params }) {
               const t = data.top[key]
               return (
                 <Link key={key} href={href}
-                      className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3 hover:bg-white/[0.04] transition-colors"
+                      className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3 hover:bg-white/[0.04] transition-colors"
                       style={{ borderLeftColor: color, borderLeftWidth: 2 }}>
-                  <p className="text-xs font-mono font-semibold mb-1" style={{ color }}>{label}</p>
-                  <p className="text-sm text-white/75">
-                    {t ? <>{t.name}<span className="text-white/85 font-mono font-semibold"> · {t.score}</span></> : '—'}
+                  <p className="text-[13px] font-mono font-medium mb-1" style={{ color }}>{label}</p>
+                  <p className="text-[15px] text-[#a3a9b8]">
+                    {t ? <>{t.name}<span className="text-[#eef0f5] font-mono font-medium"> · {t.score}</span></> : '—'}
                   </p>
                 </Link>
               )
@@ -302,14 +302,14 @@ export default async function WeeklyDynamicPage({ params }) {
         {/* Top movers — Up only (Down hidden when there's no negative movement) */}
         {data.topUp.length > 0 && (
           <section className="mb-10">
-            <h2 className="text-lg font-bold text-white mb-4">Top movers</h2>
-            <div className="rounded-lg border border-white/[0.07] bg-white/[0.02]">
-              <p className="px-4 pt-3 text-[11px] uppercase tracking-wider font-mono text-[#39ff14]/70">Up</p>
+            <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Top movers</h2>
+            <div className="rounded-lg border border-white/[0.08] bg-[#11141c]">
+              <p className="px-4 pt-3 text-[12px] font-mono text-[#a3a9b8]">Up</p>
               <div className="divide-y divide-white/[0.04]">
                 {data.topUp.map(({ handle, display_name, weekly_delta }) => (
-                  <Link key={handle} href={`/agent/${encodeURIComponent(handle)}`} className="block px-4 py-2 flex items-center justify-between gap-3 text-sm hover:bg-white/[0.02] transition-colors">
-                    <span className="text-white/85">{display_name || handle}</span>
-                    <span className="font-mono font-semibold text-[#39ff14]">↑{weekly_delta}</span>
+                  <Link key={handle} href={`/agent/${encodeURIComponent(handle)}`} className="block px-4 py-2 flex items-center justify-between gap-3 text-[15px] hover:bg-[#11141c] transition-colors">
+                    <span className="text-[#eef0f5]">{display_name || handle}</span>
+                    <span className="font-mono font-medium text-[#a3a9b8]">↑{weekly_delta}</span>
                   </Link>
                 ))}
               </div>
@@ -317,12 +317,12 @@ export default async function WeeklyDynamicPage({ params }) {
           </section>
         )}
 
-        <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-          <Link href="/rankings" className="hover:text-white/70 transition-colors">All Rankings →</Link>
-          <Link href="/methodology" className="hover:text-white/70 transition-colors">Methodology →</Link>
-          <Link href="/blog" className="hover:text-white/70 transition-colors">Blog →</Link>
-          <Link href="/agent-economy-index" className="hover:text-white/70 transition-colors">Economy index →</Link>
-          <a href="/weekly.xml" className="hover:text-white/70 transition-colors">RSS →</a>
+        <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+          <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All Rankings →</Link>
+          <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology →</Link>
+          <Link href="/blog" className="hover:text-[#a3a9b8] transition-colors">Blog →</Link>
+          <Link href="/agent-economy-index" className="hover:text-[#a3a9b8] transition-colors">Economy index →</Link>
+          <a href="/weekly.xml" className="hover:text-[#a3a9b8] transition-colors">RSS →</a>
         </div>
 
       </main>

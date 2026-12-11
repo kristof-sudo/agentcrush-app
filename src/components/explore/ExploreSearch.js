@@ -4,15 +4,7 @@ import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { useWatchlist } from '@/components/agents/WatchlistButton'
 
-const AVATAR_COLORS = [
-  'bg-violet-500/25 text-violet-300',
-  'bg-emerald-500/25 text-emerald-300',
-  'bg-sky-500/25 text-sky-300',
-  'bg-amber-500/25 text-amber-300',
-  'bg-pink-500/25 text-pink-300',
-  'bg-cyan-500/25 text-cyan-300',
-  'bg-rose-500/25 text-rose-300',
-]
+const AVATAR_COLORS = ['bg-[#1a1e28] text-[#a3a9b8]']
 function avatarColor(handle) {
   if (!handle) return AVATAR_COLORS[0]
   let h = 0
@@ -23,15 +15,13 @@ function avatarColor(handle) {
 function TierBadge({ tier }) {
   if (tier === 'evidence_ranked') {
     return (
-      <span className="shrink-0 rounded border border-[rgba(57,255,20,0.35)] bg-[rgba(57,255,20,0.08)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider" style={{ color: '#39ff14' }}>
-        Evidence
+      <span className="flex shrink-0 items-center gap-1.5 text-[12px] text-[#a3a9b8]">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#4cc38a]" />Ranked
       </span>
     )
   }
   return (
-    <span className="shrink-0 rounded border border-white/[0.1] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-white/30">
-      Awaiting evidence
-    </span>
+    <span className="shrink-0 text-[12px] text-[#7a8296]">Not ranked yet</span>
   )
 }
 
@@ -81,30 +71,26 @@ export default function ExploreSearch({ agents = [] }) {
             value={query}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, handle, or category…"
-            className="w-full rounded-lg border bg-[rgba(255,255,255,0.04)] border-[rgba(255,255,255,0.08)] pl-9 pr-4 py-2 font-mono text-sm text-white/80 placeholder-white/25 outline-none transition focus:border-[rgba(233,30,128,0.4)]"
+            className="w-full rounded-lg border bg-[rgba(255,255,255,0.04)] border-white/[0.08] pl-9 pr-4 py-2 font-mono text-[15px] text-[#eef0f5] placeholder-white/25 outline-none transition focus:border-white/[0.08]"
           />
-          <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-[#7a8296]" width="14" height="14" viewBox="0 0 14 14" fill="none">
             <circle cx="6" cy="6" r="4.5" stroke="currentColor" strokeWidth="1.5" />
             <path d="M10 10L13 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
           {query && (
-            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60">✕</button>
+            <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7a8296] hover:text-[#a3a9b8]">✕</button>
           )}
         </div>
         <div className="flex items-center gap-1.5">
           {[
-            { key: 'all', label: `All (${agents.length})` },
-            { key: 'evidence', label: `Evidence (${evidenceCount})` },
-            { key: 'indexed', label: `Awaiting evidence (${indexedCount})` },
+            { key: 'all', label: 'All' },
+            { key: 'evidence', label: 'Ranked on evidence' },
+            { key: 'indexed', label: 'Not ranked yet' },
           ].map((f) => (
             <button
               key={f.key}
               onClick={() => setTier(f.key)}
-              className={`px-2.5 py-1.5 rounded-md border font-mono text-xs transition-colors ${
-                showTier === f.key
-                  ? 'border-[#e91e80] bg-[rgba(233,30,128,0.15)] text-[#e91e80]'
-                  : 'border-white/10 bg-transparent text-white/50 hover:text-white'
-              }`}
+              className={`px-2.5 py-1.5 rounded-md border font-mono text-xs transition-colors ${ showTier === f.key ? 'border-[#e91e80] bg-[rgba(233,30,128,0.15)] text-[#e91e80]' : 'border-white/10 bg-transparent text-white/50 hover:text-white' }`}
             >
               {f.label}
             </button>
@@ -113,7 +99,7 @@ export default function ExploreSearch({ agents = [] }) {
       </div>
 
       {/* Result count */}
-      <p className="font-mono text-[11px] text-white/25 mb-3">
+      <p className="font-mono text-[12px] text-[#7a8296] mb-3">
         {filtered.length} agent{filtered.length !== 1 ? 's' : ''}
         {query.trim() ? ` matching "${query.trim()}"` : ''}
       </p>
@@ -125,7 +111,7 @@ export default function ExploreSearch({ agents = [] }) {
           return (
             <div
               key={agent.id || agent.handle}
-              className="flex items-center gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 hover:bg-white/[0.04] hover:border-white/[0.1] transition-colors min-w-0"
+              className="flex items-center gap-2.5 rounded-lg border border-white/[0.08] bg-[#11141c] px-3 py-2.5 hover:bg-white/[0.04] hover:border-white/[0.1] transition-colors min-w-0"
             >
             <Link
               href={`/agent/${encodeURIComponent(agent.handle)}`}
@@ -134,13 +120,13 @@ export default function ExploreSearch({ agents = [] }) {
               {/* Rank / avatar */}
               <div className="shrink-0 flex flex-col items-center gap-0.5 w-8">
                 {agent.tier === 'evidence_ranked' && agent.v2_rank ? (
-                  <span className="font-mono text-[10px] font-bold tabular-nums" style={{ color: '#39ff14' }}>#{agent.v2_rank}</span>
+                  <span className="font-mono text-[12px] font-medium tabular-nums" style={{ color: '#a3a9b8' }}>#{agent.v2_rank}</span>
                 ) : (
                   <div className={`h-7 w-7 rounded border border-white/[0.07] flex items-center justify-center overflow-hidden ${agent.avatar_url ? 'bg-white/[0.04]' : avatarColor(agent.handle)}`}>
                     {agent.avatar_url ? (
                       <img src={agent.avatar_url} alt={displayName} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                     ) : (
-                      <span className="font-mono text-[9px] font-bold">{displayName[0].toUpperCase()}</span>
+                      <span className="font-mono text-[12px] font-medium">{displayName[0].toUpperCase()}</span>
                     )}
                   </div>
                 )}
@@ -149,15 +135,15 @@ export default function ExploreSearch({ agents = [] }) {
               {/* Info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="font-mono text-[11px] font-semibold text-white/85 truncate">{displayName}</span>
+                  <span className="font-mono text-[12px] font-medium text-[#eef0f5] truncate">{displayName}</span>
                   <TierBadge tier={agent.tier} />
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
                   {agent.archetype && (
-                    <span className="font-mono text-[9px] text-white/30 truncate">{agent.archetype}</span>
+                    <span className="font-mono text-[12px] text-[#7a8296] truncate">{agent.archetype}</span>
                   )}
                   {agent.tier === 'evidence_ranked' && agent.v2_score != null && (
-                    <span className="font-mono text-[9px] tabular-nums" style={{ color: '#39ff14', opacity: 0.7 }}>
+                    <span className="font-mono text-[12px] tabular-nums" style={{ color: '#7a8296' }}>
                       {Number(agent.v2_score).toFixed(1)}
                     </span>
                   )}
@@ -183,7 +169,7 @@ export default function ExploreSearch({ agents = [] }) {
                   href={agent.website_url || agent.github_url}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="shrink-0 text-white/20 hover:text-white/55 transition-colors"
+                  className="shrink-0 text-[#7a8296] hover:text-[#a3a9b8] transition-colors"
                   aria-label="External link"
                 >
                   <svg width="10" height="10" viewBox="0 0 11 11" fill="none">
@@ -200,13 +186,13 @@ export default function ExploreSearch({ agents = [] }) {
         <div className="flex items-center justify-center gap-3 mt-5">
           <button
             onClick={() => setVisibleCount((c) => c + CHUNK * 4)}
-            className="rounded-lg border border-white/15 bg-white/[0.03] px-4 py-2 font-mono text-xs text-white/60 hover:text-white hover:border-white/30 transition-colors"
+            className="rounded-lg border border-white/15 bg-[#11141c] px-4 py-2 font-mono text-[13px] text-[#a3a9b8] hover:text-[#eef0f5] hover:border-white/30 transition-colors"
           >
             Show more ({remaining.toLocaleString()} left)
           </button>
           <button
             onClick={() => setVisibleCount(filtered.length)}
-            className="font-mono text-xs text-white/30 hover:text-white/60 underline underline-offset-2 transition-colors"
+            className="font-mono text-[13px] text-[#7a8296] hover:text-[#a3a9b8] underline underline-offset-2 transition-colors"
           >
             Show all
           </button>
@@ -215,15 +201,15 @@ export default function ExploreSearch({ agents = [] }) {
 
       {filtered.length === 0 && (
         <div className="text-center py-12">
-          <p className="font-mono text-sm text-white/30">No agents match your search.</p>
+          <p className="font-mono text-[15px] text-[#7a8296]">No agents match your search.</p>
           <div className="mt-2 flex items-center justify-center gap-4">
             {query && (
-              <button onClick={() => setSearch('')} className="font-mono text-xs text-white/40 underline underline-offset-2">
+              <button onClick={() => setSearch('')} className="font-mono text-[13px] text-[#7a8296] underline underline-offset-2">
                 Clear search
               </button>
             )}
             {query && showTier !== 'all' && (
-              <button onClick={() => setTier('all')} className="font-mono text-xs text-white/40 underline underline-offset-2">
+              <button onClick={() => setTier('all')} className="font-mono text-[13px] text-[#7a8296] underline underline-offset-2">
                 Search all tiers
               </button>
             )}

@@ -42,7 +42,7 @@ function selfUrl(sp) {
 export async function generateMetadata({ searchParams }) {
   const sp = await searchParams
   const title = str(sp.title, 80) || 'AgentCrush'
-  const description = str(sp.subtitle, 160) || 'Market intelligence for the agent economy.'
+  const description = str(sp.subtitle, 160) || 'The background check for AI agents.'
   const to = safePath(str(sp.to, 300))
   return {
     title: `${title} · AgentCrush`,

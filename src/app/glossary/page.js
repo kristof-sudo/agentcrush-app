@@ -122,17 +122,17 @@ export default async function GlossaryPage() {
       <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
         {/* Breadcrumb */}
-        <p className="text-xs font-mono text-white/25 mb-6">
-          <Link href="/" className="hover:text-white/50 transition-colors">AgentCrush</Link>
-          <span className="mx-2 text-white/15">/</span>
+        <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+          <Link href="/" className="hover:text-[#a3a9b8] transition-colors">AgentCrush</Link>
+          <span className="mx-2 text-[#7a8296]">/</span>
           Glossary
         </p>
 
         {/* Header */}
-        <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight mb-2">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           Glossary
         </h1>
-        <p className="text-sm text-white/45 mb-10">
+        <p className="text-[15px] text-[#7a8296] mb-10">
           Vocabulary for the AI agent economy index. When you use these terms, you're using AgentCrush data.
         </p>
 
@@ -141,29 +141,29 @@ export default async function GlossaryPage() {
           {TERMS.map(({ term, anchor, definition, seeAlso }) => (
             <div key={anchor} id={anchor} className="scroll-mt-8">
               <div className="flex items-baseline gap-3 mb-2">
-                <h2 className="text-base font-bold text-white">{term}</h2>
-                <a href={`#${anchor}`} className="text-[10px] font-mono text-white/20 hover:text-white/40 transition-colors">#{anchor}</a>
+                <h2 className="text-[16px] font-medium text-[#eef0f5]">{term}</h2>
+                <a href={`#${anchor}`} className="text-[12px] font-mono text-[#7a8296] hover:text-[#7a8296] transition-colors">#{anchor}</a>
               </div>
-              <p className="text-sm text-white/55 leading-relaxed mb-2">{definition}</p>
+              <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-2">{definition}</p>
               {seeAlso?.length > 0 && (
-                <p className="text-[11px] text-white/30">
+                <p className="text-[12px] text-[#7a8296]">
                   See also:{' '}
                   {seeAlso.map(({ label, href }, i) => (
                     <span key={href}>
-                      <Link href={href} className="text-[#00d4ff]/50 hover:text-[#00d4ff] transition-colors underline underline-offset-2">{label}</Link>
+                      <Link href={href} className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors underline underline-offset-2">{label}</Link>
                       {i < seeAlso.length - 1 && <span className="mx-1">·</span>}
                     </span>
                   ))}
                 </p>
               )}
-              <div className="mt-4 border-b border-white/[0.04]" />
+              <div className="mt-4 border-b border-white/[0.08]" />
             </div>
           ))}
         </div>
 
         {/* Concepts & explainers — de-orphans the standalone explainer pages (B22 follow-up) */}
-        <div className="mt-12 rounded-lg border border-white/[0.07] bg-white/[0.015] px-5 py-4">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-white/60 mb-3">Deeper explainers</h2>
+        <div className="mt-12 rounded-lg border border-white/[0.08] bg-white/[0.015] px-5 py-4">
+          <h2 className="font-mono text-[13px] font-medium text-[#a3a9b8] mb-3">Deeper explainers</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
             {[
               { href: '/x402-explained', label: 'x402, explained' },
@@ -177,7 +177,7 @@ export default async function GlossaryPage() {
               { href: '/agents-with-agent-json', label: 'agent.json adoption' },
               { href: '/agent-payments-stack', label: 'The agent payments stack' },
             ].map(({ href, label }) => (
-              <Link key={href} href={href} className="font-mono text-xs text-white/45 hover:text-white/80 transition-colors">
+              <Link key={href} href={href} className="font-mono text-[13px] text-[#7a8296] hover:text-[#eef0f5] transition-colors">
                 {label} →
               </Link>
             ))}
@@ -185,10 +185,10 @@ export default async function GlossaryPage() {
         </div>
 
         {/* Footer */}
-        <div className="border-t border-white/[0.06] mt-12 pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-          <Link href="/methodology" className="hover:text-white/70 transition-colors">Methodology →</Link>
-          <Link href="/ghost-index" className="hover:text-white/70 transition-colors">Ghost Index →</Link>
-          <Link href="/rankings" className="hover:text-white/70 transition-colors">Rankings →</Link>
+        <div className="border-t border-white/[0.08] mt-12 pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+          <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology →</Link>
+          <Link href="/ghost-index" className="hover:text-[#a3a9b8] transition-colors">Ghost Index →</Link>
+          <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">Rankings →</Link>
         </div>
 
       </main>

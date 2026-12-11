@@ -93,20 +93,20 @@ export default function ApiDocsPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 md:px-6">
       <div className="mb-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-violet-400 mb-2">
+        <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">
           API
         </p>
-        <h1 className="text-3xl font-bold text-white tracking-tight">AgentCrush API</h1>
-        <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-white/30 mb-3">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>AgentCrush API</h1>
+        <p className="mt-1 text-[13px] font-medium text-[#7a8296] mb-3">
           Evidence Ranking · Activity · Cross-Protocol Intelligence
         </p>
-        <p className="mt-3 text-sm text-white/50 max-w-xl">
+        <p className="mt-3 text-[15px] text-[#a3a9b8] max-w-xl">
           Machine-readable agent intelligence endpoints — tier, rank, score, and activity history. Pay-per-call via the{' '}
           <a
             href="https://docs.cdp.coinbase.com/x402"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-violet-400 hover:text-violet-300 transition-colors"
+            className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors"
           >
             x402 protocol
           </a>{' '}
@@ -116,43 +116,43 @@ export default function ApiDocsPage() {
 
       {/* How payment works */}
       <section id="payment" className="mb-10">
-        <h2 className="text-lg font-semibold text-white mb-4 scroll-mt-24">How payment works</h2>
-        <div className="text-sm text-white/60 leading-relaxed space-y-3">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4 scroll-mt-24">How payment works</h2>
+        <div className="text-[15px] text-[#a3a9b8] leading-relaxed space-y-3">
           <p>
             These endpoints use the{' '}
             <a
               href="https://docs.cdp.coinbase.com/x402"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-violet-400 hover:text-violet-300"
+              className="text-[#a3a9b8] hover:text-[#a3a9b8]"
             >
               x402 standard
             </a>
             . If you call an endpoint without a valid payment, it returns{' '}
-            <code className="text-violet-300 bg-white/[0.06] px-1 rounded">402 Payment Required</code>{' '}
+            <code className="text-[#a3a9b8] bg-white/[0.06] px-1 rounded">402 Payment Required</code>{' '}
             with payment instructions in the response headers.
           </p>
           <p>
             To pay, attach a valid{' '}
-            <code className="text-violet-300 bg-white/[0.06] px-1 rounded">X-PAYMENT</code> header
+            <code className="text-[#a3a9b8] bg-white/[0.06] px-1 rounded">X-PAYMENT</code> header
             to your request. The{' '}
             <a
               href="https://docs.cdp.coinbase.com/x402"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-violet-400 hover:text-violet-300"
+              className="text-[#a3a9b8] hover:text-[#a3a9b8]"
             >
               x402 buyer SDK
             </a>{' '}
             handles this automatically — works with CDP Server Wallets, EIP-3009 capable USDC
             wallets, and any x402-compatible client.
           </p>
-          <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3 space-y-1.5">
-            <p className="text-xs font-semibold text-white/70">Payment details</p>
-            <p className="text-xs text-white/45">Network: Base mainnet (eip155:8453)</p>
-            <p className="text-xs text-white/45">Token: USDC</p>
-            <p className="text-xs text-white/45">Scheme: exact</p>
-            <p className="text-xs text-white/45 font-mono break-all">
+          <div className="rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 space-y-1.5">
+            <p className="text-[13px] font-medium text-[#a3a9b8]">Payment details</p>
+            <p className="text-[13px] text-[#7a8296]">Network: Base mainnet (eip155:8453)</p>
+            <p className="text-[13px] text-[#7a8296]">Token: USDC</p>
+            <p className="text-[13px] text-[#7a8296]">Scheme: exact</p>
+            <p className="text-[13px] text-[#7a8296] font-mono break-all">
               Receiving: 0x58e632Fa698383820FFC22156352C9836790E2c0
             </p>
           </div>
@@ -161,36 +161,36 @@ export default function ApiDocsPage() {
 
       {/* Endpoints */}
       <section id="endpoints" className="mb-10">
-        <h2 className="text-lg font-semibold text-white mb-6 scroll-mt-24">Endpoints</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-6 scroll-mt-24">Endpoints</h2>
         <div className="space-y-8">
           {ENDPOINTS.map((ep) => (
             <div
               key={ep.id}
               id={ep.id}
-              className="rounded-xl border border-white/[0.08] bg-white/[0.02] overflow-hidden"
+              className="rounded-xl border border-white/[0.08] bg-[#11141c] overflow-hidden"
             >
               {/* Header */}
-              <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]">
-                <span className="text-xs font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded">
+              <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.08]">
+                <span className="text-[13px] font-medium text-[#4cc38a] bg-white/[0.04] px-2 py-0.5 rounded">
                   {ep.method}
                 </span>
-                <code className="text-sm text-white/80 font-mono">{ep.path}</code>
-                <span className="ml-auto text-xs font-semibold text-violet-400 bg-violet-400/10 px-2 py-0.5 rounded shrink-0">
+                <code className="text-[15px] text-[#eef0f5] font-mono">{ep.path}</code>
+                <span className="ml-auto text-[13px] font-medium text-[#a3a9b8] bg-white/[0.04] px-2 py-0.5 rounded shrink-0">
                   {ep.price}
                 </span>
               </div>
 
               {/* Description */}
-              <div className="px-4 py-3 border-b border-white/[0.04]">
-                <p className="text-sm text-white/55">{ep.description}</p>
+              <div className="px-4 py-3 border-b border-white/[0.08]">
+                <p className="text-[15px] text-[#a3a9b8]">{ep.description}</p>
               </div>
 
               {/* Response example */}
               <div className="px-4 pt-3 pb-4">
-                <p className="text-xs text-white/30 mb-2 uppercase tracking-wide">
+                <p className="text-[13px] text-[#7a8296] mb-2 tracking-wide">
                   Example response
                 </p>
-                <pre className="text-xs text-white/60 bg-white/[0.03] rounded-lg p-3 overflow-x-auto leading-relaxed">
+                <pre className="text-[13px] text-[#a3a9b8] bg-[#11141c] rounded-lg p-3 overflow-x-auto leading-relaxed">
                   {ep.responseExample}
                 </pre>
               </div>
@@ -201,18 +201,18 @@ export default function ApiDocsPage() {
 
       {/* For AI Agents section */}
       <section id="for-agents" className="mb-10">
-        <h2 className="text-lg font-semibold text-white mb-4 scroll-mt-24">For AI agents</h2>
-        <div className="text-sm text-white/60 leading-relaxed space-y-3">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4 scroll-mt-24">For AI agents</h2>
+        <div className="text-[15px] text-[#a3a9b8] leading-relaxed space-y-3">
           <p>
             AgentCrush exposes machine-readable agent intelligence endpoints designed for use by AI agents, orchestration
             systems, wallets, and marketplaces. All endpoints are{' '}
-            <span className="text-white/80">x402-protected</span> — a{' '}
-            <code className="text-violet-300 bg-white/[0.06] px-1 rounded">402 Payment Required</code> response
+            <span className="text-[#eef0f5]">x402-protected</span> — a{' '}
+            <code className="text-[#a3a9b8] bg-white/[0.06] px-1 rounded">402 Payment Required</code> response
             is expected until a valid payment is attached.
           </p>
           <p>
             Every response includes a{' '}
-            <code className="text-violet-300 bg-white/[0.06] px-1 rounded">tier</code> field:
+            <code className="text-[#a3a9b8] bg-white/[0.06] px-1 rounded">tier</code> field:
           </p>
           <div className="space-y-2">
             {[
@@ -220,9 +220,9 @@ export default function ApiDocsPage() {
               { value: 'indexed', color: 'rgba(255,255,255,0.5)', border: 'rgba(255,255,255,0.1)', bg: 'rgba(255,255,255,0.02)', desc: 'Tracked but limited evidence. Score and rank may be absent or low-confidence.' },
               { value: 'archived', color: 'rgba(255,255,255,0.3)', border: 'rgba(255,255,255,0.07)', bg: 'rgba(0,0,0,0)', desc: 'Reserved for future use.' },
             ].map((t) => (
-              <div key={t.value} className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-xs" style={{ border: `1px solid ${t.border}`, background: t.bg }}>
-                <code className="font-bold shrink-0 mt-0.5" style={{ color: t.color }}>{t.value}</code>
-                <span className="text-white/40">{t.desc}</span>
+              <div key={t.value} className="flex items-start gap-3 rounded-lg px-3 py-2.5 text-[13px]" style={{ border: `1px solid ${t.border}`, background: t.bg }}>
+                <code className="font-medium shrink-0 mt-0.5" style={{ color: t.color }}>{t.value}</code>
+                <span className="text-[#7a8296]">{t.desc}</span>
               </div>
             ))}
           </div>
@@ -231,7 +231,7 @@ export default function ApiDocsPage() {
           </p>
           <p>
             Bazaar discovery metadata is present on all endpoints. Use{' '}
-            <Link href="/for-agents" className="text-violet-400 hover:text-violet-300 transition-colors">
+            <Link href="/for-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
               the For Agents page →
             </Link>{' '}
             for a fuller integration overview.
@@ -241,8 +241,8 @@ export default function ApiDocsPage() {
 
       {/* Error codes */}
       <section id="errors" className="mb-10">
-        <h2 className="text-lg font-semibold text-white mb-4 scroll-mt-24">Error codes</h2>
-        <div className="text-sm text-white/60 leading-relaxed">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4 scroll-mt-24">Error codes</h2>
+        <div className="text-[15px] text-[#a3a9b8] leading-relaxed">
           <div className="space-y-2">
             {[
               { code: '402', label: 'Payment Required', desc: 'No valid x402 payment provided. Check response headers for payment instructions.' },
@@ -251,11 +251,11 @@ export default function ApiDocsPage() {
             ].map((e) => (
               <div
                 key={e.code}
-                className="flex items-start gap-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5"
+                className="flex items-start gap-3 rounded-lg border border-white/[0.08] bg-[#11141c] px-3 py-2.5"
               >
-                <code className="text-xs font-bold text-amber-400 w-8 shrink-0">{e.code}</code>
-                <span className="text-xs font-medium text-white/70 w-32 shrink-0">{e.label}</span>
-                <span className="text-xs text-white/40">{e.desc}</span>
+                <code className="text-[13px] font-medium text-[#d4a24c] w-8 shrink-0">{e.code}</code>
+                <span className="text-[13px] font-medium text-[#a3a9b8] w-32 shrink-0">{e.label}</span>
+                <span className="text-[13px] text-[#7a8296]">{e.desc}</span>
               </div>
             ))}
           </div>
@@ -264,27 +264,27 @@ export default function ApiDocsPage() {
 
       {/* Resources */}
       <section id="resources" className="mb-10">
-        <h2 className="text-lg font-semibold text-white mb-4 scroll-mt-24">Resources</h2>
-        <div className="text-sm text-white/60 leading-relaxed space-y-2">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4 scroll-mt-24">Resources</h2>
+        <div className="text-[15px] text-[#a3a9b8] leading-relaxed space-y-2">
           <p>
             <a
               href="https://docs.cdp.coinbase.com/x402"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-violet-400 hover:text-violet-300 transition-colors"
+              className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors"
             >
               x402 buyer integration guide →
             </a>{' '}
             — how to construct payments and use the x402 client SDK.
           </p>
           <p>
-            <Link href="/rankings" className="text-violet-400 hover:text-violet-300 transition-colors">
+            <Link href="/rankings" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
               AgentCrush rankings →
             </Link>{' '}
             — browse the agent index to find valid handles.
           </p>
           <p>
-            <Link href="/how-it-works" className="text-violet-400 hover:text-violet-300 transition-colors">
+            <Link href="/how-it-works" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
               How scores work →
             </Link>{' '}
             — methodology behind visibility, reputation, and weekly delta.
@@ -292,11 +292,11 @@ export default function ApiDocsPage() {
         </div>
       </section>
 
-      <div className="mt-8 flex flex-wrap gap-3 border-t border-white/[0.06] pt-8">
-        <Link href="/rankings" className="text-xs font-semibold text-violet-400 hover:text-violet-300 transition-colors">
+      <div className="mt-8 flex flex-wrap gap-3 border-t border-white/[0.08] pt-8">
+        <Link href="/rankings" className="text-[13px] font-medium text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
           ← Browse agents
         </Link>
-        <Link href="/how-it-works" className="text-xs font-semibold text-white/40 hover:text-white/70 transition-colors">
+        <Link href="/how-it-works" className="text-[13px] font-medium text-[#7a8296] hover:text-[#a3a9b8] transition-colors">
           How rankings work →
         </Link>
       </div>

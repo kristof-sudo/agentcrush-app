@@ -91,7 +91,7 @@ const CURATED = [
   {
     week: '2026-W23',
     label: 'W23 · June 2–8, 2026',
-    summary: 'MCP Server Index launches as the 5th category ranking. ERC-8004 trust layer tooling arrives in a cluster (Boon, Argus, avisradar). Autonomous pipeline — 8 timers — goes live.',
+    summary: 'MCP Server Index launches as the 5th category ranking. ERC-8004 trust layer tooling arrives in a cluster (Boon, Argus, avisradar).',
     href: '/weekly/2026-W23',
   },
   {
@@ -162,20 +162,20 @@ export default async function WeeklyIndexPage() {
     <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
       <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#00d4ff]/70 mb-2">
+        <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">
           Digest Archive
         </p>
-        <h1 className="text-2xl font-bold text-white tracking-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           AgentCrush Weekly
         </h1>
-        <p className="mt-2 text-sm text-white/40 leading-relaxed max-w-lg">
+        <p className="mt-2 text-[15px] text-[#7a8296] leading-relaxed max-w-lg">
           Ranking moves, ecosystem signals, and protocol activity from the AgentCrush index.
           Now published monthly as State of the Index.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <a
             href="/weekly.xml"
-            className="text-xs font-mono text-[#00d4ff]/70 hover:text-[#00d4ff] transition-colors border border-[#00d4ff]/20 rounded px-3 py-1.5"
+            className="text-[13px] font-mono text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors border border-white/[0.08] rounded px-3 py-1.5"
           >
             RSS feed →
           </a>
@@ -187,15 +187,15 @@ export default async function WeeklyIndexPage() {
           <Link
             key={issue.week}
             href={issue.href}
-            className="block rounded-lg border border-white/[0.07] bg-white/[0.02] px-5 py-4 hover:border-white/[0.14] hover:bg-white/[0.04] transition-colors group"
+            className="block rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 hover:border-white/[0.14] hover:bg-white/[0.04] transition-colors group"
           >
             <div className="flex items-baseline gap-3 mb-1">
-              <span className="text-xs font-mono text-[#00d4ff]/70">{issue.label}</span>
+              <span className="text-[13px] font-mono text-[#a3a9b8]">{issue.label}</span>
             </div>
-            <p className="text-sm text-white/60 leading-relaxed group-hover:text-white/80 transition-colors">
+            <p className="text-[15px] text-[#a3a9b8] leading-relaxed group-hover:text-[#eef0f5] transition-colors">
               {issue.summary}
             </p>
-            <p className="text-xs font-mono text-violet-400/50 mt-2 group-hover:text-violet-300 transition-colors">
+            <p className="text-[13px] font-mono text-[#a3a9b8] mt-2 group-hover:text-[#a3a9b8] transition-colors">
               Read →
             </p>
           </Link>

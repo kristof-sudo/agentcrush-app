@@ -47,9 +47,9 @@ export default function McpCoverage() {
     <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
       {/* Breadcrumb */}
-      <p className="text-xs font-mono text-white/25 mb-8">
-        <Link href="/blog" className="hover:text-white/50 transition-colors">Blog</Link>
-        <span className="mx-2 text-white/15">/</span>
+      <p className="text-[13px] font-mono text-[#7a8296] mb-8">
+        <Link href="/blog" className="hover:text-[#a3a9b8] transition-colors">Blog</Link>
+        <span className="mx-2 text-[#7a8296]">/</span>
         MCP coverage gap
       </p>
 
@@ -64,32 +64,32 @@ export default function McpCoverage() {
       />
 
       {/* Title block */}
-      <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+      <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
         MCP servers are 100% alive. Why we only index 15.
       </h1>
-      <p className="mt-3 text-base text-white/45 italic leading-relaxed">
+      <p className="mt-3 text-[16px] text-[#7a8296] italic leading-relaxed">
         The Ghost Index runs nightly across every category. Across 1,394 indexed agents,
         58.8% respond to a live endpoint probe. MCP servers: 100%. That number sounds like
         a quality story. It&apos;s actually a selection story — and the gap between those
         15 entries and the real MCP ecosystem is more interesting than the liveness rate.
       </p>
-      <div className="mt-4 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+      <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
         <span>July 10, 2026</span>
-        <span className="text-white/15">·</span>
+        <span className="text-[#7a8296]">·</span>
         <span>Kris</span>
       </div>
 
-      <hr className="my-8 border-white/[0.06]" />
+      <hr className="my-8 border-white/[0.08]" />
 
       {/* Body */}
-      <div className="space-y-5 text-[15px] text-white/65 leading-[1.75]">
+      <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75]">
 
-        <h2 className="text-lg font-semibold text-white pt-2 pb-1">The liveness number is a selection effect</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-2 pb-1">The liveness number is a selection effect</h2>
 
         <p>
           When we seeded the MCP server category in June, we added 15 servers with enough
           independent evidence to clear the ranking bar.{' '}
-          <span className="text-white/85 font-medium">
+          <span className="text-[#eef0f5] font-medium">
             All 15 respond to a live endpoint probe tonight.
           </span>{' '}
           The overall Ghost Index for all 1,394 indexed agents is 58.8% — 572 agents
@@ -118,13 +118,13 @@ export default function McpCoverage() {
           independent corroboration to say something confident about them.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">How we scored the 15</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">How we scored the 15</h2>
 
         <p>
           MCP server scoring uses five signals weighted by reliability:
         </p>
 
-        <div className="rounded-lg border border-white/[0.08] bg-white/[0.02] px-5 py-4 my-4 space-y-2">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 my-4 space-y-2">
           {[
             { signal: 'GitHub stars', weight: '30%', why: 'Organic adoption signal, hard to inflate' },
             { signal: 'Tool count', weight: '25%', why: 'Depth of the server — how much it can do' },
@@ -133,10 +133,10 @@ export default function McpCoverage() {
             { signal: 'Repository followers', weight: '10%', why: 'Watch signal — developers tracking updates' },
           ].map(({ signal, weight, why }) => (
             <div key={signal} className="flex items-start gap-3">
-              <span className="shrink-0 font-mono text-xs text-orange-400 w-8 pt-0.5">{weight}</span>
+              <span className="shrink-0 font-mono text-[13px] text-[#a3a9b8] w-8 pt-0.5">{weight}</span>
               <div>
-                <span className="text-white/80 text-sm font-medium">{signal}</span>
-                <span className="text-white/40 text-xs ml-2">— {why}</span>
+                <span className="text-[#eef0f5] text-[15px] font-medium">{signal}</span>
+                <span className="text-[#7a8296] text-[13px] ml-2">— {why}</span>
               </div>
             </div>
           ))}
@@ -157,7 +157,7 @@ export default function McpCoverage() {
           looked at it. Those filters select for ongoing maintenance.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">The gap between 15 and the ecosystem</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">The gap between 15 and the ecosystem</h2>
 
         <p>
           MCP launched in November 2024. By mid-2026, public registries track hundreds of
@@ -173,7 +173,7 @@ export default function McpCoverage() {
           statement defensible. A server with 80 GitHub stars, listed on one registry,
           and last committed to four months ago is not something we can confidently say
           is{' '}
-          <span className="text-white/85 font-medium">better or worse</span>{' '}
+          <span className="text-[#eef0f5] font-medium">better or worse</span>{' '}
           than another one. We can only say it exists.
         </p>
 
@@ -185,7 +185,7 @@ export default function McpCoverage() {
           improve that surface — it adds noise.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">What the coverage roadmap looks like</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">What the coverage roadmap looks like</h2>
 
         <p>
           The B8 ingestion pipeline — a fetch-and-evidence-check runner we built in June —
@@ -207,8 +207,8 @@ export default function McpCoverage() {
           concrete:
         </p>
 
-        <div className="rounded-lg border border-orange-500/20 bg-orange-500/[0.04] px-5 py-4 my-4 space-y-2">
-          <p className="text-xs font-mono font-bold text-orange-400/80 uppercase tracking-wider mb-3">
+        <div className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-5 py-4 my-4 space-y-2">
+          <p className="text-[13px] font-mono font-medium text-[#a3a9b8] mb-3">
             Evidence thresholds for MCP server inclusion
           </p>
           {[
@@ -217,8 +217,8 @@ export default function McpCoverage() {
             'Listed on at least two public registries (official, Smithery, mcp.so, Glama)',
           ].map((item, i) => (
             <div key={i} className="flex items-start gap-2">
-              <span className="text-orange-400/60 font-mono text-xs mt-0.5">→</span>
-              <span className="text-white/65 text-sm">{item}</span>
+              <span className="text-[#a3a9b8] font-mono text-[13px] mt-0.5">→</span>
+              <span className="text-[#a3a9b8] text-[15px]">{item}</span>
             </div>
           ))}
         </div>
@@ -226,18 +226,18 @@ export default function McpCoverage() {
         <p>
           Servers that hit those thresholds will appear in the next ingestion cycle.
           You can also{' '}
-          <Link href="/submit" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">
+          <Link href="/submit" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">
             submit your agent directly
           </Link>{' '}
           to flag it for review.
         </p>
 
-        <h2 className="text-lg font-semibold text-white pt-6 pb-1">What the 100% number is actually useful for</h2>
+        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">What the 100% number is actually useful for</h2>
 
         <p>
           The 100% liveness rate for indexed MCP servers tells you something real: if
           you pick any server from our{' '}
-          <Link href="/rankings/mcp-servers" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">
+          <Link href="/rankings/mcp-servers" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">
             MCP server rankings
           </Link>
           {' '}today, you can expect its endpoint to answer. That&apos;s the practical
@@ -264,7 +264,7 @@ export default function McpCoverage() {
           That&apos;s what a representative sample looks like. We&apos;ll publish
           coverage statistics as the category grows, using the same methodology we used
           to correct{' '}
-          <Link href="/blog/agent-liveness" className="text-violet-300 underline underline-offset-2 hover:text-violet-200 transition-colors">
+          <Link href="/blog/agent-liveness" className="text-[#a3a9b8] underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">
             the Ghost Index
           </Link>
           {' '}when the original number turned out to be measuring the wrong thing.

@@ -68,7 +68,7 @@ export default async function IndexFamilyStrip({ current }) {
 
   return (
     <div className="mb-8">
-      <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-white/25 mb-2">
+      <p className="font-mono text-[12px] font-medium text-[#7a8296] mb-2">
         The AgentCrush indexes
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -93,19 +93,19 @@ export default async function IndexFamilyStrip({ current }) {
                   className={`h-1.5 w-1.5 rounded-full shrink-0 ${active ? 'animate-pulse' : ''}`}
                   style={{ background: f.color, boxShadow: active ? `0 0 6px ${f.color}` : 'none' }}
                 />
-                <span className="font-mono text-[11px] font-bold" style={{ color: active ? f.color : 'rgba(255,255,255,0.65)' }}>
+                <span className="font-mono text-[12px] font-medium" style={{ color: active ? f.color : 'rgba(255,255,255,0.65)' }}>
                   {f.label}
                 </span>
-                {active && <span className="font-mono text-[9px] text-white/30 ml-auto shrink-0">you are here</span>}
+                {active && <span className="font-mono text-[12px] text-[#7a8296] ml-auto shrink-0">you are here</span>}
               </span>
 
               <span className="block mt-1.5 font-mono">
-                <span className="text-lg font-bold tabular-nums leading-none" style={{ color: f.color }}>{f.stat}</span>
-                <span className="text-[10px] text-white/40">{f.statSuffix}</span>
+                <span className="text-[17px] font-medium tabular-nums leading-none" style={{ color: f.color }}>{f.stat}</span>
+                <span className="text-[12px] text-[#7a8296]">{f.statSuffix}</span>
               </span>
 
-              <span className="block mt-1 font-mono text-[10px] text-white/35">
-                {f.note} <span className="text-white/20 group-hover:text-white/50 transition-colors">→</span>
+              <span className="block mt-1 font-mono text-[12px] text-[#7a8296]">
+                {f.note} <span className="text-[#7a8296] group-hover:text-[#a3a9b8] transition-colors">→</span>
               </span>
             </Link>
           )

@@ -1,9 +1,9 @@
 export const metadata = {
   title: 'Explore AI Agents · AgentCrush',
-  description: 'Browse all 1,400+ AI agents indexed by AgentCrush across 5 category methodologies (developer, model families, tokenized, service, MCP servers). Evidence-ranked agents with verified signals appear first.',
+  description: 'Browse every AI agent AgentCrush tracks, across developer, model family, tokenized, service and MCP categories. Agents ranked on evidence appear first.',
   openGraph: {
     title: 'Explore AI Agents · AgentCrush',
-    description: 'Browse all 1,400+ AI agents indexed by AgentCrush. Evidence-ranked agents with verified signals appear first.',
+    description: 'Browse every AI agent AgentCrush tracks. Agents ranked on evidence appear first.',
     url: 'https://agentcrush.xyz/explore',
     siteName: 'AgentCrush',
     images: [{ url: 'https://agentcrush.xyz/og-default.png', width: 1200, height: 630, alt: 'Explore AI Agents — AgentCrush' }],
@@ -12,7 +12,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Explore AI Agents · AgentCrush',
-    description: 'Browse all 1,400+ AI agents indexed by AgentCrush.',
+    description: 'Browse every AI agent AgentCrush tracks.',
     images: ['https://agentcrush.xyz/og-default.png'],
   },
 }
@@ -76,8 +76,8 @@ export default async function ExplorePage() {
   if (agents.length === 0) {
     return (
       <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
-        <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight mb-1">Explore the agent index</h1>
-        <p className="text-sm text-white/40 mb-5">The index is refreshing — check back in a minute.</p>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>Explore the agent index</h1>
+        <p className="text-[15px] text-[#7a8296] mb-5">The index is refreshing — check back in a minute.</p>
       </main>
     )
   }
@@ -111,45 +111,28 @@ export default async function ExplorePage() {
   const top4 = agentsWithV2.filter((a) => a.tier === 'evidence_ranked' && a.v2_rank != null).slice(0, 4)
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
-      {/* Page heading — h1 for SEO + accessibility */}
-      <h1 className="text-xl md:text-2xl font-bold text-white tracking-tight mb-1">Explore the agent index</h1>
-      <p className="text-sm text-white/40 mb-5">All {agents.length} agents AgentCrush tracks across five methodologies — evidence-ranked first.</p>
+    <main className="bg-[#0b0d14]">
+      <div className="mx-auto max-w-7xl px-4 pb-24 pt-12 md:px-6 md:pt-16">
+        <div className="text-[13px] text-[#7a8296]">Explore</div>
+        <h1 className="mt-2 text-[36px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[48px]" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>Every agent we track</h1>
+        <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-[#a3a9b8]">Search the full index. Agents with enough evidence to rank come first; the rest are tracked every day until they do.</p>
 
-      {/* TIER 02 eyebrow */}
-      <div className="flex items-center gap-3 mb-3">
-        <span className="font-mono text-[9px] font-bold uppercase tracking-widest" style={{ color: '#00d4ff' }}>TIER 02 · EVIDENCE RANKED</span>
-        <div style={{ flex: 1, height: 1, background: 'rgba(0,212,255,0.2)' }} />
-        <Link href="/rankings" className="font-mono text-[9px] text-white/30 hover:text-white/55 transition-colors">
-          full rankings →
-        </Link>
-      </div>
+        {top4.length > 0 && (
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {top4.map((a) => (
+              <Link key={a.handle} href={`/agent/${encodeURIComponent(a.handle)}`}
+                className="block rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3 transition-colors hover:bg-[#1a1e28]">
+                <div className="font-mono text-[13px] tabular-nums text-[#7a8296]">#{a.v2_rank}</div>
+                <div className="mt-1 truncate text-[15px] text-[#eef0f5]">{a.display_name || a.handle}</div>
+              </Link>
+            ))}
+          </div>
+        )}
 
-      {/* Top-4 featured strip */}
-      {top4.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
-          {top4.map((a) => (
-            <Link key={a.handle} href={`/agent/${encodeURIComponent(a.handle)}`}
-              className="block rounded-lg border border-[rgba(0,212,255,0.15)] bg-[rgba(0,212,255,0.04)] px-3 py-2.5 hover:border-[rgba(0,212,255,0.3)] hover:bg-[rgba(0,212,255,0.07)] transition-all no-underline"
-            >
-              <div className="flex items-center gap-2 mb-1">
-                <span className="font-mono text-[10px] font-bold tabular-nums" style={{ color: '#00d4ff' }}>#{a.v2_rank}</span>
-              </div>
-              <div className="font-mono text-xs font-semibold text-white/80 truncate">{a.display_name || a.handle}</div>
-              <div className="font-mono text-[10px] text-white/30 truncate">@{a.handle}</div>
-            </Link>
-          ))}
+        <div className="mt-10">
+          <ExploreSearch agents={agentsWithV2} />
         </div>
-      )}
-
-      {/* TIER 01 eyebrow */}
-      <div className="flex items-center gap-3 mb-3 mt-1">
-        <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-white/25">TIER 01 · FULL INDEX</span>
-        <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.07)' }} />
-        <span className="font-mono text-[9px] text-white/25">{agents.length} agents · <span style={{ color: '#00d4ff' }}>{evidenceCount} ranked</span></span>
       </div>
-
-      <ExploreSearch agents={agentsWithV2} />
     </main>
   )
 }

@@ -127,44 +127,44 @@ export default async function UseCasePage({ params, searchParams }) {
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
       {/* Breadcrumb */}
-      <div className="mb-4 flex items-center gap-2 font-mono text-xs text-white/30">
-        <Link href="/use-cases" className="hover:text-white/60 transition-colors">Use Cases</Link>
+      <div className="mb-4 flex items-center gap-2 font-mono text-[13px] text-[#7a8296]">
+        <Link href="/use-cases" className="hover:text-[#a3a9b8] transition-colors">Use Cases</Link>
         <span>/</span>
-        <span className="text-white/50">{uc.title}</span>
+        <span className="text-[#a3a9b8]">{uc.title}</span>
       </div>
 
       {/* Header */}
       <div className="mb-3">
-        <h1 className="text-2xl font-bold text-white tracking-tight">{uc.seoTitle}</h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-white/50 leading-relaxed">{uc.description}</p>
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>{uc.seoTitle}</h1>
+        <p className="mt-1.5 max-w-2xl text-[15px] text-[#a3a9b8] leading-relaxed">{uc.description}</p>
       </div>
 
       {/* Stats strip */}
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs text-white/35">
-        <span><span className="text-white/65 tabular-nums">{allRows.length}</span> agents</span>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[13px] text-[#7a8296]">
+        <span><span className="text-[#a3a9b8] tabular-nums">{allRows.length}</span> agents</span>
         {risingCount > 0 && (
           <span style={{ color: '#4ade80' }}>↑ {risingCount} rising</span>
         )}
         {topScore > 0 && (
-          <span>top score <span className="text-white/55 tabular-nums">{topScore}</span></span>
+          <span>top score <span className="text-[#a3a9b8] tabular-nums">{topScore}</span></span>
         )}
-        <span className="text-white/15">·</span>
-        <Link href="/methodology" className="hover:text-white/55 transition-colors underline underline-offset-2">
+        <span className="text-[#7a8296]">·</span>
+        <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors underline underline-offset-2">
           methodology →
         </Link>
       </div>
 
       {/* Context panels */}
       <div className="mb-5 grid gap-3 lg:grid-cols-[1.2fr,0.8fr]">
-        <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-white/30">Why browse this segment</div>
-          <p className="mt-2 text-sm leading-relaxed text-white/50">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3">
+          <div className="text-[12px] font-medium text-[#7a8296]">Why browse this segment</div>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#a3a9b8]">
             {uc.whyBrowse || 'Use this page to quickly spot agents clustered around a practical workflow need.'}
           </p>
         </div>
-        <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-white/30">Segment context</div>
-          <p className="mt-2 text-sm leading-relaxed text-white/50">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3">
+          <div className="text-[12px] font-medium text-[#7a8296]">Segment context</div>
+          <p className="mt-2 text-[15px] leading-relaxed text-[#a3a9b8]">
             {uc.intro || 'This use case groups agents with overlapping jobs so visitors can compare them faster.'}
           </p>
         </div>
@@ -175,11 +175,7 @@ export default async function UseCasePage({ params, searchParams }) {
         <div className="mb-4 flex flex-wrap gap-1.5">
           <Link
             href={`/use-cases/${slug}`}
-            className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
-              !activeArchetype
-                ? 'border-white/25 bg-white/[0.06] text-white/80'
-                : 'border-white/[0.07] bg-transparent text-white/30 hover:text-white/55'
-            }`}
+            className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${ !activeArchetype ? 'border-white/25 bg-white/[0.06] text-white/80' : 'border-white/[0.07] bg-transparent text-white/30 hover:text-white/55' }`}
           >
             All
           </Link>
@@ -187,11 +183,7 @@ export default async function UseCasePage({ params, searchParams }) {
             <Link
               key={arch}
               href={`/use-cases/${slug}?archetype=${encodeURIComponent(arch)}`}
-              className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                activeArchetype === arch
-                  ? 'border-violet-400/35 bg-violet-500/[0.08] text-violet-200'
-                  : 'border-white/[0.07] bg-transparent text-white/30 hover:text-white/55 hover:border-white/[0.12]'
-              }`}
+              className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${ activeArchetype === arch ? 'border-violet-400/35 bg-violet-500/[0.08] text-violet-200' : 'border-white/[0.07] bg-transparent text-white/30 hover:text-white/55 hover:border-white/[0.12]' }`}
             >
               {arch}
             </Link>
@@ -203,15 +195,15 @@ export default async function UseCasePage({ params, searchParams }) {
       {rows.length > 0 ? (
         <div className="mb-6 space-y-3">
           {usedTiers.map((tier) => (
-            <div key={tier} className="rounded-lg border border-white/[0.07] bg-white/[0.02] overflow-hidden">
-              <div className="px-3 py-2 border-b border-white/[0.05] flex items-center justify-between">
+            <div key={tier} className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
+              <div className="px-3 py-2 border-b border-white/[0.08] flex items-center justify-between">
                 <span
-                  className="font-mono text-[9px] font-bold uppercase tracking-widest"
+                  className="font-mono text-[12px] font-medium"
                   style={{ color: TIER_COLOR[tier] }}
                 >
                   {tier}
                 </span>
-                <span className="font-mono text-[10px] text-white/20 tabular-nums">{byTier[tier].length}</span>
+                <span className="font-mono text-[12px] text-[#7a8296] tabular-nums">{byTier[tier].length}</span>
               </div>
               <div className="divide-y divide-white/[0.04]">
                 {byTier[tier].map((agent) => {
@@ -227,7 +219,7 @@ export default async function UseCasePage({ params, searchParams }) {
                       className="flex items-center gap-3 px-3 py-2.5 hover:bg-white/[0.025] transition-colors"
                     >
                       {/* Position */}
-                      <span className="font-mono text-xs tabular-nums w-5 text-right shrink-0 text-white/18">
+                      <span className="font-mono text-[13px] tabular-nums w-5 text-right shrink-0 text-[#7a8296]">
                         {idx}
                       </span>
 
@@ -236,22 +228,22 @@ export default async function UseCasePage({ params, searchParams }) {
                         {agent.avatar_url ? (
                           <img src={agent.avatar_url} alt={displayName} className="h-full w-full object-cover" />
                         ) : (
-                          <span className="text-[10px] font-bold">{(displayName || '?')[0].toUpperCase()}</span>
+                          <span className="text-[12px] font-medium">{(displayName || '?')[0].toUpperCase()}</span>
                         )}
                       </div>
 
                       {/* Name + archetype */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-semibold text-white truncate">{displayName}</span>
+                          <span className="text-[13px] font-medium text-[#eef0f5] truncate">{displayName}</span>
                           {agent.isVerified && (
-                            <span className="text-[9px] px-1 py-0.5 rounded border border-sky-500/30 bg-sky-500/10 text-sky-300 leading-none shrink-0">✓</span>
+                            <span className="text-[12px] px-1 py-0.5 rounded border border-white/[0.08] bg-white/[0.04] text-[#a3a9b8] leading-none shrink-0">✓</span>
                           )}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="font-mono text-[10px] text-white/22">@{agent.handle}</span>
+                          <span className="font-mono text-[12px] text-[#7a8296]">@{agent.handle}</span>
                           {archetype && !activeArchetype && (
-                            <span className="font-mono text-[9px] px-1.5 py-0.5 rounded border border-white/[0.07] bg-white/[0.03] text-white/25">{archetype}</span>
+                            <span className="font-mono text-[12px] px-1.5 py-0.5 rounded border border-white/[0.08] bg-[#11141c] text-[#7a8296]">{archetype}</span>
                           )}
                         </div>
                       </div>
@@ -259,13 +251,13 @@ export default async function UseCasePage({ params, searchParams }) {
                       {/* Score + global rank + delta */}
                       <div className="flex items-center gap-2.5 shrink-0">
                         {agent.global_rank && (
-                          <span className="font-mono text-[10px] text-white/18 tabular-nums">#{agent.global_rank}</span>
+                          <span className="font-mono text-[12px] text-[#7a8296] tabular-nums">#{agent.global_rank}</span>
                         )}
-                        <span className={`font-mono text-[11px] font-semibold tabular-nums ${scoreTextClass(agent.score_total)}`}>
+                        <span className={`font-mono text-[11px] font-medium tabular-nums ${scoreTextClass(agent.score_total)}`}>
                           {agent.score_total || '—'}
                         </span>
                         {delta !== 0 && (
-                          <span className={`font-mono text-xs font-bold tabular-nums ${delta > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                          <span className={`font-mono text-xs font-medium tabular-nums ${delta > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                             {delta > 0 ? `+${delta}` : delta}
                           </span>
                         )}
@@ -278,23 +270,23 @@ export default async function UseCasePage({ params, searchParams }) {
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-6 py-10 text-center mb-6">
-          <div className="text-white/30 text-sm">No agents match this filter.</div>
-          <Link href={`/use-cases/${slug}`} className="mt-2 inline-block font-mono text-xs text-white/25 hover:text-white/50 transition-colors">
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-6 py-10 text-center mb-6">
+          <div className="text-[#7a8296] text-[15px]">No agents match this filter.</div>
+          <Link href={`/use-cases/${slug}`} className="mt-2 inline-block font-mono text-[13px] text-[#7a8296] hover:text-[#a3a9b8] transition-colors">
             Clear filter →
           </Link>
         </div>
       )}
 
       {/* Submit CTA */}
-      <div className="rounded-lg border border-violet-500/25 bg-violet-500/[0.06] px-4 py-3 flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div className="rounded-lg border border-white/[0.08] bg-white/[0.04] px-4 py-3 flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
-          <div className="text-xs font-bold text-violet-200">Is your agent a fit for {uc.title}?</div>
-          <div className="font-mono text-[11px] text-white/35 mt-0.5">Submit for review and get listed here within 24 hours.</div>
+          <div className="text-[13px] font-medium text-[#a3a9b8]">Is your agent a fit for {uc.title}?</div>
+          <div className="font-mono text-[12px] text-[#7a8296] mt-0.5">Submit for review and get listed here within 24 hours.</div>
         </div>
         <Link
           href="/submit"
-          className="shrink-0 rounded-md border border-violet-500/40 bg-violet-500/[0.08] px-3 py-1.5 text-xs font-bold text-violet-200 hover:bg-violet-500/[0.14] transition-colors"
+          className="shrink-0 rounded-md border border-white/[0.08] bg-white/[0.04] px-3 py-1.5 text-[13px] font-medium text-[#a3a9b8] hover:bg-white/[0.04] transition-colors"
         >
           Submit Agent →
         </Link>
@@ -302,7 +294,7 @@ export default async function UseCasePage({ params, searchParams }) {
 
       {/* Other use cases */}
       <div>
-        <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-white/18 mb-3">Other Use Cases</div>
+        <div className="font-mono text-[12px] font-medium text-[#7a8296] mb-3">Other Use Cases</div>
         <div className="flex flex-wrap gap-2">
           {allSlugs.filter((s) => s !== slug).map((s) => {
             const other = getUseCase(s)
@@ -310,7 +302,7 @@ export default async function UseCasePage({ params, searchParams }) {
               <Link
                 key={s}
                 href={`/use-cases/${s}`}
-                className="rounded-md border border-white/[0.07] bg-white/[0.02] px-3 py-1.5 font-mono text-xs text-white/38 hover:text-white/70 hover:border-white/[0.12] transition-colors"
+                className="rounded-md border border-white/[0.08] bg-[#11141c] px-3 py-1.5 font-mono text-[13px] text-[#7a8296] hover:text-[#a3a9b8] hover:border-white/[0.12] transition-colors"
               >
                 {other.title}
               </Link>

@@ -175,7 +175,7 @@ export default async function CategoriesPage() {
           Categories
         </h1>
         <p style={{ fontFamily: 'monospace', fontSize: 13, color: 'rgba(255,255,255,0.4)', margin: 0 }}>
-          AI agent ecosystem by type · {totalAgents} agents tracked ·{' '}
+          AI agents by type ·{' '}
           <span style={{ color: '#4ade80', textShadow: '0 0 10px rgba(74,222,128,0.7)' }}>
             {totalRising} gaining this week
           </span>

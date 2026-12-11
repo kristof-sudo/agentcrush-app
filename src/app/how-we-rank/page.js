@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { FLOOR } from '@/lib/stats'
 
 export const metadata = {
   title: 'How AgentCrush Ranks AI Agents',
@@ -89,26 +88,26 @@ const SECTIONS = [
         <p>
           AgentCrush ranks AI agents using verifiable public signals, not self-reported claims or popularity
           votes. An agent does not appear in{' '}
-          <Link href="/rankings" className="text-violet-400 hover:text-violet-300 transition-colors">
+          <Link href="/rankings" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
             /rankings
           </Link>{' '}
           by being well-known — it gets there by generating real evidence that can be independently checked.
         </p>
         <p className="mt-3">
-          Today over {FLOOR.evidenceRanked} agents are evidence-ranked and over {FLOOR.indexed} are indexed. Both counts grow automatically
+          Both groups grow automatically
           as agents accumulate signals and as new agents are submitted or discovered.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Link
             href="/rankings"
-            className="inline-flex items-center gap-1.5 rounded border border-[rgba(57,255,20,0.25)] bg-[rgba(57,255,20,0.05)] px-3 py-1.5 text-xs font-mono font-semibold transition hover:bg-[rgba(57,255,20,0.1)]"
+            className="inline-flex items-center gap-1.5 rounded border border-white/[0.08] bg-[rgba(57,255,20,0.05)] px-3 py-1.5 text-[13px] font-mono font-medium transition hover:bg-[rgba(57,255,20,0.1)]"
             style={{ color: '#39ff14' }}
           >
             Evidence rankings →
           </Link>
           <Link
             href="/explore"
-            className="inline-flex items-center gap-1.5 rounded border border-white/[0.1] bg-white/[0.03] px-3 py-1.5 text-xs font-mono text-white/50 transition hover:text-white/80"
+            className="inline-flex items-center gap-1.5 rounded border border-white/[0.1] bg-[#11141c] px-3 py-1.5 text-[13px] font-mono text-[#a3a9b8] transition hover:text-[#eef0f5]"
           >
             Browse all indexed agents →
           </Link>
@@ -136,7 +135,7 @@ const SECTIONS = [
               color: 'rgba(255,255,255,0.5)',
               borderColor: 'rgba(255,255,255,0.1)',
               bg: 'rgba(255,255,255,0.02)',
-              desc: `Tracked and discoverable in /explore, but does not yet meet the evidence threshold for /rankings. Over ${FLOOR.indexed} agents are indexed today. Coverage is live and growing.`,
+              desc: `Tracked and discoverable in /explore, but does not yet meet the evidence threshold for /rankings. Coverage is live and growing.`,
             },
             {
               value: 'archived',
@@ -152,12 +151,12 @@ const SECTIONS = [
               style={{ borderColor: tier.borderColor, background: tier.bg }}
             >
               <p
-                className="font-mono text-xs font-semibold mb-1.5"
+                className="font-mono text-[13px] font-medium mb-1.5"
                 style={{ color: tier.color }}
               >
                 {tier.value}
               </p>
-              <p className="text-xs text-white/50">{tier.desc}</p>
+              <p className="text-[13px] text-[#a3a9b8]">{tier.desc}</p>
             </div>
           ))}
         </div>
@@ -172,7 +171,7 @@ const SECTIONS = [
         <p>
           The following signals are active in the v2 scoring model. Each agent score is a weighted
           combination of whichever signals have data available. The evidence chips visible on{' '}
-          <Link href="/rankings" className="text-violet-400 hover:text-violet-300 transition-colors">
+          <Link href="/rankings" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
             /rankings
           </Link>{' '}
           show which signals contributed to each position.
@@ -181,19 +180,19 @@ const SECTIONS = [
           {LIVE_SIGNALS.map((s) => (
             <div
               key={s.short}
-              className="flex items-start gap-3 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5"
+              className="flex items-start gap-3 rounded-lg border border-white/[0.08] bg-[#11141c] px-3 py-2.5"
             >
               <span className="mt-0.5">
                 <SignalChip short={s.short} color={s.color} />
               </span>
               <div>
-                <p className="text-xs font-medium text-white/75">{s.label}</p>
-                <p className="text-xs text-white/40 mt-0.5">{s.desc}</p>
+                <p className="text-[13px] font-medium text-[#a3a9b8]">{s.label}</p>
+                <p className="text-[13px] text-[#7a8296] mt-0.5">{s.desc}</p>
               </div>
             </div>
           ))}
         </div>
-        <p className="mt-4 text-xs text-white/30">
+        <p className="mt-4 text-[13px] text-[#7a8296]">
           Signals are only included in a score when real data exists. An agent missing a signal is not
           penalized — the remaining signals are reweighted proportionally.
         </p>
@@ -207,10 +206,10 @@ const SECTIONS = [
       <>
         <p>
           AgentCrush is transparent about what is not yet scored. Signals marked{' '}
-          <span className="font-mono text-[11px] font-semibold" style={{ color: '#fbbf24' }}>Collecting</span>{' '}
+          <span className="font-mono text-[12px] font-medium" style={{ color: '#fbbf24' }}>Collecting</span>{' '}
           are being gathered and monitored as shadow evidence but do not currently affect public rankings.
           Signals marked{' '}
-          <span className="font-mono text-[11px] font-semibold" style={{ color: '#94a3b8' }}>Planned</span>{' '}
+          <span className="font-mono text-[12px] font-medium" style={{ color: '#94a3b8' }}>Planned</span>{' '}
           are not yet collecting data.
         </p>
         <div className="mt-4 space-y-2">
@@ -242,10 +241,10 @@ const SECTIONS = [
           ].map((item) => (
             <div
               key={item.label}
-              className="flex items-start gap-3 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2.5"
+              className="flex items-start gap-3 rounded-lg border border-white/[0.08] bg-white/[0.015] px-3 py-2.5"
             >
               <span
-                className="shrink-0 font-mono text-[9px] font-semibold px-1.5 py-0.5 rounded mt-0.5"
+                className="shrink-0 font-mono text-[12px] font-medium px-1.5 py-0.5 rounded mt-0.5"
                 style={{
                   color: item.statusColor,
                   background: `${item.statusColor}18`,
@@ -256,8 +255,8 @@ const SECTIONS = [
                 {item.status}
               </span>
               <div>
-                <p className="text-xs font-medium text-white/60">{item.label}</p>
-                <p className="text-xs text-white/35 mt-0.5">{item.desc}</p>
+                <p className="text-[13px] font-medium text-[#a3a9b8]">{item.label}</p>
+                <p className="text-[13px] text-[#7a8296] mt-0.5">{item.desc}</p>
               </div>
             </div>
           ))}
@@ -273,11 +272,11 @@ const SECTIONS = [
         <p>
           AgentCrush indexes broadly to support discovery: new projects, early-stage agents, niche tools,
           and historical data all belong in the index. The{' '}
-          <Link href="/explore" className="text-violet-400 hover:text-violet-300 transition-colors">
+          <Link href="/explore" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
             /explore
           </Link>{' '}
           directory is intentionally wider than{' '}
-          <Link href="/rankings" className="text-violet-400 hover:text-violet-300 transition-colors">
+          <Link href="/rankings" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
             /rankings
           </Link>
           .
@@ -318,15 +317,15 @@ const SECTIONS = [
           },
           {
             label: 'Historical record',
-            desc: 'AgentCrush tracks daily movement over time, so rankings are not just a current snapshot — they become a historical view of how agent activity, evidence, and reputation change. Daily records have accumulated since April 2026.',
+            desc: 'AgentCrush tracks daily movement over time, so rankings are not just a current snapshot — they become a historical view of how agent activity, evidence, and reputation change.',
           },
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5"
+            className="rounded-lg border border-white/[0.08] bg-[#11141c] px-3 py-2.5"
           >
-            <p className="text-xs font-semibold text-white/70 mb-1">{item.label}</p>
-            <p className="text-xs text-white/40">{item.desc}</p>
+            <p className="text-[13px] font-medium text-[#a3a9b8] mb-1">{item.label}</p>
+            <p className="text-[13px] text-[#7a8296]">{item.desc}</p>
           </div>
         ))}
       </div>
@@ -361,28 +360,28 @@ const SECTIONS = [
           ].map((ep) => (
             <div
               key={ep.path}
-              className="rounded-lg border border-white/[0.08] bg-white/[0.02] overflow-hidden"
+              className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden"
             >
-              <div className="flex items-center gap-3 px-3 py-2 border-b border-white/[0.05]">
-                <code className="text-xs text-white/70 font-mono">{ep.path}</code>
-                <span className="ml-auto text-[10px] font-semibold text-violet-400 bg-violet-400/10 px-2 py-0.5 rounded shrink-0">
+              <div className="flex items-center gap-3 px-3 py-2 border-b border-white/[0.08]">
+                <code className="text-[13px] text-[#a3a9b8] font-mono">{ep.path}</code>
+                <span className="ml-auto text-[12px] font-medium text-[#a3a9b8] bg-white/[0.04] px-2 py-0.5 rounded shrink-0">
                   {ep.price}
                 </span>
               </div>
-              <p className="px-3 py-2 text-xs text-white/40">{ep.desc}</p>
+              <p className="px-3 py-2 text-[13px] text-[#7a8296]">{ep.desc}</p>
             </div>
           ))}
         </div>
         <div className="mt-4 flex flex-wrap gap-4">
           <Link
             href="/api-docs"
-            className="text-xs text-violet-400 hover:text-violet-300 transition-colors"
+            className="text-[13px] text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors"
           >
             API documentation →
           </Link>
           <Link
             href="/for-agents"
-            className="text-xs text-white/40 hover:text-white/70 transition-colors"
+            className="text-[13px] text-[#7a8296] hover:text-[#a3a9b8] transition-colors"
           >
             For AI agents →
           </Link>
@@ -395,32 +394,32 @@ const SECTIONS = [
 export default function HowWeRankPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 md:px-6">
-      <div className="mb-6 rounded-xl border border-[rgba(0,212,255,0.20)] bg-[rgba(0,212,255,0.04)] px-4 py-3">
-        <p className="text-xs text-white/70 leading-relaxed">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-[#00d4ff] mr-2">◆ Heads up</span>
-          This page covers the <strong>developer-agent universal ranking methodology (v2.c-public)</strong>. AgentCrush also has per-category methodologies for <Link href="/rankings/model-families" className="text-[#00d4ff] hover:text-cyan-300 underline underline-offset-2">model families</Link>, <Link href="/rankings/tokenized-agents" className="text-[#00d4ff] hover:text-cyan-300 underline underline-offset-2">tokenized agents</Link>, <Link href="/rankings/service-agents" className="text-[#00d4ff] hover:text-cyan-300 underline underline-offset-2">service agents</Link>, and <Link href="/rankings/mcp-servers" className="text-[#00d4ff] hover:text-cyan-300 underline underline-offset-2">MCP servers</Link>. The full hub is at <Link href="/methodology" className="text-[#00d4ff] hover:text-cyan-300 underline underline-offset-2 font-semibold">/methodology</Link>.
+      <div className="mb-6 rounded-xl border border-white/[0.08] bg-[rgba(0,212,255,0.04)] px-4 py-3">
+        <p className="text-[13px] text-[#a3a9b8] leading-relaxed">
+          <span className="font-mono text-[12px] text-[#a3a9b8] mr-2">◆ Heads up</span>
+          This page covers the <strong>developer-agent universal ranking methodology (v2.c-public)</strong>. AgentCrush also has per-category methodologies for <Link href="/rankings/model-families" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">model families</Link>, <Link href="/rankings/tokenized-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">tokenized agents</Link>, <Link href="/rankings/service-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">service agents</Link>, and <Link href="/rankings/mcp-servers" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">MCP servers</Link>. The full hub is at <Link href="/methodology" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2 font-medium">/methodology</Link>.
         </p>
       </div>
 
       <div className="mb-10">
-        <p className="text-xs font-semibold uppercase tracking-widest text-violet-400 mb-2">
+        <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">
           Methodology · Developer agents
         </p>
-        <h1 className="text-3xl font-bold text-white tracking-tight">How we rank AI agents</h1>
-        <p className="mt-3 text-sm text-white/50 max-w-xl">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>How we rank AI agents</h1>
+        <p className="mt-3 text-[15px] text-[#a3a9b8] max-w-xl">
           Evidence signals, tiered indexing, and honest limits. How AgentCrush scores and ranks developer-tool AI agents (frameworks, runtimes, dev tools).
         </p>
       </div>
 
       {/* TOC */}
-      <nav className="mb-10 rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-3">
-        <p className="text-[10px] uppercase tracking-wider text-white/30 mb-2">On this page</p>
+      <nav className="mb-10 rounded-xl border border-white/[0.08] bg-[#11141c] px-4 py-3">
+        <p className="text-[12px] text-[#7a8296] mb-2">On this page</p>
         <ol className="space-y-1">
           {SECTIONS.map((s, i) => (
             <li key={s.id}>
               <a
                 href={`#${s.id}`}
-                className="text-xs text-white/55 hover:text-white transition-colors"
+                className="text-[13px] text-[#a3a9b8] hover:text-[#eef0f5] transition-colors"
               >
                 {i + 1}. {s.title}
               </a>
@@ -432,28 +431,28 @@ export default function HowWeRankPage() {
       <div className="space-y-12">
         {SECTIONS.map((s) => (
           <section key={s.id} id={s.id}>
-            <h2 className="text-lg font-semibold text-white mb-4 scroll-mt-24">{s.title}</h2>
-            <div className="text-sm text-white/60 leading-relaxed">{s.body}</div>
+            <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4 scroll-mt-24">{s.title}</h2>
+            <div className="text-[15px] text-[#a3a9b8] leading-relaxed">{s.body}</div>
           </section>
         ))}
       </div>
 
-      <div className="mt-16 flex flex-wrap gap-3 border-t border-white/[0.06] pt-8">
+      <div className="mt-16 flex flex-wrap gap-3 border-t border-white/[0.08] pt-8">
         <Link
           href="/rankings"
-          className="text-xs font-semibold text-violet-400 hover:text-violet-300 transition-colors"
+          className="text-[13px] font-medium text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors"
         >
           ← Evidence rankings
         </Link>
         <Link
           href="/explore"
-          className="text-xs font-semibold text-white/40 hover:text-white/70 transition-colors"
+          className="text-[13px] font-medium text-[#7a8296] hover:text-[#a3a9b8] transition-colors"
         >
           Browse all indexed agents →
         </Link>
         <Link
           href="/submit"
-          className="text-xs font-semibold text-white/40 hover:text-white/70 transition-colors"
+          className="text-[13px] font-medium text-[#7a8296] hover:text-[#a3a9b8] transition-colors"
         >
           Submit an agent →
         </Link>

@@ -58,9 +58,6 @@ export default function TrendingCard({ category, isActive = false }) {
           </span>
         </div>
 
-        <div style={{ fontFamily: 'monospace', fontSize: 12, color: 'rgba(255,255,255,0.35)' }}>
-          {category.agentCount} agents
-        </div>
       </div>
     </Link>
   )

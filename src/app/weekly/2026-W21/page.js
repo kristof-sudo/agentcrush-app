@@ -57,9 +57,9 @@ export default function W21Page() {
       <main className="mx-auto max-w-[720px] px-4 md:px-6 py-14">
 
         {/* Breadcrumb */}
-        <p className="text-xs font-mono text-white/25 mb-6">
-          <Link href="/weekly" className="hover:text-white/50 transition-colors">Weekly</Link>
-          <span className="mx-2 text-white/15">/</span>
+        <p className="text-[13px] font-mono text-[#7a8296] mb-6">
+          <Link href="/weekly" className="hover:text-[#a3a9b8] transition-colors">Weekly</Link>
+          <span className="mx-2 text-[#7a8296]">/</span>
           W21 · May 18–24, 2026
         </p>
 
@@ -74,38 +74,38 @@ export default function W21Page() {
         />
 
         {/* Header */}
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#00d4ff]/70 mb-2">
+        <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">
           Weekly Digest
         </p>
-        <h1 className="text-2xl md:text-3xl font-bold text-white leading-tight tracking-tight">
+        <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
           W21 · May 18–24, 2026
         </h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-mono text-white/30">
+        <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] font-mono text-[#7a8296]">
           <span>Published May 24, 2026</span>
-          <span className="text-white/15">·</span>
-          <a href="/weekly.xml" className="text-[#00d4ff]/50 hover:text-[#00d4ff] transition-colors">RSS</a>
-          <span className="text-white/15">·</span>
-          <Link href="/weekly/2026-W21/json" className="text-violet-400/50 hover:text-violet-300 transition-colors">JSON</Link>
+          <span className="text-[#7a8296]">·</span>
+          <a href="/weekly.xml" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">RSS</a>
+          <span className="text-[#7a8296]">·</span>
+          <Link href="/weekly/2026-W21/json" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">JSON</Link>
         </div>
 
-        <hr className="my-8 border-white/[0.06]" />
+        <hr className="my-8 border-white/[0.08]" />
 
         {/* Editorial */}
-        <div className="space-y-5 text-[15px] text-white/65 leading-[1.75] mb-10">
+        <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75] mb-10">
           <p>
             Week 21 was an infrastructure week. The index now runs four category rankings side by side —
             model families, tokenized agents, service agents, and developer agents — covering{' '}
-            <span className="text-white/85">1,338 indexed agents</span>, of which{' '}
-            <span className="text-white/85">138 are evidence-ranked</span> (7 model families, 16 tokenized,
+            <span className="text-[#eef0f5]">1,338 indexed agents</span>, of which{' '}
+            <span className="text-[#eef0f5]">138 are evidence-ranked</span> (7 model families, 16 tokenized,
             28 service, 87 developer). The shift this week wasn&apos;t a leaderboard shake-up; it was
             making each ranking explain itself.
           </p>
           <p>
             Two things landed. First, the{' '}
-            <Link href="/rankings/agent-payments-stack" className="text-[#00d4ff]/80 hover:text-[#00d4ff] underline underline-offset-2">Agent Payments Stack index</Link>{' '}
+            <Link href="/rankings/agent-payments-stack" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Agent Payments Stack index</Link>{' '}
             went live — a neutral six-layer map of who actually covers what in agent payments, from settlement to
             application. Coinbase and Stripe tie at five of six layers; Circle sits at four. Second, we shipped a{' '}
-            <span className="text-white/85">confidence tier</span> on scores: every ranked agent now carries a
+            <span className="text-[#eef0f5]">confidence tier</span> on scores: every ranked agent now carries a
             signal-coverage grade (high / medium / low / provisional), so a score built on five signals reads
             differently from one built on three. The principle is simple — a number without its sample size is
             a guess in a suit.
@@ -114,21 +114,21 @@ export default function W21Page() {
 
         {/* Where the rankings stand */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Where the rankings stand</h2>
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Where the rankings stand</h2>
 
           {/* Model families — full standings (verifiable, 7 of them) */}
-          <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-4 mb-3"
+          <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-4 mb-3"
                style={{ borderLeftColor: '#a78bfa', borderLeftWidth: 2 }}>
             <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-mono font-semibold" style={{ color: '#a78bfa' }}>Model Families</p>
-              <Link href="/rankings/model-families" className="text-[10px] font-mono text-white/30 hover:text-white/60 transition-colors">v1.4 · full ranking →</Link>
+              <p className="text-[13px] font-mono font-medium" style={{ color: '#a78bfa' }}>Model Families</p>
+              <Link href="/rankings/model-families" className="text-[12px] font-mono text-[#7a8296] hover:text-[#a3a9b8] transition-colors">v1.4 · full ranking →</Link>
             </div>
             <div className="space-y-1.5">
               {MODEL_FAMILIES.map(({ rank, name, score }) => (
-                <div key={name} className="flex items-center gap-3 text-sm">
-                  <span className="text-white/30 font-mono w-5 text-right">{rank}</span>
-                  <span className="text-white/75 flex-1">{name}</span>
-                  <span className="text-white/85 font-mono font-semibold">{score}</span>
+                <div key={name} className="flex items-center gap-3 text-[15px]">
+                  <span className="text-[#7a8296] font-mono w-5 text-right">{rank}</span>
+                  <span className="text-[#a3a9b8] flex-1">{name}</span>
+                  <span className="text-[#eef0f5] font-mono font-medium">{score}</span>
                 </div>
               ))}
             </div>
@@ -142,17 +142,17 @@ export default function W21Page() {
               { category: 'Developer', color: '#00d4ff', leader: '87 evidence-ranked', score: null, href: '/rankings/developer', meta: '1,288 tracked · v2.c' },
             ].map(({ category, color, leader, score, href, meta }) => (
               <Link key={category} href={href}
-                    className="rounded-lg border border-white/[0.07] bg-white/[0.02] px-4 py-3 hover:bg-white/[0.04] transition-colors"
+                    className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3 hover:bg-white/[0.04] transition-colors"
                     style={{ borderLeftColor: color, borderLeftWidth: 2 }}>
-                <p className="text-xs font-mono font-semibold mb-1" style={{ color }}>{category}</p>
-                <p className="text-sm text-white/75">
-                  {leader}{score != null && <span className="text-white/85 font-mono font-semibold"> · {score}</span>}
+                <p className="text-[13px] font-mono font-medium mb-1" style={{ color }}>{category}</p>
+                <p className="text-[15px] text-[#a3a9b8]">
+                  {leader}{score != null && <span className="text-[#eef0f5] font-mono font-medium"> · {score}</span>}
                 </p>
-                <p className="text-[10px] text-white/30 mt-1 font-mono">{meta}</p>
+                <p className="text-[12px] text-[#7a8296] mt-1 font-mono">{meta}</p>
               </Link>
             ))}
           </div>
-          <p className="text-[11px] text-white/25 mt-3 leading-relaxed">
+          <p className="text-[12px] text-[#7a8296] mt-3 leading-relaxed">
             Standings as of May 24, 2026. Every figure is live at the public{' '}
             <span className="font-mono">/api/rankings/*/llm-summary</span> endpoints. Scores shift as
             upstream signals (HuggingFace, LMArena, on-chain) refresh.
@@ -161,22 +161,22 @@ export default function W21Page() {
 
         {/* Signal highlights */}
         <section className="mb-10">
-          <h2 className="text-lg font-bold text-white mb-4">Signal highlights</h2>
-          <div className="space-y-4 text-sm text-white/55 leading-relaxed">
+          <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Signal highlights</h2>
+          <div className="space-y-4 text-[15px] text-[#a3a9b8] leading-relaxed">
             <p>
-              <span className="text-white/80 font-semibold">Multi-signal scoring inverts single-source rankings.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">Multi-signal scoring inverts single-source rankings.</span>{' '}
               Qwen leads the model-family composite at 83, but no single signal crowns it: HuggingFace downloads,
               LMArena Elo, citations, and cross-protocol deployment each point to a different leader. The composite
               is the only honest ranking — and the unique thing only AgentCrush computes.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">Confidence tiers shipped.</span>{' '}
-              Six of seven model families now grade <span className="text-white/75">high</span> (full five-signal
-              coverage); Hermes grades <span className="text-white/75">medium</span> (four of five). The score and
+              <span className="text-[#eef0f5] font-medium">Confidence tiers shipped.</span>{' '}
+              Six of seven model families now grade <span className="text-[#a3a9b8]">high</span> (full five-signal
+              coverage); Hermes grades <span className="text-[#a3a9b8]">medium</span> (four of five). The score and
               its certainty now travel together.
             </p>
             <p>
-              <span className="text-white/80 font-semibold">Payments-stack coverage is concentrated.</span>{' '}
+              <span className="text-[#eef0f5] font-medium">Payments-stack coverage is concentrated.</span>{' '}
               Across the 38 projects in the new Agent Payments Stack index, only two — Coinbase and Stripe — span
               five of the six layers. The rest specialize. Breadth is rare.
             </p>
@@ -184,8 +184,8 @@ export default function W21Page() {
         </section>
 
         {/* Data */}
-        <div className="rounded-lg border border-white/[0.06] bg-white/[0.01] px-5 py-4 mb-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-white/30 mb-3">This week in data</p>
+        <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4 mb-8">
+          <p className="text-[13px] font-medium text-[#7a8296] mb-3">This week in data</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
               { label: 'Agents indexed', value: '1,338' },
@@ -193,20 +193,20 @@ export default function W21Page() {
               { label: 'Category rankings', value: '4' },
               { label: 'x402 endpoints', value: '7' },
             ].map(({ label, value }) => (
-              <div key={label} className="rounded border border-white/[0.06] px-3 py-2.5">
-                <p className="text-base font-bold font-mono text-white">{value}</p>
-                <p className="text-[10px] text-white/30 mt-0.5">{label}</p>
+              <div key={label} className="rounded border border-white/[0.08] px-3 py-2.5">
+                <p className="text-[16px] font-medium font-mono text-[#eef0f5]">{value}</p>
+                <p className="text-[12px] text-[#7a8296] mt-0.5">{label}</p>
               </div>
             ))}
           </div>
         </div>
 
         {/* Footer nav */}
-        <div className="border-t border-white/[0.06] pt-6 flex flex-wrap gap-4 text-xs text-white/35">
-          <Link href="/rankings" className="hover:text-white/70 transition-colors">All Rankings →</Link>
-          <Link href="/methodology" className="hover:text-white/70 transition-colors">Methodology →</Link>
-          <Link href="/blog" className="hover:text-white/70 transition-colors">Blog →</Link>
-          <a href="/weekly.xml" className="hover:text-white/70 transition-colors">RSS →</a>
+        <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
+          <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All Rankings →</Link>
+          <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology →</Link>
+          <Link href="/blog" className="hover:text-[#a3a9b8] transition-colors">Blog →</Link>
+          <a href="/weekly.xml" className="hover:text-[#a3a9b8] transition-colors">RSS →</a>
         </div>
 
       </main>

@@ -5,7 +5,7 @@ const DISCOVERY = {
   service: {
     name: 'AgentCrush',
     description:
-      'AgentCrush is the public record of AI agents. Evidence-ranked index with machine-readable credibility signals, cross-protocol data, and open methodology.',
+      'AgentCrush is the background check for AI agents. Independent and evidence-ranked across x402, ERC-8004, MCP, A2A and open source, with open methodology.',
     url: 'https://agentcrush.xyz',
     seller: '0x58e632Fa698383820FFC22156352C9836790E2c0',
     network: 'eip155:8453',
