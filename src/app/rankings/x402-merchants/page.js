@@ -10,6 +10,7 @@
  * payers) is exactly why a demand-ranked view matters.
  */
 
+import RankingShell from '@/components/rankings/RankingShell'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
 
@@ -59,9 +60,17 @@ function priceOf(accepts) {
   return usd >= 0.01 ? `$${usd.toFixed(2)}` : `$${usd.toFixed(4)}`
 }
 
+const CHAIN_NAMES = {
+  'eip155:8453': 'Base', base: 'Base', 'eip155:84532': 'Base testnet', 'base-sepolia': 'Base testnet',
+  'eip155:1': 'Ethereum', 'eip155:137': 'Polygon', 'eip155:80002': 'Polygon testnet', 'eip155:42161': 'Arbitrum',
+  'eip155:196': 'X Layer', 'eip155:143': 'Monad', 'eip155:480': 'World Chain', 'eip155:43114': 'Avalanche',
+  'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp': 'Solana', solana: 'Solana', 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1': 'Solana devnet',
+  'stellar:pubnet': 'Stellar', 'stellar:testnet': 'Stellar testnet', 'lightning:mainnet': 'Lightning', 'keeta:main': 'Keeta',
+}
 function networksOf(accepts) {
   const nets = [...new Set((accepts || []).map((a) => a?.network).filter(Boolean))]
-  return nets.map((n) => (n === 'eip155:8453' ? 'base' : n.replace('eip155:', 'evm:'))).slice(0, 3)
+  const named = nets.map((n) => CHAIN_NAMES[n] || (n.startsWith('algorand:') ? 'Algorand' : n.startsWith('eip155:') ? `EVM ${n.slice(7)}` : n))
+  return [...new Set(named)].slice(0, 3)
 }
 
 export default async function X402MerchantsPage() {
@@ -94,78 +103,49 @@ export default async function X402MerchantsPage() {
     }
   }
   const merchants = [...byHost.values()].sort((a, b) => b.calls - a.calls).slice(0, 50)
-  const totalCalls = rows.reduce((n, r) => n + (Number(r.quality?.l30DaysTotalCalls) || 0), 0)
 
   return (
-    <main className="mx-auto max-w-[840px] px-4 md:px-6 py-14">
-      <header className="mb-8">
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/30 mb-2">
-          <Link href="/rankings" className="hover:text-white/60 transition-colors">Rankings</Link>
-          <span className="mx-2 text-white/15">/</span>
-          x402 merchants
-        </p>
-        <h1 className="font-mono text-2xl md:text-3xl font-bold text-white mb-3">
-          x402 merchants, ranked by <span style={{ color: '#39ff14' }}>real demand</span>
-        </h1>
-        <p className="font-mono text-xs text-white/50 leading-relaxed max-w-2xl">
-          Every other x402 list ranks by listings. Listings are free; one lister accounts for
-          ~90% of them and almost none of the payers. This directory ranks machine-payable
-          endpoints by <span className="text-white/80">30-day paid calls and unique paying wallets</span> —
-          {' '}{totalCalls.toLocaleString()} paid calls tracked across the live catalog.
-        </p>
-        <p className="mt-3 inline-block rounded border border-amber-400/25 bg-amber-400/[0.05] px-2.5 py-1.5 font-mono text-[10px] text-amber-200/70">
-          Evidence tier: marketplace-reported (Coinbase Bazaar self-published metrics) · chain-verified demand coming with the payer-wallet scan
-        </p>
-      </header>
-
-      <div className="overflow-x-auto rounded-lg border border-white/[0.07]">
-        <table className="w-full text-left">
+    <RankingShell
+      active="/rankings/x402-merchants"
+      title="x402 merchants, ranked by real demand"
+      intro="Most x402 lists rank by listings, which are free to create. This one ranks machine-payable services by what agents actually pay for: paid calls and paying wallets over the last 30 days."
+      signalsNote="Source: metrics the Coinbase Bazaar publishes for each service. Each host is counted once; its listings are added up."
+    >
+      <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#11141c]">
+        <table className="w-full min-w-[720px] text-left">
           <thead>
-            <tr className="border-b border-white/[0.08] bg-white/[0.02]">
-              {['#', 'Merchant', '30d calls', '30d payers', 'from', 'chains', 'listings'].map((h) => (
-                <th key={h} className="px-3 py-2.5 font-mono text-[10px] uppercase tracking-wider text-white/35 whitespace-nowrap">{h}</th>
+            <tr className="border-b border-white/[0.06] text-[13px] text-[#7a8296]">
+              {['#', 'Service', 'Paid calls', 'Paying wallets', 'Price from', 'Chains', 'Listings'].map((h, idx) => (
+                <th key={h} className={`px-5 py-3 font-normal ${idx >= 2 && idx !== 5 ? 'text-right' : ''}`}>{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-white/[0.05]">
             {merchants.map((m, i) => (
-              <tr key={m.host} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.015] transition-colors">
-                <td className="px-3 py-2.5 font-mono text-xs text-white/30 tabular-nums">{i + 1}</td>
-                <td className="px-3 py-2.5">
-                  <span className="font-mono text-sm font-semibold text-white/85">{m.host}</span>
-                  <p className="font-mono text-[10px] text-white/30 truncate max-w-[260px]">{(m.top.description || '').slice(0, 90)}</p>
+              <tr key={m.host}>
+                <td className="px-5 py-3 text-right font-mono text-[13px] tabular-nums text-[#7a8296]">{i + 1}</td>
+                <td className="max-w-[300px] px-5 py-3">
+                  <div className="truncate text-[15px] text-[#eef0f5]">{m.host}</div>
+                  <div className="truncate text-[13px] text-[#7a8296]">{(m.top.description || '').slice(0, 90)}</div>
                 </td>
-                <td className="px-3 py-2.5 font-mono text-sm text-[#39ff14] tabular-nums">{m.calls.toLocaleString()}</td>
-                <td className="px-3 py-2.5 font-mono text-sm text-white/70 tabular-nums">{m.maxPayers.toLocaleString()}</td>
-                <td className="px-3 py-2.5 font-mono text-xs text-white/50">{priceOf(m.top.accepts) || '—'}</td>
-                <td className="px-3 py-2.5 font-mono text-[10px] text-white/45">{networksOf(m.top.accepts).join(' · ') || '—'}</td>
-                <td className="px-3 py-2.5 font-mono text-xs text-white/40 tabular-nums">{m.resources}</td>
+                <td className="px-5 py-3 text-right font-mono text-[14px] tabular-nums text-[#eef0f5]">{m.calls.toLocaleString()}</td>
+                <td className="px-5 py-3 text-right font-mono text-[14px] tabular-nums text-[#a3a9b8]">{m.maxPayers.toLocaleString()}</td>
+                <td className="px-5 py-3 text-right font-mono text-[13px] text-[#a3a9b8]">{priceOf(m.top.accepts) || '—'}</td>
+                <td className="px-5 py-3 text-[13px] text-[#7a8296]">{networksOf(m.top.accepts).join(', ') || '—'}</td>
+                <td className="px-5 py-3 text-right font-mono text-[13px] tabular-nums text-[#7a8296]">{m.resources}</td>
               </tr>
             ))}
             {merchants.length === 0 && (
-              <tr><td colSpan={7} className="px-3 py-8 text-center font-mono text-xs text-white/30">Demand data loading — check back shortly.</td></tr>
+              <tr><td colSpan={7} className="px-5 py-8 text-[15px] text-[#7a8296]">Updating. Check back shortly.</td></tr>
             )}
           </tbody>
         </table>
       </div>
-
-      <footer className="mt-8 space-y-3">
-        <p className="font-mono text-[11px] text-white/45 leading-relaxed">
-          <span className="text-white/70 font-bold">Method:</span> resources mirrored from the
-          Coinbase CDP Bazaar discovery API; hosts deduped (top resource shown, calls summed,
-          listings counted); ranked by 30-day total paid calls. Payer counts overlap across a
-          host&apos;s resources, so the max per resource is shown, not a sum.
-        </p>
-        <p className="font-mono text-[11px] text-white/45 leading-relaxed">
-          Buying from one of these? Check the seller first:{' '}
-          <Link href="/api/agents/find?q=risk" className="underline underline-offset-2 hover:text-white/70 transition-colors">counterparty discovery</Link> ·{' '}
-          <Link href="/oracle" className="underline underline-offset-2 hover:text-white/70 transition-colors">signed attestations</Link> ·{' '}
-          <Link href="/ghost-index" className="underline underline-offset-2 hover:text-white/70 transition-colors">Ghost Index</Link>
-        </p>
-        <p className="font-mono text-[10px] text-white/25">
-          AgentCrush sells on these rails too ($0.005–$0.25 per call) — <Link href="/pricing" className="underline underline-offset-2 hover:text-white/50 transition-colors">pricing</Link>. We never rank ourselves.
-        </p>
-      </footer>
-    </main>
+      <p className="mt-6 max-w-3xl text-[14px] leading-relaxed text-[#7a8296]">
+        Paying one of these from your agent? Run a background check on the seller first, with the{' '}
+        <Link href="/developers/integrations" className="text-[#a3a9b8] underline decoration-white/20 underline-offset-2 hover:text-[#eef0f5]">AgentCrush MCP server</Link>.
+        We sell on these rails too, and we never rank ourselves.
+      </p>
+    </RankingShell>
   )
 }

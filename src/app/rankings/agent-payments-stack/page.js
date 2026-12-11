@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import RankingShell from '@/components/rankings/RankingShell'
 import { supabaseAnon } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
@@ -196,99 +196,66 @@ export default async function AgentPaymentsStackPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12 md:px-6 text-white">
-
+    <RankingShell
+      active="/rankings/agent-payments-stack"
+      title="The agent payments stack"
+      intro="Who covers which part of agent payments, from where money settles to the apps agents use. Projects are ranked by how much of the stack they cover, weighted by how much each layer matters."
+      signalsNote="Sources: the Who Pays The Agent? report by Keyrock, Coinbase, Tempo and Virtuals (May 2026), public disclosures and our own evidence ranking."
+    >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      {/* Breadcrumb */}
-      <p className="text-xs font-mono text-white/25 mb-6">
-        <Link href="/rankings" className="hover:text-white/50 transition-colors">Rankings</Link>
-        <span className="mx-2 text-white/15">/</span>
-        Agent payments stack
-      </p>
-
-      {/* Hero */}
-      <div className="mb-8 max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400 mb-2">
-          Category · agent payments stack
-        </p>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-          The Agent Payments Stack
-        </h1>
-        <p className="mt-3 text-sm text-white/50 leading-relaxed">
-          The protocols, wallets, settlement chains, and governance frameworks that let AI agents hold money and pay for things — mapped across 6 layers, ranked by how much of the stack each project covers. Updated continuously; sourced from the <a href="https://research.keyrock.com" target="_blank" rel="noopener noreferrer" className="text-white/80 hover:text-white underline-offset-2 hover:underline">Keyrock + Coinbase + Tempo + Virtuals &quot;Who Pays The Agent?&quot;</a> report (May 2026), public disclosures, and AgentCrush evidence ranking.
-        </p>
-      </div>
-
-      {/* Status banner */}
-      {viewMissing && (
-        <div className="mb-8 rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-5 py-4">
-          <p className="text-xs font-mono font-bold uppercase tracking-widest text-amber-300 mb-1">
-            View pending
-          </p>
-          <p className="text-sm text-white/60">
-            The <code className="text-white/80">agent_payments_stack_v1</code> view isn&apos;t live yet — migration <code className="text-white/80">20260522_2100_create_agent_payments_stack.sql</code> needs to be applied. Once it lands, this page populates automatically.
-          </p>
-        </div>
-      )}
-
-      {!viewMissing && (
-        <div className="mb-8 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.06] px-5 py-4">
-          <div className="flex items-baseline gap-3 flex-wrap mb-1">
-            <span className="text-xs font-mono font-bold uppercase tracking-widest text-emerald-300">v1.0-aps — LIVE</span>
-            <span className="text-xs text-white/40">methodology version: {rows[0]?.methodology_version || 'v1.0-aps'}</span>
-          </div>
-          <p className="mt-1 text-sm text-white/65 leading-relaxed">
-            Tracking <span className="text-white font-semibold">{totalProjects}</span> projects across 6 layers. <span className="text-white font-semibold">{acquired}</span> already acquired by incumbents ({fmtMoney(totalAcqUsd * 1e6)} disclosed in deals).
-          </p>
-        </div>
-      )}
-
-      {/* Methodology summary */}
-      <div className="mb-10 rounded-xl border border-white/10 bg-white/[0.02] px-5 py-4">
-        <div className="flex items-baseline gap-2 mb-3">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-white/55">Methodology</span>
-          <span className="text-[10px] font-mono text-white/30">v1.0-aps</span>
-        </div>
-        <p className="text-sm text-white/60 leading-relaxed mb-3">
-          Each project is mapped to the layers it covers, with a per-layer evidence label. The composite <span className="text-white">stack coverage score</span> is a weighted sum of layers spanned:
-        </p>
-        <div className="flex flex-wrap gap-2 text-[11px] font-mono">
-          {LAYERS.map((l) => (
-            <span key={l.id} className={`inline-flex items-center gap-1.5 rounded px-2 py-1 border ${l.accent}`}>
-              {l.id} {l.name} <span className="opacity-60">×{LAYER_WEIGHTS[l.id]}</span>
-            </span>
-          ))}
-        </div>
-        <p className="mt-3 text-[11px] text-white/35 leading-relaxed">
-          Governance is weighted heaviest — Keyrock&apos;s own framing is that <span className="italic">&quot;the companies that solve the trust layer will capture the governance layer of the stack&quot;</span>. Settlement and Protocol tie next because both are sticky once deployed.
-        </p>
-      </div>
-
-      {/* 6-layer grid */}
-      <h2 className="text-lg font-bold mb-4">The 6-layer map</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12">
-        {LAYERS.map((l) => <LayerColumn key={l.id} layer={l} projects={rows} />)}
-      </div>
-
-      {/* Stack coverage ranking */}
-      <h2 className="text-lg font-bold mb-2">Stack coverage ranking</h2>
-      <p className="text-xs text-white/45 mb-4 max-w-2xl">
-        Ranked by weighted stack coverage. Coinbase + Stripe each span 5/6 layers — the vertical-integration race Keyrock flags as the most important dynamic of the next 12 months.
-      </p>
-      <ol className="rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden">
-        {rows.map((p, i) => <ProjectRow key={p.slug} p={p} idx={p.rank_overall || i + 1} />)}
+      <ol className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+        {LAYERS.map((l, i) => (
+          <li key={l.id} className="flex gap-3">
+            <span className="w-5 shrink-0 font-mono text-[13px] tabular-nums text-[#7a8296]">{i + 1}</span>
+            <div>
+              <div className="text-[15px] text-[#eef0f5]">{l.name}</div>
+              <div className="mt-0.5 text-[14px] leading-relaxed text-[#7a8296]">{l.blurb}</div>
+            </div>
+          </li>
+        ))}
       </ol>
 
-      {/* Footer note */}
-      <div className="mt-10 text-xs text-white/35 leading-relaxed max-w-2xl">
-        <p>
-          <span className="text-white/55 font-semibold">Why this exists.</span> Keyrock published a static snapshot of this map in May 2026. AgentCrush runs the live version — protocol-neutral, methodology-disclosed, evidence-ranked. Same rules as our <Link href="/rankings/model-families" className="underline underline-offset-2 hover:text-white/70">model family</Link>, <Link href="/rankings/tokenized-agents" className="underline underline-offset-2 hover:text-white/70">tokenized</Link>, and <Link href="/rankings/service-agents" className="underline underline-offset-2 hover:text-white/70">service</Link> category indexes.
-        </p>
-        <p className="mt-2">
-          Spot a missing project or stale layer assignment? Open an issue on <a href="https://github.com/kristof-sudo/agentcrush-app" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white/70">GitHub</a>.
-        </p>
-      </div>
-    </main>
+      {viewMissing || rows.length === 0 ? (
+        <p className="mt-10 text-[15px] text-[#7a8296]">Updating. Check back shortly.</p>
+      ) : (
+        <div className="mt-10 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#11141c]">
+          <table className="w-full min-w-[680px] text-left">
+            <thead>
+              <tr className="border-b border-white/[0.06] text-[13px] text-[#7a8296]">
+                <th className="px-5 py-3 text-right font-normal">#</th>
+                <th className="px-5 py-3 font-normal">Project</th>
+                {LAYERS.map((l) => <th key={l.id} className="px-1 py-3 text-center font-normal">{l.name}</th>)}
+                <th className="px-5 py-3 text-right font-normal">Coverage</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.05]">
+              {rows.map((r, i) => {
+                const covered = new Set((r.layers || []).map(String))
+                return (
+                  <tr key={r.slug || r.name} id={r.slug}>
+                    <td className="px-5 py-3 text-right font-mono text-[13px] tabular-nums text-[#7a8296]">{r.rank_overall ?? i + 1}</td>
+                    <td className="max-w-[260px] px-5 py-3">
+                      <div className="truncate text-[15px] text-[#eef0f5]">
+                        {r.website_url ? <a href={r.website_url} target="_blank" rel="noopener noreferrer" className="hover:underline">{r.name}</a> : r.name}
+                      </div>
+                      {(r.backing_org || r.acquired_by) && (
+                        <div className="truncate text-[13px] text-[#7a8296]">{r.acquired_by ? `Acquired by ${r.acquired_by}` : r.backing_org}</div>
+                      )}
+                    </td>
+                    {LAYERS.map((l) => (
+                      <td key={l.id} className="px-1 py-3 text-center">
+                        <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: covered.has(l.id) ? '#eef0f5' : 'rgba(255,255,255,0.08)' }} />
+                      </td>
+                    ))}
+                    <td className="px-5 py-3 text-right font-mono text-[14px] tabular-nums text-[#eef0f5]">{r.stack_coverage_score != null ? Math.round(r.stack_coverage_score) : '—'}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </RankingShell>
   )
 }
