@@ -56,6 +56,7 @@ AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. I
 - [MCP discovery manifest](https://agentcrush.xyz/.well-known/mcp.json) — Machine-readable connector spec.
 - [MCP v0 (backward-compat)](https://agentcrush.xyz/api/mcp) — 4 tools, legacy endpoint.
 - [Developer MCP docs](https://agentcrush.xyz/developers/mcp) — Claude Desktop config example, curl recipes, tool schemas.
+- [Add AgentCrush to your AI assistant](https://agentcrush.xyz/developers/integrations) — copy-paste setup for Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Grok, Cursor, VS Code, Goose.
 - Free flat JSON endpoints (HTTP GET, no auth — every response carries _attribution with cite_as, source_url, license):
   - `/api/agent/{handle}/llm-summary` — per-agent details across all categories
   - `/api/agent/{handle}/trust` — single-call composite trust score (0-100) + classification (verified/provisional/unverified/low_trust). For delegation decisions.

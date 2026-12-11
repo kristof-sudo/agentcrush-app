@@ -145,7 +145,10 @@ export default function DevelopersPage() {
         <h2 className="text-lg font-bold text-white mb-2">AgentCrush MCP Server</h2>
         <p className="text-sm text-white/50 leading-relaxed mb-5">
           Connect AgentCrush as a live data layer in Claude Desktop, Cursor, or any MCP-compatible
-          agent. 13 read-only tools across all 5 category rankings. JSON-RPC 2.0 over HTTP.
+          agent. 14 read-only tools across all 5 category rankings. JSON-RPC 2.0 over HTTP.{' '}
+          <Link href="/developers/integrations" className="text-violet-300 underline underline-offset-2 hover:text-violet-200">
+            Setup for Claude, ChatGPT, Codex, Gemini, Grok and more →
+          </Link>
         </p>
 
         <div className="font-mono text-xs text-violet-300 bg-white/[0.04] border border-white/[0.06] rounded px-3 py-2 mb-5 w-fit">

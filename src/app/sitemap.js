@@ -22,6 +22,7 @@ const STATIC_PAGES = [
   { path: '/methodology/views', priority: 0.85, changeFrequency: 'monthly' },
   { path: '/cite',              priority: 0.85, changeFrequency: 'monthly' },
   { path: '/developers',   priority: 0.8, changeFrequency: 'monthly'},
+  { path: '/developers/integrations', priority: 0.8, changeFrequency: 'monthly'},
   // LLM Gateway canonical answer pages — high priority for retrieval
   { path: '/agent-economy',         priority: 0.95, changeFrequency: 'weekly' },
   { path: '/ai-agent-frameworks',   priority: 0.9, changeFrequency: 'weekly' },
