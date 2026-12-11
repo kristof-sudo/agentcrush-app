@@ -18,15 +18,15 @@ export default function SearchBox({ mobile = false }) {
         type="text"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search agents…"
-        className={`h-7 rounded border border-white/[0.1] bg-white/[0.04] pl-3 pr-7 text-xs text-white/70 placeholder-white/25 outline-none transition focus:border-white/[0.2] focus:bg-white/[0.07] ${mobile ? 'w-full' : 'w-40 focus:w-52'}`}
+        placeholder="Search agents"
+        className={`h-9 rounded-lg border border-white/[0.08] bg-white/[0.03] pl-3 pr-8 text-[14px] text-[#eef0f5] placeholder:text-[#7a8296] outline-none transition-colors focus:border-white/[0.2] ${mobile ? 'w-full' : 'w-44'}`}
       />
       <button
         type="submit"
-        className="absolute right-2 top-1/2 -translate-y-1/2 text-white/25 hover:text-white/50 transition-colors"
+        className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7a8296] hover:text-[#eef0f5] transition-colors"
         aria-label="Search"
       >
-        <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+        <svg width="14" height="14" viewBox="0 0 12 12" fill="none">
           <circle cx="5" cy="5" r="4" stroke="currentColor" strokeWidth="1.5" />
           <path d="M8.5 8.5L11 11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>

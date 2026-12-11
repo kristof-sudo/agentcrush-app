@@ -7,14 +7,14 @@ import WatchlistNavLink from '@/components/nav/WatchlistNavLink'
 
 export default function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b border-[rgba(233,30,128,0.12)] bg-[#08080f]/90 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#0b0d14]/85 backdrop-blur-md">
       <Container>
-        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-4 py-2.5 md:py-3">
+        <div className="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-6">
 
           {/* Logo */}
           <Link
             href="/"
-            className="flex shrink-0 items-center transition hover:opacity-90"
+            className="flex shrink-0 items-center"
           >
             <Image
               src="/agentcrush-logo.png"
@@ -22,39 +22,39 @@ export default function Header() {
               width={0}
               height={0}
               sizes="200px"
-              className="h-9 w-auto"
+              className="h-8 w-auto"
               style={{ maxWidth: '200px' }}
               priority
             />
           </Link>
 
           {/* Desktop nav links + search */}
-          <nav className="hidden items-center justify-center gap-5 sm:flex">
+          <nav className="hidden items-center justify-end gap-7 md:flex">
             {[
               { href: '/rankings', label: 'Rankings' },
               { href: '/ghost-index', label: 'Ghost Index' },
-              { href: '/agent-economy-index', label: 'Economy' },
-              { href: '/new', label: 'New' },
+              { href: '/methodology', label: 'Methodology' },
               { href: '/developers', label: 'Developers' },
-              { href: '/pricing', label: 'Pricing' },
-              { href: '/submit', label: 'Submit' },
-              { href: '/blog', label: 'Blog' },
+              { href: '/blog', label: 'Research' },
             ].map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
-                className="relative font-mono text-[12px] font-semibold text-white/50 transition hover:text-white group"
+                className="text-[14px] text-[#a3a9b8] transition-colors hover:text-[#eef0f5]"
               >
                 {label}
-                <span className="absolute -bottom-0.5 left-0 h-px w-0 bg-[#e91e80] transition-all group-hover:w-full" />
               </Link>
             ))}
             <WatchlistNavLink />
             <SearchBox />
+            <Link href="/developers/integrations"
+              className="inline-flex h-9 items-center rounded-lg bg-[#eef0f5] px-4 text-[14px] font-medium text-[#0b0d14] transition-colors hover:bg-white">
+              Add to your AI
+            </Link>
           </nav>
 
           {/* Right side: hamburger (mobile) */}
-          <div className="flex items-center gap-3">
+          <div className="col-start-3 flex items-center justify-end gap-3 md:hidden">
             <MobileMenu />
           </div>
 

@@ -10,10 +10,9 @@ export default function WatchlistNavLink() {
   return (
     <Link
       href="/watchlist"
-      className="relative font-mono text-[12px] font-semibold text-amber-400/70 transition hover:text-amber-300 group"
+      className="text-[14px] text-[#a3a9b8] transition-colors hover:text-[#eef0f5]"
     >
-      ★ {list.length}
-      <span className="absolute -bottom-0.5 left-0 h-px w-0 bg-amber-400 transition-all group-hover:w-full" />
+      Watchlist <span className="font-mono tabular-nums text-[#7a8296]">{list.length}</span>
     </Link>
   )
 }
