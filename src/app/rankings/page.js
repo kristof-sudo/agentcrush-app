@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: 'AI Agent Rankings — 5 Category Rankings · AgentCrush',
-  description: 'Developer, Model Families, Tokenized, Service, and MCP Server rankings — five evidence-based rankings in one place. AgentCrush is the public record of AI agents.',
+  description: 'Developer, model family, tokenized, service and MCP server rankings, all ranked on measured evidence. AgentCrush is the background check for AI agents.',
   alternates: { canonical: 'https://agentcrush.xyz/rankings' },
   openGraph: {
     title: 'AI Agent Rankings · AgentCrush',
@@ -33,18 +33,6 @@ function toPublicImageUrl(path) {
   return base ? `${base}/storage/v1/object/public/${path}` : null
 }
 
-const AVATAR_COLORS = [
-  'bg-violet-500/25 text-violet-300', 'bg-emerald-500/25 text-emerald-300',
-  'bg-sky-500/25 text-sky-300',       'bg-amber-500/25 text-amber-300',
-  'bg-pink-500/25 text-pink-300',     'bg-cyan-500/25 text-cyan-300',
-]
-function avatarColor(handle) {
-  if (!handle) return AVATAR_COLORS[0]
-  let h = 0
-  for (let i = 0; i < handle.length; i++) h = (h * 31 + handle.charCodeAt(i)) & 0xffff
-  return AVATAR_COLORS[h % AVATAR_COLORS.length]
-}
-
 // ── Category config ────────────────────────────────────────────────────────
 
 const CATEGORIES = [
@@ -63,11 +51,11 @@ const CATEGORIES = [
     ],
     scoreKey: 'score_v2_c_public_candidate',
     rankKey:  'rank_v2_c_public',
-    description: 'Open-source developer agents — GitHub activity, package adoption, dependency graph, ecosystem relationships.',
+    description: 'Open-source agents and frameworks, ranked on GitHub activity, package downloads and how many projects depend on them.',
   },
   {
     id: 'model-families',
-    label: 'Model Families',
+    label: 'Model families',
     href: '/rankings/model-families',
     methodology: 'v1.4-with-deployment',
     color: '#a78bfa',
@@ -80,7 +68,7 @@ const CATEGORIES = [
     ],
     scoreKey: 'model_family_score',
     rankKey:  'rank_in_model_family',
-    description: 'Base/foundation model lineages — HuggingFace adoption, LMArena capability, fine-tune derivatives, citations.',
+    description: 'The model families agents run on, ranked on Hugging Face adoption, LMArena results and deployment.',
   },
   {
     id: 'tokenized',
@@ -97,7 +85,7 @@ const CATEGORIES = [
     ],
     scoreKey: 'tokenized_score',
     rankKey:  'rank_in_tokenized',
-    description: 'On-chain tokenized agents — market cap, liquidity, holder distribution, TVL, momentum.',
+    description: 'Agents with an on-chain token, ranked on market value, liquidity and how widely the token is held.',
   },
   {
     id: 'service',
@@ -114,146 +102,58 @@ const CATEGORIES = [
     ],
     scoreKey: 'service_score',
     rankKey:  'rank_in_service',
-    description: 'Callable AI agents — A2A, Agentverse, ERC-8004 service endpoints. Adoption, quality, protocol breadth.',
+    description: 'Agents you can call over A2A, Agentverse or ERC-8004, ranked on adoption, quality and activity.',
   },
 ]
 
-// ── Row component (server) ─────────────────────────────────────────────────
+// ── Row + tile (Unslop pass 2026-12-11) ────────────────────────────────────
 
-function HubAgentRow({ agent, rank, scoreKey, signals, catColor }) {
+function HubAgentRow({ agent, rank, scoreKey }) {
   const avatarUrl = toPublicImageUrl(agent.custom_background_url || agent.avatar_url)
   const displayName = agent.display_name || agent.handle || '?'
   const score = Math.round(agent[scoreKey] ?? 0)
   const delta = agent.weekly_delta || 0
-  const isTop3 = rank <= 3
-
   return (
-    <Link
-      href={`/agent/${encodeURIComponent(agent.handle)}`}
-      className="flex items-center gap-2.5 px-3 py-2 hover:bg-white/[0.025] transition-colors group"
-      style={{ borderLeft: isTop3 ? `2px solid ${catColor}` : '2px solid transparent' }}
-    >
-      {/* Rank */}
-      <span
-        className="font-mono text-[10px] font-bold tabular-nums shrink-0 w-5 text-right"
-        style={{ color: isTop3 ? catColor : 'rgba(255,255,255,0.3)' }}
-      >
-        {rank}
+    <Link href={`/agent/${encodeURIComponent(agent.handle)}`}
+      className="grid grid-cols-[24px_28px_1fr_auto] items-center gap-3 px-5 py-3 transition-colors hover:bg-white/[0.03]">
+      <span className="text-right font-mono text-[13px] tabular-nums text-[#7a8296]">{rank}</span>
+      <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-md bg-[#1a1e28] text-[12px] text-[#a3a9b8]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : displayName[0].toUpperCase()}
       </span>
-
-      {/* Avatar */}
-      <div className={`h-7 w-7 shrink-0 rounded overflow-hidden border border-white/[0.08] flex items-center justify-center ${!avatarUrl ? avatarColor(agent.handle) : 'bg-white/[0.04]'}`}>
-        {avatarUrl
-          ? <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
-          : <span className="font-mono text-[9px] font-bold">{displayName[0].toUpperCase()}</span>
-        }
-      </div>
-
-      {/* Name + signal bars */}
-      <div className="min-w-0 flex-1">
-        <div className="font-mono text-[11px] font-semibold text-white/90 truncate group-hover:text-white transition-colors">
-          {displayName}
-        </div>
-        <div className="mt-1 flex gap-1.5 items-center">
-          {signals.map((sig) => {
-            const val = Math.min(100, Math.max(0, agent[sig.key] ?? 0))
-            return (
-              <div key={sig.key} className="flex-1 min-w-0" title={`${sig.label}: ${val}`}>
-                <div className="h-[3px] rounded-full bg-white/[0.06]">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{ width: `${val}%`, background: sig.color, boxShadow: `0 0 4px ${sig.color}88` }}
-                  />
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Score */}
-      <div className="shrink-0 text-right">
-        <div className="font-mono text-xs font-bold tabular-nums text-white/85">{score}</div>
-        {delta !== 0 && (
-          <div className={`font-mono text-[9px] font-bold tabular-nums ${delta > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-            {delta > 0 ? '+' : ''}{delta}
-          </div>
-        )}
-      </div>
+      <span className="min-w-0 truncate text-[15px] text-[#eef0f5]">{displayName}</span>
+      <span className="flex items-baseline gap-2">
+        {delta !== 0 && <span className="font-mono text-[12px] tabular-nums" style={{ color: delta > 0 ? '#4cc38a' : '#e5484d' }}>{delta > 0 ? '+' : ''}{delta}</span>}
+        <span className="w-8 text-right font-mono text-[14px] tabular-nums text-[#eef0f5]">{score}</span>
+      </span>
     </Link>
   )
 }
 
-// ── Category tile ──────────────────────────────────────────────────────────
-
-function CategoryTile({ cat, rows, evidenceCount, totalCount }) {
+function CategoryTile({ cat, rows }) {
   return (
-    <div
-      className="relative rounded-lg overflow-hidden flex flex-col"
-      style={{ border: `1px solid ${cat.colorBorder}`, background: '#0a0a14' }}
-    >
-      {/* Corner accents */}
-      <span className="pointer-events-none absolute top-0 left-0 w-3 h-3 border-t border-l" style={{ borderColor: cat.colorBorder }} />
-      <span className="pointer-events-none absolute top-0 right-0 w-3 h-3 border-t border-r" style={{ borderColor: cat.colorBorder }} />
-      <span className="pointer-events-none absolute bottom-0 left-0 w-3 h-3 border-b border-l" style={{ borderColor: cat.colorBorder }} />
-      <span className="pointer-events-none absolute bottom-0 right-0 w-3 h-3 border-b border-r" style={{ borderColor: cat.colorBorder }} />
-
-      {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/[0.06]" style={{ background: cat.colorDim }}>
-        <div>
-          <span className="font-mono text-sm font-bold" style={{ color: cat.color }}>{cat.label}</span>
-          <span className="ml-2 font-mono text-[9px] text-white/30 uppercase tracking-wider">{cat.methodology}</span>
-        </div>
-        <div className="text-right">
-          <div className="font-mono text-[10px] font-bold tabular-nums" style={{ color: cat.color }}>{evidenceCount} ranked</div>
-          <div className="font-mono text-[9px] text-white/25">{totalCount} tracked</div>
-        </div>
+    <section className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11141c]">
+      <div className="px-5 pb-3 pt-5">
+        <h2 className="text-[17px] font-medium text-[#eef0f5]">{cat.label}</h2>
+        <p className="mt-1 text-[14px] leading-relaxed text-[#7a8296]">{cat.description}</p>
       </div>
-
-      {/* Description */}
-      <p className="font-mono text-[10px] text-white/35 px-3 pt-2 pb-1 leading-relaxed">{cat.description}</p>
-
-      {/* Column headers */}
-      <div className="grid grid-cols-[20px_28px_1fr_40px] gap-2 px-3 py-1 border-b border-white/[0.04]">
-        {['#', '', 'AGENT', 'SCORE'].map((h) => (
-          <span key={h} className="font-mono text-[9px] text-white/20 uppercase tracking-wider">{h}</span>
-        ))}
+      <div className="flex-1 divide-y divide-white/[0.05] border-t border-white/[0.06]">
+        {rows.length === 0
+          ? <div className="px-5 py-4 text-[14px] text-[#7a8296]">Updating</div>
+          : rows.map((agent, i) => <HubAgentRow key={agent.handle} agent={agent} rank={i + 1} scoreKey={cat.scoreKey} />)}
       </div>
-
-      {/* Rows */}
-      <div className="flex-1 divide-y divide-white/[0.04]">
-        {rows.length === 0 ? (
-          <div className="px-3 py-4 font-mono text-[11px] text-white/25">Populating…</div>
-        ) : (
-          rows.map((agent, i) => (
-            <HubAgentRow
-              key={agent.handle}
-              agent={agent}
-              rank={i + 1}
-              scoreKey={cat.scoreKey}
-              signals={cat.signals}
-              catColor={cat.color}
-            />
-          ))
-        )}
-      </div>
-
-      {/* Footer */}
-      <div className="px-3 py-2 border-t border-white/[0.04] flex items-center justify-between">
-        <span className="font-mono text-[9px] text-white/25">
-          {evidenceCount > 5 ? `+${evidenceCount - 5} more` : 'evidence-ranked'}
-        </span>
-        <Link
-          href={cat.href}
-          className="font-mono text-[10px] font-semibold transition-colors"
-          style={{ color: cat.color }}
-        >
-          Full ranking →
-        </Link>
-      </div>
-    </div>
+      <Link href={cat.href} className="border-t border-white/[0.06] px-5 py-3 text-[14px] text-[#a3a9b8] transition-colors hover:text-[#eef0f5]">
+        Full {cat.label.toLowerCase()} ranking
+      </Link>
+    </section>
   )
 }
+
+const MORE = [
+  { href: '/rankings/mcp-servers', title: 'MCP servers', d: 'Model Context Protocol servers ranked by tools, adoption and registry presence, including the official ones.' },
+  { href: '/rankings/x402-merchants', title: 'x402 merchants', d: 'Machine-payable endpoints ranked by what agents actually pay for: paid calls and paying wallets over 30 days.' },
+  { href: '/rankings/agent-payments-stack', title: 'Agent payments stack', d: 'Who covers which layer of agent payments, from settlement and wallets to protocols and apps.' },
+]
 
 // ── Page ───────────────────────────────────────────────────────────────────
 
@@ -350,194 +250,62 @@ export default async function RankingsHub() {
   const tokEnriched  = enrichRows(tokRows,  'tokenized_score', 'rank_in_tokenized')
   const svcEnriched  = enrichRows(svcRows,  'service_score', 'rank_in_service')
 
-  // Fetch total tracked counts
-  const [{ count: devTotal }, { count: mfTotal }, { count: tokTotal }, { count: svcTotal }] = await Promise.all([
-    supabase.from('agent_score_v2_top50_public_candidate').select('handle', { count: 'exact', head: true }),
-    supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true }),
-    supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true }),
-    supabase.from('agent_score_service_v1').select('agent_id', { count: 'exact', head: true }),
-  ])
-
   const categoryData = [
-    { cat: CATEGORIES[0], rows: devEnriched,  evidenceCount: devCount || 0,  totalCount: devTotal || 0  },
-    { cat: CATEGORIES[1], rows: mfEnriched,   evidenceCount: mfCount || 0,   totalCount: mfTotal || 0   },
-    { cat: CATEGORIES[2], rows: tokEnriched,  evidenceCount: tokCount || 0,  totalCount: tokTotal || 0  },
-    { cat: CATEGORIES[3], rows: svcEnriched,  evidenceCount: svcCount || 0,  totalCount: svcTotal || 0  },
+    { cat: CATEGORIES[0], rows: devEnriched },
+    { cat: CATEGORIES[1], rows: mfEnriched },
+    { cat: CATEGORIES[2], rows: tokEnriched },
+    { cat: CATEGORIES[3], rows: svcEnriched },
   ]
 
-  const totalEvidenceRanked = (devCount || 0) + (mfCount || 0) + (tokCount || 0) + (svcCount || 0)
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 md:px-6">
+    <main className="bg-[#0b0d14]">
+      <div className="mx-auto max-w-7xl px-4 pb-24 pt-12 md:px-6 md:pt-16">
+        <header className="max-w-3xl">
+          <div className="text-[13px] text-[#7a8296]">Rankings</div>
+          <h1 className="mt-2 text-[36px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[48px]" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
+            Ranked on evidence, not hype
+          </h1>
+          <p className="mt-4 text-[17px] leading-relaxed text-[#a3a9b8]">
+            Agents are ranked inside their own category, on signals we measure every day: usage, payments, code and activity. Nobody can pay to rank higher.{' '}
+            <Link href="/methodology" className="text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60">How we score</Link>
+          </p>
+        </header>
 
-      {/* ── Header ──────────────────────────────────────────────────────── */}
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-3">
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest" style={{ color: '#e91e80' }}>RANKINGS</span>
-          <div className="flex-1 h-px" style={{ background: 'rgba(233,30,128,0.2)' }} />
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2">
+          {categoryData.map(({ cat, rows }) => <CategoryTile key={cat.id} cat={cat} rows={rows} />)}
         </div>
-        <h1 className="text-2xl font-bold text-white tracking-tight" style={{ fontFamily: "var(--font-michroma,'Michroma',sans-serif)" }}>
-          The <span style={{ color: '#e91e80' }}>4 Rankings</span>
-        </h1>
-        <p className="mt-1 font-mono text-xs text-white/40">
-          {totalEvidenceRanked} evidence-ranked agents across 5 category methodologies ·{' '}
-          <Link href="/methodology" className="text-white/35 hover:text-white/60 transition-colors underline underline-offset-2">
-            how rankings work →
-          </Link>
-        </p>
-      </div>
 
-      {/* ── 2×2 Grid ────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-        {categoryData.map(({ cat, rows, evidenceCount, totalCount }) => (
-          <CategoryTile
-            key={cat.id}
-            cat={cat}
-            rows={rows}
-            evidenceCount={evidenceCount}
-            totalCount={totalCount}
-          />
-        ))}
-      </div>
-
-      {/* ── MCP Server Index callout ─────────────────────────────────────── */}
-      <Link
-        href="/rankings/mcp-servers"
-        className="group block mb-4 rounded-lg border border-orange-400/20 bg-gradient-to-br from-orange-400/[0.04] to-transparent hover:border-orange-400/40 transition-colors px-5 py-4"
-      >
-        <div className="flex items-baseline gap-2 mb-2">
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-orange-400">NEW · MCP</span>
-          <span className="font-mono text-[9px] text-white/30">v1.0-mcp</span>
-          <span className="ml-auto font-mono text-[10px] text-white/40 group-hover:text-white/70 transition-colors">open →</span>
-        </div>
-        <div className="flex items-baseline gap-3 flex-wrap">
-          <span className="font-bold text-white text-base">MCP Server Rankings</span>
-          <span className="text-xs text-white/45">tool count · registry listings · install popularity</span>
-        </div>
-        <p className="mt-2 text-xs text-white/55 leading-relaxed max-w-3xl">
-          The first evidence-based index for Model Context Protocol servers. Ranked by tool count, GitHub stars, registry presence (Smithery · mcp.so · Official), and real-world adoption. Includes official Anthropic servers, GitHub MCP, and third-party leaders.
-        </p>
-      </Link>
-
-      {/* ── x402 Merchant Directory callout (Phase 3.5 Week 4) ──────────── */}
-      <Link
-        href="/rankings/x402-merchants"
-        className="group block mb-4 rounded-lg border border-[#39ff14]/20 bg-gradient-to-br from-[#39ff14]/[0.04] to-transparent hover:border-[#39ff14]/40 transition-colors px-5 py-4"
-      >
-        <div className="flex items-baseline gap-2 mb-2">
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-[#39ff14]">NEW · x402</span>
-          <span className="font-mono text-[9px] text-white/30">marketplace-reported</span>
-          <span className="ml-auto font-mono text-[10px] text-white/40 group-hover:text-white/70 transition-colors">open →</span>
-        </div>
-        <div className="flex items-baseline gap-3 flex-wrap">
-          <span className="font-bold text-white text-base">x402 Merchant Directory</span>
-          <span className="text-xs text-white/45">ranked by paid calls, not listings</span>
-        </div>
-        <p className="mt-2 text-xs text-white/55 leading-relaxed max-w-3xl">
-          Which machine-payable endpoints do agents actually pay? 30-day paid calls and unique paying wallets per merchant — the demand-ranked view that listing counts can&apos;t fake.
-        </p>
-      </Link>
-
-      {/* ── Agent Payments Stack callout (Phase 3.5 Week 1) ─────────────── */}
-      <Link
-        href="/rankings/agent-payments-stack"
-        className="group block mb-8 rounded-lg border border-emerald-400/20 bg-gradient-to-br from-emerald-400/[0.05] to-transparent hover:border-emerald-400/40 transition-colors px-5 py-4"
-      >
-        <div className="flex items-baseline gap-2 mb-2">
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-emerald-300">NEW · CROSS-CATEGORY</span>
-          <span className="font-mono text-[9px] text-white/30">v1.0-aps</span>
-          <span className="ml-auto font-mono text-[10px] text-white/40 group-hover:text-white/70 transition-colors">open →</span>
-        </div>
-        <div className="flex items-baseline gap-3 flex-wrap">
-          <span className="font-bold text-white text-base">The Agent Payments Stack</span>
-          <span className="text-xs text-white/45">6 layers · projects ranked by stack coverage</span>
-        </div>
-        <p className="mt-2 text-xs text-white/55 leading-relaxed max-w-3xl">
-          Settlement · Wallets · Routing · Protocol · Governance · Application. Live map of who covers what — Coinbase + Stripe each span 5/6 layers. Sourced from the Keyrock &quot;Who Pays The Agent?&quot; report (May 2026) + AgentCrush evidence ranking.
-        </p>
-      </Link>
-
-      {/* ── Cross-index movers + narrative ──────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-        {/* Biggest movers (cross-index) */}
-        {(biggestMovers || []).length > 0 && (
-          <div className="relative rounded-lg border border-white/[0.08] bg-[#0a0a14] overflow-hidden">
-            <span className="pointer-events-none absolute top-0 left-0 w-3 h-3 border-t border-l border-[rgba(57,255,20,0.3)]" />
-            <span className="pointer-events-none absolute top-0 right-0 w-3 h-3 border-t border-r border-[rgba(57,255,20,0.3)]" />
-            <span className="pointer-events-none absolute bottom-0 left-0 w-3 h-3 border-b border-l border-[rgba(57,255,20,0.3)]" />
-            <span className="pointer-events-none absolute bottom-0 right-0 w-3 h-3 border-b border-r border-[rgba(57,255,20,0.3)]" />
-            <div className="flex items-center gap-2 px-3 py-2.5 border-b border-white/[0.06]">
-              <span className="font-mono text-[10px] font-bold" style={{ color: '#39ff14' }}>↑</span>
-              <span className="font-mono text-xs font-bold text-white">CROSS-INDEX BIGGEST MOVERS</span>
-              <span className="ml-auto font-mono text-[9px] text-white/20">7d delta</span>
-            </div>
-            <div className="divide-y divide-white/[0.04]">
-              {(biggestMovers || []).map((agent) => {
-                const avatarUrl = toPublicImageUrl(agent.custom_background_url || agent.avatar_url)
-                const displayName = agent.display_name || agent.handle || '?'
-                return (
-                  <Link key={agent.id} href={`/agent/${encodeURIComponent(agent.handle)}`}
-                    className="flex items-center gap-2 px-3 py-2 hover:bg-white/[0.025] transition-colors">
-                    <div className={`h-6 w-6 shrink-0 rounded overflow-hidden border border-white/[0.08] flex items-center justify-center text-[8px] font-bold font-mono ${!avatarUrl ? avatarColor(agent.handle) : 'bg-white/[0.04]'}`}>
-                      {avatarUrl ? <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" /> : displayName[0].toUpperCase()}
-                    </div>
-                    <span className="font-mono text-[11px] font-semibold text-white/85 truncate flex-1 min-w-0">{displayName}</span>
-                    {agent.archetype && (
-                      <span className="font-mono text-[9px] text-white/30 shrink-0">{agent.archetype}</span>
-                    )}
-                    <span className="shrink-0 rounded border border-[rgba(57,255,20,0.25)] bg-[rgba(57,255,20,0.06)] px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums" style={{ color: '#39ff14' }}>
-                      +{agent.weekly_delta}
-                    </span>
-                  </Link>
-                )
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Weekly narrative */}
-        <div className="relative rounded-lg border border-[rgba(233,30,128,0.12)] bg-[#0a0a14] overflow-hidden">
-          <span className="pointer-events-none absolute top-0 left-0 w-3 h-3 border-t border-l border-[rgba(233,30,128,0.3)]" />
-          <span className="pointer-events-none absolute top-0 right-0 w-3 h-3 border-t border-r border-[rgba(233,30,128,0.3)]" />
-          <span className="pointer-events-none absolute bottom-0 left-0 w-3 h-3 border-b border-l border-[rgba(233,30,128,0.3)]" />
-          <span className="pointer-events-none absolute bottom-0 right-0 w-3 h-3 border-b border-r border-[rgba(233,30,128,0.3)]" />
-          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-white/[0.06]">
-            <span className="font-mono text-[10px] font-bold text-[#e91e80]">◆</span>
-            <span className="font-mono text-xs font-bold text-white">THIS WEEK'S INDICES</span>
-          </div>
-          <div className="px-3 py-3 space-y-3">
-            {categoryData.map(({ cat, evidenceCount }) => (
-              <div key={cat.id} className="flex items-center gap-3">
-                <span className="font-mono text-[11px] font-semibold w-28 shrink-0" style={{ color: cat.color }}>
-                  {cat.label}
-                </span>
-                <div className="flex-1 h-1.5 rounded-full bg-white/[0.06]">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.min(100, (evidenceCount / 100) * 100)}%`,
-                      background: cat.color,
-                      boxShadow: `0 0 6px ${cat.color}66`,
-                    }}
-                  />
-                </div>
-                <span className="font-mono text-[10px] text-white/50 tabular-nums shrink-0 w-12 text-right">
-                  {evidenceCount} ranked
-                </span>
-              </div>
-            ))}
-            <div className="pt-2 border-t border-white/[0.04] font-mono text-[10px] text-white/30 leading-relaxed">
-              Multi-signal scoring inverts single-source rankings. Different signals tell different stories — this is the defensible value.{' '}
-              <Link href="/methodology" className="text-white/40 hover:text-white/60 transition-colors underline underline-offset-2">
-                Read methodology →
+        <section className="mt-16 border-t border-white/[0.06] pt-10">
+          <h2 className="text-[17px] font-medium text-[#eef0f5]">More rankings</h2>
+          <div className="mt-6 grid gap-8 md:grid-cols-3">
+            {MORE.map((m) => (
+              <Link key={m.href} href={m.href} className="group block">
+                <div className="text-[16px] text-[#eef0f5] underline decoration-white/20 underline-offset-4 group-hover:decoration-white/60">{m.title}</div>
+                <p className="mt-2 text-[14px] leading-relaxed text-[#7a8296]">{m.d}</p>
               </Link>
-            </div>
+            ))}
           </div>
-        </div>
+        </section>
 
+        {(biggestMovers || []).length > 0 && (
+          <section className="mt-16 border-t border-white/[0.06] pt-10">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-[17px] font-medium text-[#eef0f5]">Biggest movers this week</h2>
+              <Link href="/changes" className="text-[13px] text-[#7a8296] hover:text-[#a3a9b8]">All daily changes</Link>
+            </div>
+            <div className="mt-5 grid gap-x-8 sm:grid-cols-2">
+              {(biggestMovers || []).map((agent) => (
+                <Link key={agent.id} href={`/agent/${encodeURIComponent(agent.handle)}`}
+                  className="flex items-center justify-between gap-3 border-b border-white/[0.05] py-3 text-[15px] transition-colors hover:text-white">
+                  <span className="min-w-0 truncate text-[#eef0f5]">{agent.display_name || agent.handle}</span>
+                  <span className="font-mono text-[13px] tabular-nums text-[#4cc38a]">+{agent.weekly_delta}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
-
     </main>
   )
 }
