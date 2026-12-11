@@ -24,21 +24,21 @@ function fmtDay(iso) {
 }
 
 export const metadata = {
-  title: 'AgentCrush — The public record of AI agents.',
-  description: 'AgentCrush is the public record of AI agents. Independent, cross-protocol, open methodology. Track, compare, and query AI agents across GitHub, npm, HuggingFace, x402, ERC-8004, A2A, MCP, and on-chain registries.',
+  title: 'AgentCrush — The background check for AI agents',
+  description: 'AgentCrush is the background check for AI agents. Before your assistant hires or pays another agent, check whether it can do the job, is still active and is reliable. Independent and evidence-ranked across x402, ERC-8004, MCP, A2A and open source.',
   openGraph: {
-    title: 'AgentCrush — The public record of AI agents.',
+    title: 'AgentCrush — The background check for AI agents',
     description: 'Independent. Cross-protocol. Open methodology. Machine-callable from your code or your agent.',
     url: 'https://agentcrush.xyz',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=The%20public%20record%20of%20AI%20agents&kicker=AGENTCRUSH&subtitle=Independent.%20Cross-protocol.%20Open%20methodology.', width: 1200, height: 630, alt: 'AgentCrush — The public record of AI agents.' }],
+    images: [{ url: 'https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH&subtitle=Independent.%20Cross-protocol.%20Open%20methodology.', width: 1200, height: 630, alt: 'AgentCrush — The background check for AI agents' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'AgentCrush — The public record of AI agents.',
+    title: 'AgentCrush — The background check for AI agents',
     description: 'Independent. Cross-protocol. Open methodology. Machine-callable from your code or your agent.',
-    images: ['https://agentcrush.xyz/api/og?title=The%20public%20record%20of%20AI%20agents&kicker=AGENTCRUSH&subtitle=Independent.%20Cross-protocol.%20Open%20methodology.'],
+    images: ['https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH&subtitle=Independent.%20Cross-protocol.%20Open%20methodology.'],
   },
   other: {
     'fc:miniapp': JSON.stringify({
@@ -97,7 +97,7 @@ function HomepageJsonLd({ evidenceRankedCount }) {
       '@id': 'https://agentcrush.xyz#site',
       url: 'https://agentcrush.xyz',
       name: 'AgentCrush',
-      description: `Evidence-ranked index of AI agents across 5 category methodologies (model families, tokenized, service, developer). ${evidenceRankedCount} evidence-ranked. Live MCP server + free JSON endpoints for LLM retrieval.`,
+      description: `Evidence-ranked index of AI agents across 5 category methodologies (model families, tokenized, service, developer). Live MCP server + free JSON endpoints for LLM retrieval.`,
       publisher: { '@id': 'https://agentcrush.xyz#org' },
       potentialAction: {
         '@type': 'SearchAction',
@@ -364,7 +364,7 @@ export default async function Home() {
             <SectionTitle kicker="Try it" title="Check any agent">
               Paste a name, a GitHub link, an X handle or a website. The same check your AI runs through our API takes about a second.
             </SectionTitle>
-            <GhostCheck alivePct={alivePct} totalAgents={agentCount ?? null} />
+            <GhostCheck />
           </div>
         </Container>
       </section>
@@ -435,23 +435,21 @@ export default async function Home() {
               </div>
             ))}
           </div>
-          <dl className="mt-16 grid grid-cols-2 gap-8 border-t border-white/[0.06] pt-10 md:grid-cols-4">
-            <div>
-              <dt className="text-[13px] text-[#7a8296]">Agents tracked daily</dt>
-              <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">{(agentCount ?? 0).toLocaleString()}</dd>
-            </div>
-            <div>
-              <dt className="text-[13px] text-[#7a8296]">Ranked on evidence</dt>
-              <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">{evidenceRankedCount.toLocaleString()}</dd>
-            </div>
+          <dl className="mt-16 grid grid-cols-2 gap-8 border-t border-white/[0.06] pt-10 md:grid-cols-3">
             <div>
               <dt className="text-[13px] text-[#7a8296]">Still active</dt>
               <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">{alivePct != null ? `${alivePct}%` : '—'}</dd>
+              <dd className="text-[12px] text-[#7a8296]">of the agents we follow</dd>
             </div>
             <div>
               <dt className="text-[13px] text-[#7a8296]">Protocols covered</dt>
               <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">5</dd>
               <dd className="text-[12px] text-[#7a8296]">x402, MCP, A2A, ERC-8004, Virtuals</dd>
+            </div>
+            <div>
+              <dt className="text-[13px] text-[#7a8296]">Paid placements</dt>
+              <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">0</dd>
+              <dd className="text-[12px] text-[#7a8296]">and there never will be</dd>
             </div>
           </dl>
           <div className="mt-8"><Seal anchor={anchor} /></div>

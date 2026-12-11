@@ -34,7 +34,7 @@ function rankLabel(res) {
   return '—'
 }
 
-export default function GhostCheck({ alivePct, totalAgents }) {
+export default function GhostCheck() {
   const [q, setQ] = useState('')
   const [state, setState] = useState('idle')
   const [res, setRes] = useState(null)
@@ -72,9 +72,6 @@ export default function GhostCheck({ alivePct, totalAgents }) {
       </form>
       <p className="mt-3 text-[13px] text-[#7a8296]">
         Try <button type="button" onClick={() => setQ('crewai')} className="text-[#a3a9b8] underline decoration-white/20 underline-offset-2 hover:text-[#eef0f5]">crewai</button>
-        {alivePct != null && totalAgents != null && (
-          <> · {Number(totalAgents).toLocaleString()} agents tracked, {alivePct}% still active</>
-        )}
       </p>
 
       {state === 'error' && <p className="mt-4 text-[14px] text-[#e5484d]">Something went wrong. Try again</p>}
@@ -83,7 +80,7 @@ export default function GhostCheck({ alivePct, totalAgents }) {
         <div className="mt-4 rounded-xl border border-white/[0.08] bg-[#0b0d14] px-4 py-4">
           <div className="text-[15px] text-[#eef0f5]">Not in the AgentCrush index yet</div>
           <div className="mt-1 text-[14px] text-[#a3a9b8]">
-            We track {totalAgents != null ? Number(totalAgents).toLocaleString() : 'thousands of'} agents and this one isn&apos;t among them.{' '}
+            We don&apos;t have a record for this one yet.{' '}
             <a href="/submit" className="text-[#eef0f5] underline decoration-white/25 underline-offset-2">Submit it</a>
           </div>
         </div>
