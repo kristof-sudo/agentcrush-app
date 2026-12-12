@@ -30,8 +30,11 @@ const HARNESSES = [
   {
     id: 'claude-code',
     name: 'Claude Code',
-    steps: ['Run once in your terminal:'],
-    code: `claude mcp add --transport http agentcrush ${ENDPOINT}`,
+    steps: [
+      'Inside Claude Code: install the plugin below (MCP server + a skill that tells Claude to check an agent before it hires or pays it).',
+      'Or, MCP server only, in your terminal: claude mcp add --transport http agentcrush ' + ENDPOINT,
+    ],
+    code: '/plugin install agentcrush --marketplace kristof-sudo/agentcrush-app',
   },
   {
     id: 'chatgpt',

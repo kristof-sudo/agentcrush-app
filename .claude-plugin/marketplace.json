@@ -1,0 +1,19 @@
+{
+  "name": "agentcrush",
+  "owner": {
+    "name": "AgentCrush",
+    "url": "https://agentcrush.xyz"
+  },
+  "metadata": {
+    "description": "The background check for AI agents: check an agent before your assistant hires, calls or pays it."
+  },
+  "plugins": [
+    {
+      "name": "agentcrush",
+      "source": "./plugins/agentcrush",
+      "description": "Check an AI agent before you hire, call or pay it: go / caution / no-go with the reason, liveness and a daily track record locked on Base. Free remote MCP server + skill.",
+      "category": "productivity",
+      "homepage": "https://agentcrush.xyz/developers/integrations"
+    }
+  ]
+}
