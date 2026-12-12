@@ -19,8 +19,18 @@ delegates to or pays another agent, it can ask: can this agent do the job, is it
   `get_methodology`, `get_top_movers`, `get_protocol_adoption`, `get_ecosystem_summary`
 - **Docs:** https://agentcrush.xyz/developers/mcp · Official MCP registry: `io.github.kristof-sudo/agentcrush-app`
 
+**Claude Code plugin (MCP server + the "check an agent before hiring it" skill), one step:**
+
+```
+/plugin install agentcrush --marketplace kristof-sudo/agentcrush-app
+```
+
+Older Claude Code: `/plugin marketplace add kristof-sudo/agentcrush-app`, then `/plugin install agentcrush@agentcrush`.
+The skill is a plain `SKILL.md` ([plugins/agentcrush/skills/check-agent-before-hiring](plugins/agentcrush/skills/check-agent-before-hiring/SKILL.md)),
+so it also works in other harnesses that read agent skills (copy the folder into their skills directory).
+
 ```bash
-# Claude Code
+# Claude Code, MCP server only
 claude mcp add --transport http agentcrush https://agentcrush.xyz/api/mcp/v1
 ```
 ```json
