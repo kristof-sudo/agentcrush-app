@@ -55,12 +55,11 @@ url = "${ENDPOINT}"`,
   {
     id: 'gemini',
     name: 'Gemini CLI',
-    steps: ['Add to ~/.gemini/settings.json:'],
-    code: `{
-  "mcpServers": {
-    "agentcrush": { "httpUrl": "${ENDPOINT}" }
-  }
-}`,
+    steps: [
+      'In your terminal: install the extension below (MCP server + the same check-before-you-hire skill).',
+      'Or, MCP server only: in ~/.gemini/settings.json add an "agentcrush" entry under mcpServers with type "http" and url ' + ENDPOINT,
+    ],
+    code: 'gemini extensions install https://github.com/kristof-sudo/agentcrush-app',
   },
   {
     id: 'grok',

@@ -1,0 +1,11 @@
+{
+  "name": "agentcrush",
+  "version": "1.0.0",
+  "description": "The background check for AI agents: check an agent before you hire, call or pay it (go / caution / no-go, liveness, daily track record locked on Base). Free remote MCP server + skill.",
+  "mcpServers": {
+    "agentcrush": {
+      "type": "http",
+      "url": "https://agentcrush.xyz/api/mcp/v1"
+    }
+  }
+}

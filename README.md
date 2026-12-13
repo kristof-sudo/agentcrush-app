@@ -29,6 +29,12 @@ Older Claude Code: `/plugin marketplace add kristof-sudo/agentcrush-app`, then `
 The skill is a plain `SKILL.md` ([plugins/agentcrush/skills/check-agent-before-hiring](plugins/agentcrush/skills/check-agent-before-hiring/SKILL.md)),
 so it also works in other harnesses that read agent skills (copy the folder into their skills directory).
 
+**Gemini CLI extension (same MCP server + skill), one step:**
+
+```
+gemini extensions install https://github.com/kristof-sudo/agentcrush-app
+```
+
 ```bash
 # Claude Code, MCP server only
 claude mcp add --transport http agentcrush https://agentcrush.xyz/api/mcp/v1
