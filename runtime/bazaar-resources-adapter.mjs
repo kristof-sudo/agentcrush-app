@@ -13,8 +13,20 @@
  *   node runtime/bazaar-resources-adapter.mjs --dry-run --max 500  # cap pages fetched
  *
  * Idempotent: unique on resource_url. Re-runs bump last_seen_at and
- * overwrite the normalized columns. Rows present in DB but missing from
- * the latest fetch get `removed_at` set (soft-remove); reappearance clears it.
+ * overwrite the normalized columns; reappearance clears `removed_at`.
+ *
+ * Offer history (2026-12-13): BEFORE the destructive upsert,
+ * the normalized batch is archived to the private offer_history schema
+ * (collection_runs / offer_versions / offer_observations / presence_events) via
+ * service_role-only RPCs. `removed_at` is now set only for resources the archive
+ * confirms as disappeared (absent from two complete, comparable enumerations).
+ * Truncated (--max), failed or un-archived runs never soft-remove anything.
+ * If archiving fails, a gap is recorded, the normalized batch is kept on disk for
+ * retry, an ALERT line is printed, and the public table update still proceeds.
+ *
+ *   --from-file PATH     use an already-downloaded items array (JSON) instead of fetching
+ *   --run-key KEY        logical run key (default bazaar:<UTC start, minute>); reuse to retry
+ *   --no-archive         rollback switch: skip the archive and restore the old removal rule
  *
  * Env:
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY  (write mode only)
@@ -25,6 +37,8 @@ import { createClient } from '@supabase/supabase-js';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import { buildArchiveItem, archiveRun, scopeHash, sanitizeUrl as archiveKeyOf } from './lib/offer-history.mjs';
 
 // ── Args ──────────────────────────────────────────────────────────────────────
 
@@ -34,7 +48,14 @@ const isWrite = args.includes('--write');
 const maxIdx = args.indexOf('--max');
 const MAX_ITEMS = maxIdx !== -1 ? (parseInt(args[maxIdx + 1], 10) || Infinity) : Infinity;
 const PAGE_LIMIT = 1000;
-const ENDPOINT = 'https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources';
+const ENDPOINT = process.env.BAZAAR_ENDPOINT || 'https://api.cdp.coinbase.com/platform/v2/x402/discovery/resources';
+const WORKER_VERSION = 'bazaar-resources-adapter@2026-12-13.offer-history-v1';
+const fromFileIdx = args.indexOf('--from-file');
+const FROM_FILE = fromFileIdx !== -1 ? args[fromFileIdx + 1] : null;
+const runKeyIdx = args.indexOf('--run-key');
+const RUN_KEY_ARG = runKeyIdx !== -1 ? args[runKeyIdx + 1] : null;
+const NO_ARCHIVE = args.includes('--no-archive');
+const RETRY_DIR = process.env.OFFER_HISTORY_RETRY_DIR || '/var/lib/agentcrush/offer-history-retry';
 
 if (!isDryRun && !isWrite) {
   console.error('[bazaar-adapter] ERROR: Must specify --dry-run or --write.');
@@ -81,6 +102,7 @@ function parseEnv(text) {
 }
 
 async function loadSupabaseEnv() {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) return;
   for (const envPath of ENV_CANDIDATES) {
     let text;
     try { text = await fs.readFile(envPath, 'utf8'); } catch { continue; }
@@ -146,30 +168,69 @@ function normalize(item) {
 }
 
 async function fetchAllResources() {
+  // Returns a manifest even on failure, so a failed or truncated enumeration is on record.
   let offset = 0;
   let total = null;
+  let pagesRead = 0;
+  let error = null;
+  let truncated = false;
   const all = [];
+  const pageTimes = [];
+  if (FROM_FILE) {
+    const items = JSON.parse(await fs.readFile(FROM_FILE, 'utf8'));
+    const list = Array.isArray(items) ? items : items.items;
+    return { items: list.slice(0, MAX_ITEMS), reportedTotal: list.length, pagesRead: 1,
+             pagesExpected: 1, lastCursor: String(list.length), truncated: MAX_ITEMS < list.length,
+             error: null, pageTimes: [new Date().toISOString()] };
+  }
   while (true) {
     const url = `${ENDPOINT}?limit=${PAGE_LIMIT}&offset=${offset}`;
-    const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) {
-      throw new Error(`[bazaar-adapter] HTTP ${res.status} from ${url}`);
+    try {
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status} at offset ${offset}`);
+      const body = await res.json();
+      if (!Array.isArray(body.items)) throw new Error(`Unexpected response shape at offset ${offset} — missing items[]`);
+      total = body.pagination?.total ?? total;
+      const seenAt = new Date().toISOString();
+      for (const it of body.items) { all.push(it); pageTimes.push(seenAt); }
+      pagesRead += 1;
+      if (body.items.length === 0) break;
+      offset += body.items.length;
+    } catch (err) {
+      error = String(err.message || err);
+      break;
     }
-    const body = await res.json();
-    if (!Array.isArray(body.items)) {
-      throw new Error(`[bazaar-adapter] Unexpected response shape — missing items[]`);
-    }
-    total = body.pagination?.total ?? total;
-    all.push(...body.items);
-    if (body.items.length === 0) break;
-    offset += body.items.length;
     if (total != null && offset >= total) break;
     if (all.length >= MAX_ITEMS) {
       console.log(`[bazaar-adapter] Hit --max ${MAX_ITEMS} cap, stopping pagination`);
+      truncated = true;
       break;
     }
   }
-  return { items: all.slice(0, MAX_ITEMS), reportedTotal: total };
+  return {
+    items: all.slice(0, MAX_ITEMS), pageTimes: pageTimes.slice(0, MAX_ITEMS), reportedTotal: total,
+    pagesRead, pagesExpected: total != null ? Math.ceil(total / PAGE_LIMIT) : null,
+    lastCursor: String(offset), truncated, error,
+  };
+}
+
+function completenessOf(f, rowCount) {
+  if (f.error) return 'failed';
+  if (f.truncated) return 'truncated';
+  if (f.reportedTotal != null && rowCount < f.reportedTotal * 0.98) return 'truncated';
+  return 'complete';
+}
+
+async function keepRetryBatch(runKey, payload) {
+  try {
+    await fs.mkdir(RETRY_DIR, { recursive: true, mode: 0o700 });
+    const file = path.join(RETRY_DIR, `${runKey.replace(/[^A-Za-z0-9_.-]/g, '_')}.json.gz`);
+    await fs.writeFile(file, zlib.gzipSync(JSON.stringify(payload)), { mode: 0o600 });
+    return file;
+  } catch (err) {
+    console.error(`[bazaar-adapter] could not write retry batch: ${err.message}`);
+    return null;
+  }
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -177,8 +238,11 @@ async function fetchAllResources() {
 async function main() {
   console.log(`[bazaar-adapter] Fetching…`);
   const t0 = Date.now();
-  const { items, reportedTotal } = await fetchAllResources();
+  const startedAt = new Date(t0).toISOString();
+  const fetched = await fetchAllResources();
+  const { items, reportedTotal } = fetched;
   const elapsed = ((Date.now() - t0) / 1000).toFixed(1);
+  if (fetched.error) console.error(`[bazaar-adapter] fetch error after ${fetched.pagesRead} pages: ${fetched.error}`);
   console.log(`[bazaar-adapter] Fetched ${items.length} items (Bazaar reports total=${reportedTotal}) in ${elapsed}s`);
 
   if (reportedTotal != null && reportedTotal < 100) {
@@ -188,12 +252,15 @@ async function main() {
   // Normalize
   const records = [];
   const skipped = [];
-  for (const item of items) {
+  const archiveByUrl = new Map();
+  for (let idx = 0; idx < items.length; idx++) {
+    const item = items[idx];
     if (!item || typeof item.resource !== 'string' || !item.resource) {
       skipped.push(item);
       continue;
     }
     records.push(normalize(item));
+    archiveByUrl.set(item.resource, buildArchiveItem(item, fetched.pageTimes?.[idx] || startedAt));
   }
   // Dedupe on resource_url within this fetch (keep last occurrence)
   const byUrl = new Map();
@@ -206,6 +273,9 @@ async function main() {
   for (const r of ourEndpoints) console.log(`  - ${r.resource_url}`);
 
   console.log(`[bazaar-adapter] Normalized: ${unique.length} unique (skipped ${skipped.length} malformed)`);
+
+  const completeness = completenessOf(fetched, items.length);
+  console.log(`[bazaar-adapter] Enumeration: ${completeness} (pages ${fetched.pagesRead}/${fetched.pagesExpected ?? '?'}, cursor ${fetched.lastCursor})`);
 
   if (isDryRun) {
     // Print a small preview
@@ -225,6 +295,37 @@ async function main() {
   }
 
   // WRITE path
+  // 0. Archive the normalized batch BEFORE the destructive upsert.
+  const runKey = RUN_KEY_ARG || `bazaar:${startedAt.slice(0, 16)}Z`;
+  const scope = { endpoint: ENDPOINT, page_limit: PAGE_LIMIT, filters: {} };
+  const run = { logical_run_key: runKey, source: 'cdp_bazaar', started_at: startedAt,
+                worker_version: WORKER_VERSION, scope, scope_hash: scopeHash(scope) };
+  const meta = { ended_at: new Date().toISOString(), completeness,
+                 pages_expected: fetched.pagesExpected, pages_read: fetched.pagesRead,
+                 rows_parsed: unique.length, failures: fetched.error ? 1 : 0,
+                 reported_total: reportedTotal, last_cursor: fetched.lastCursor,
+                 notes: fetched.error ? `fetch error: ${fetched.error}`.slice(0, 500) : null };
+  let archive = { ok: false, skipped: true };
+  if (!NO_ARCHIVE) {
+    const archiveItems = Array.from(archiveByUrl.values()).filter(Boolean);
+    const rpc = (fn, a) => supabase.rpc(fn, a);
+    const ta = Date.now();
+    archive = await archiveRun({ rpc, run, items: archiveItems, meta });
+    console.log(`[bazaar-adapter] offer-history archive: ${archive.ok ? 'ok' : 'FAILED'} in ${((Date.now() - ta) / 1000).toFixed(1)}s ${JSON.stringify(archive.ok ? { ...archive.ingest, ...archive.finalize, disappeared_keys: undefined } : { error: archive.error })}`);
+    if (!archive.ok) {
+      const ref = await keepRetryBatch(runKey, { run, meta, items: archiveItems });
+      const { error: gapErr } = await supabase.rpc('offer_history_record_gap', {
+        p_gap: { source: 'cdp_bazaar', logical_run_key: runKey, reason: archive.error.slice(0, 500), retry_batch_ref: ref },
+      });
+      console.error(`[bazaar-adapter] ALERT offer-history gap for ${runKey}: ${archive.error}${gapErr ? ` (gap not recorded: ${gapErr.message || JSON.stringify(gapErr)})` : ''}; retry batch: ${ref || 'none'}`);
+    }
+  }
+  if (completeness === 'failed') {
+    // Same as before: a failed enumeration does not touch the public table.
+    console.error('[bazaar-adapter] FATAL: enumeration failed; public table left unchanged.');
+    process.exit(1);
+  }
+
   // 1. Load existing rows (resource_url, payload_hash, removed_at) to compute diff.
   const existing = new Map();
   {
@@ -233,7 +334,8 @@ async function main() {
     while (true) {
       const { data, error } = await supabase
         .from('bazaar_resources')
-        .select('resource_url,payload_hash,removed_at')
+        .select('id,resource_url,payload_hash,removed_at')
+        .order('id', { ascending: true })   // stable paging: without ORDER BY pages overlap/skip rows
         .range(from, from + pageSize - 1);
       if (error) throw new Error(`[bazaar-adapter] Supabase select failed: ${error.message}`);
       if (!data || data.length === 0) break;
@@ -286,11 +388,26 @@ async function main() {
     if (error) throw new Error(`[bazaar-adapter] Upsert batch ${i} failed: ${error.message}`);
   }
 
-  // Soft-remove rows missing from this fetch
-  const seenUrls = new Set(unique.map((r) => r.resource_url));
+  // Soft-remove. With the archive: only resources it confirmed as disappeared
+  // (absent from two complete, comparable enumerations). Without it (--no-archive
+  // rollback): the old rule, but never on a truncated run.
   const toRemove = [];
-  for (const [url, row] of existing.entries()) {
-    if (!seenUrls.has(url) && !row.removed_at) toRemove.push(url);
+  if (NO_ARCHIVE) {
+    if (completeness === 'complete') {
+      const seenUrls = new Set(unique.map((r) => r.resource_url));
+      for (const [url, row] of existing.entries()) {
+        if (!seenUrls.has(url) && !row.removed_at) toRemove.push(url);
+      }
+    }
+  } else if (archive.ok) {
+    const keyToUrl = new Map();
+    for (const url of existing.keys()) keyToUrl.set(archiveKeyOf(url), url);
+    for (const key of archive.finalize?.disappeared_keys || []) {
+      const url = keyToUrl.get(key);
+      if (url && !existing.get(url)?.removed_at) toRemove.push(url);
+    }
+  } else {
+    console.warn('[bazaar-adapter] archive unavailable — skipping soft-removal this run (unknown presence).');
   }
   if (toRemove.length > 0) {
     for (let i = 0; i < toRemove.length; i += batchSize) {
