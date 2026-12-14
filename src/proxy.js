@@ -431,6 +431,24 @@ function carriesX402Payment(request) {
   )
 }
 
+// Behind nginx the app sees its internal origin (https://localhost:3000), and
+// @x402/next copies request.url into the payment-required `resource.url`.
+// The Bazaar indexes that URL, so it must be the public origin (G-32).
+const X402_PUBLIC_ORIGIN = process.env.X402_PUBLIC_ORIGIN || 'https://agentcrush.xyz'
+
+function withPublicUrl(request) {
+  if (process.env.NODE_ENV !== 'production') return request
+  const { pathname, search } = request.nextUrl
+  const publicUrl = X402_PUBLIC_ORIGIN + pathname + search
+  return new Proxy(request, {
+    get(target, prop) {
+      if (prop === 'url') return publicUrl
+      const value = Reflect.get(target, prop, target)
+      return typeof value === 'function' ? value.bind(target) : value
+    },
+  })
+}
+
 // ── Combined proxy ────────────────────────────────────────────────────────────
 
 export async function proxy(request) {
@@ -453,7 +471,7 @@ export async function proxy(request) {
     }
   }
 
-  const res = await x402Handler(request)
+  const res = await x402Handler(withPublicUrl(request))
   if (res?.status === 402) {
     trackHit(pathname, request, 'gated_402')
     // TEMP diagnostic (T2 flagship-402 spike, since 2026-08-10): identify the caller.
