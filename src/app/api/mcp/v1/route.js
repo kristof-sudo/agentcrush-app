@@ -463,7 +463,7 @@ const TOOLS = [
   {
     name: 'verify_counterparty',
     title: 'Verify Counterparty (pre-transaction check)',
-    description: 'THE pre-transaction question in one free call: should my agent deal with this counterparty right now? Returns proceed / caution / reject with reasoning. Liveness-aware: an agent with no public activity signal in 30+ days never gets a clean proceed, even if well-ranked. Use before paying, delegating to, or integrating any agent. Deeper analysis (full risk decomposition, history, signed attestation) is x402/Pro priced — pointers included in the response.',
+    description: 'THE pre-transaction question in one free call: should my agent deal with this counterparty right now? Returns proceed / caution / reject with reasoning. Liveness-aware: an agent with no public activity signal in 30+ days never gets a clean proceed, even if well-ranked. Includes the observed track record from our daily snapshots (days observed, % days active, best/worst rank, anchored on Base since). Use before paying, delegating to, or integrating any agent. Deeper analysis (full risk decomposition, history, signed attestation) is x402/Pro priced — pointers included in the response.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -481,6 +481,7 @@ const TOOLS = [
         liveness:  { type: 'object', description: 'alive (30d activity window), last_code_or_event_signal_at.' },
         checked_at:{ type: 'string' },
         deeper:    { type: 'object', description: 'Paid x402/Pro endpoints for full evaluation, history, signed attestation.' },
+        track_record: { type: ['object', 'null'], description: 'Observed record in our daily snapshots: first/last snapshot date, days observed, days missing, % days with an activity signal, best/worst rank, anchored-on-Base-since date, and a link to prove any single day. null if unavailable.' },
       },
     },
   },
@@ -961,9 +962,51 @@ async function tool_verify_counterparty(args) {
   try {
     const v = await verifyCounterparty(db(), handle)
     if (v.error) return { error: v.error }
-    return v
+    return { ...v, track_record: await trackRecord(v.handle) }
   } catch (e) {
     return { error: `verify_counterparty failed: ${e.message}` }
+  }
+}
+
+// G-23: the agent's observed record in our daily snapshots (the rows anchored on Base).
+// Additive and fail-soft: on any read error the verdict is returned with track_record: null.
+// "alive" = a public activity signal was observed that day; it says nothing about the business itself.
+async function trackRecord(handle) {
+  try {
+    const sdb = snapshotDb()
+    const { data: agent } = await sdb.from('agents').select('id').ilike('handle', handle).maybeSingle()
+    if (!agent) return null
+    const [{ data: rows }, { data: firstAnchor }] = await Promise.all([
+      sdb.from('agent_snapshots')
+        .select('snapshot_date, rank, is_alive')
+        .eq('agent_id', agent.id)
+        .order('snapshot_date', { ascending: true })
+        .limit(2000),
+      sdb.from('snapshot_anchors')
+        .select('snapshot_date')
+        .order('snapshot_date', { ascending: true })
+        .limit(1),
+    ])
+    if (!rows?.length) return { days_observed: 0, note: 'No daily snapshots recorded for this agent yet.' }
+    const ranks = rows.map((r) => r.rank).filter((r) => Number.isFinite(r))
+    const first = rows[0].snapshot_date
+    const last = rows[rows.length - 1].snapshot_date
+    const spanDays = Math.round((Date.parse(last) - Date.parse(first)) / 86400000) + 1
+    const anchorStart = firstAnchor?.[0]?.snapshot_date || null
+    return {
+      first_snapshot_date: first,
+      last_snapshot_date: last,
+      days_observed: rows.length,
+      days_missing_in_span: Math.max(0, spanDays - rows.length),
+      alive_days_pct: Math.round((rows.filter((r) => r.is_alive).length / rows.length) * 100),
+      best_rank: ranks.length ? Math.min(...ranks) : null,
+      worst_rank: ranks.length ? Math.max(...ranks) : null,
+      anchored_on_base_since: anchorStart ? (anchorStart > first ? anchorStart : first) : null,
+      prove_a_day: `https://agentcrush.xyz/api/verify/agent/${encodeURIComponent(handle)}?date=YYYY-MM-DD`,
+      note: 'Observed daily snapshots only. alive = a public activity signal was seen that day (not proof the business operates); a missing day means no snapshot was taken, not that the agent was down.',
+    }
+  } catch {
+    return null
   }
 }
 
