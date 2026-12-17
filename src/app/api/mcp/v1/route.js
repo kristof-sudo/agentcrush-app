@@ -310,13 +310,14 @@ const TOOLS = [
   {
     name: 'get_agent_history',
     title: 'Get Agent Rank/Score History',
-    description: 'Get an AI agent\'s track record: daily rank, score and alive/quiet status for up to its whole recorded life (1–1000 days; every day is fingerprinted on the Base blockchain and verifiable). Returns trend summary (rising/falling/flat). Useful for showing how an agent\'s standing has evolved.',
+    description: 'Get an AI agent\'s track record: daily rank, score and alive/quiet status for up to its whole recorded life (1–1000 days; every day is fingerprinted on the Base blockchain and verifiable). Returns trend summary (rising/falling/flat). Useful for showing how an agent\'s standing has evolved. Pass `date` (YYYY-MM-DD) instead to get the agent\'s record on one specific day, with that day\'s Merkle root, Base transaction and a link to the inclusion proof.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: {
         handle: { type: 'string', description: 'Agent handle slug.' },
         days:   { type: 'number', description: 'Days of history to return (1-1000, default 30; use 1000 for the full record).' },
+        date:   { type: 'string', description: 'Optional YYYY-MM-DD. Returns the record for that single day (rank, score, alive, anchor status, proof link) instead of a history window.' },
       },
       required: ['handle'],
     },
@@ -332,6 +333,7 @@ const TOOLS = [
         history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive.' },
         verify:           { type: 'string', description: 'How to get an on-chain proof for any day.' },
         summary:          { type: 'object', description: 'rank_start, rank_current, score_start, score_current, trend (rising/falling/flat).' },
+        on_date:          { type: 'object', description: 'Only when `date` is passed: date, observed, rank, score_total, alive, anchored, merkle_root, tx_hash, chain, proof_url, note.' },
       },
     },
   },
@@ -771,6 +773,10 @@ async function tool_get_agent_history(args) {
     return { error: `Agent not found: ${handle}`, suggestions, history: [] }
   }
 
+  if (args?.date !== undefined && args?.date !== null && args?.date !== '') {
+    return agentOnDate(agent, String(args.date).trim())
+  }
+
   // Daily snapshots (agent_snapshots) are the record that is fingerprinted and anchored on Base every day.
   // (The rankings table only keeps the latest computation, which made history look like 1 day.)
   // agent_snapshots is not anon-readable (RLS): read-only select with the service client, fixed columns only.
@@ -819,6 +825,55 @@ async function tool_get_agent_history(args) {
     },
     profile_url: `https://agentcrush.xyz/agent/${agent.handle}`,
   }
+}
+
+// G-23: one agent's record on one day. Points to /api/verify/agent for the Merkle inclusion proof
+// (that route rebuilds the day's leaves; not duplicated here so roots can never diverge).
+async function agentOnDate(agent, date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+    return { error: 'date must be YYYY-MM-DD', history: [] }
+  }
+  const sdb = snapshotDb()
+  const [{ data: rows, error: rowErr }, { data: anchors, error: anchorErr }] = await Promise.all([
+    sdb.from('agent_snapshots')
+      .select('snapshot_date, rank, score, is_alive')
+      .eq('agent_id', agent.id)
+      .eq('snapshot_date', date)
+      .limit(1),
+    sdb.from('snapshot_anchors')
+      .select('*')
+      .eq('snapshot_date', date)
+      .limit(1),
+  ])
+  if (rowErr || anchorErr) return { error: `history lookup failed: ${(rowErr || anchorErr).message}`, history: [] }
+  const row = rows?.[0] || null
+  const anchor = anchors?.[0] || null
+  const base = {
+    handle: agent.handle,
+    name: agent.display_name || agent.handle,
+    profile_url: `https://agentcrush.xyz/agent/${agent.handle}`,
+  }
+  if (!row) {
+    return { ...base, on_date: {
+      date, observed: false, anchored: Boolean(anchor),
+      note: 'No snapshot of this agent on that day. That means we did not observe it (not tracked yet, or no snapshot taken), not that it was down.',
+    } }
+  }
+  return { ...base, on_date: {
+    date,
+    observed: true,
+    rank: row.rank,
+    score_total: row.score ?? 0,
+    alive: row.is_alive,
+    anchored: Boolean(anchor),
+    merkle_root: anchor?.merkle_root ?? null,
+    tx_hash: anchor?.tx_hash ?? null,
+    chain: anchor?.chain ?? null,
+    proof_url: anchor ? `https://agentcrush.xyz/api/verify/agent/${encodeURIComponent(agent.handle)}?date=${date}` : null,
+    note: anchor
+      ? 'alive = a public activity signal was seen that day (not proof the business operates). proof_url returns the Merkle inclusion proof against the stored root.'
+      : 'This day was archived but has no stored anchor, so no inclusion proof is available for it. alive = a public activity signal was seen that day.',
+  } }
 }
 
 async function tool_compare_agents(args) {
