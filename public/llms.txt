@@ -1,6 +1,6 @@
 # AgentCrush
 
-> Protocol-neutral market intelligence for the AI agent economy. AgentCrush tracks AI agents across HuggingFace, GitHub, LMArena, paper citations, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), service registries (Agentverse / A2A protocol), and machine-payable endpoints (x402 / CDP Bazaar). 1,400+ agents indexed, 145+ evidence-ranked across 5 category methodologies. 70,000+ daily agent snapshots archived since April 2026, each day's Merkle root anchored on Base — the historical record is independently verifiable at /oracle.
+> Protocol-neutral market intelligence for the AI agent economy. AgentCrush tracks AI agents across HuggingFace, GitHub, LMArena, paper citations, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), service registries (Agentverse / A2A protocol), and machine-payable endpoints (x402 / CDP Bazaar). 1,400+ agents indexed, 145+ evidence-ranked across 5 category methodologies. Daily agent snapshots are archived, and each day's Merkle root is anchored on Base from the date anchoring began; earlier archived days are recomputed, not anchored. /api/verify returns the coverage and anchor status for any day, and the record is independently verifiable at /oracle.
 
 ## DISAMBIGUATION — what AgentCrush is NOT
 
