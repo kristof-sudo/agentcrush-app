@@ -1205,9 +1205,43 @@ function jsonError(id, code, message, rl) {
   return Response.json({ jsonrpc: '2.0', id: id ?? null, error: { code, message } }, { headers: buildHeaders(rl) })
 }
 
+// In-process result cache (G-26 scale readiness). MCP is POST, so the Cache-Control
+// headers above are never honoured by nginx or a CDN; without this every call hits
+// the database. Successful results only; keyed by tool + arguments; bounded size.
+// TTLs match CACHE_TTL where set; the hot G-24 tools get short TTLs of their own.
+const SERVER_CACHE_TTL = {
+  ...Object.fromEntries(Object.entries(CACHE_TTL).filter(([k]) => k.startsWith('tools/call:')).map(([k, v]) => [k.slice(11), v])),
+  verify_counterparty: 120,
+  find_agents: 120,
+  get_agent_trust: 120,
+}
+const RESULT_CACHE_MAX = 2000
+const resultCache = new Map() // key -> { at, result }
+
+function stableKey(name, args) {
+  const a = args && typeof args === 'object' ? args : {}
+  const sorted = Object.keys(a).sort().map((k) => [k, a[k]])
+  return `${name}|${JSON.stringify(sorted)}`
+}
+
+function cacheGet(key, ttl) {
+  const hit = resultCache.get(key)
+  if (!hit) return null
+  if (Date.now() - hit.at > ttl * 1000) { resultCache.delete(key); return null }
+  return hit.result
+}
+
+function cacheSet(key, result) {
+  if (resultCache.size >= RESULT_CACHE_MAX) resultCache.delete(resultCache.keys().next().value)
+  resultCache.set(key, { at: Date.now(), result })
+}
+
 async function dispatchTool(id, params, rl) {
   const { name, arguments: args } = params || {}
-  let result
+  const serverTtl = SERVER_CACHE_TTL[name] || 0
+  const key = serverTtl > 0 ? stableKey(name, args) : null
+  let result = key ? cacheGet(key, serverTtl) : null
+  if (result) return toolResult(id, name, result, rl)
   try {
     switch (name) {
       case 'search_agents':         result = await tool_search_agents(args); break
@@ -1229,6 +1263,11 @@ async function dispatchTool(id, params, rl) {
   } catch (e) {
     return jsonError(id, -32603, `Tool execution error: ${e.message}`, rl)
   }
+  if (key && result && !result.error) cacheSet(key, result)
+  return toolResult(id, name, result, rl)
+}
+
+function toolResult(id, name, result, rl) {
   const ttl = CACHE_TTL[`tools/call:${name}`] || 0
   return jsonResult(id, {
     content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
