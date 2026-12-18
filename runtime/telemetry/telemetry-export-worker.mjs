@@ -20,7 +20,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import { writeFileSync, mkdirSync } from 'fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'fs';
 import path from 'path';
 
 const SB_URL  = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -132,4 +132,49 @@ const outPath = path.join(outDir, `telemetry-${day}.json`);
 writeFileSync(outPath, JSON.stringify(payload, null, 2));
 console.log(`[telemetry-export] wrote ${outPath} (${rows.length} rows)`);
 
+// ── G-26 step 5: traffic-spike alert ───────────────────────────────────────
+// Telegram when yesterday's machine calls exceed 5x the average of the previous
+// 7 exported days (needs at least 3 prior files). Reads only the JSON files this
+// worker already wrote; 0 extra DB calls. Playbook/07-scale-readiness.md runbook:
+// check the anchor first, then caches/limits, then (💰) resize.
+const SPIKE_FACTOR = Number(process.env.TELEMETRY_SPIKE_FACTOR || 5);
+try {
+  const prior = [];
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date(Date.parse(`${day}T00:00:00Z`) - i * 86400000).toISOString().slice(0, 10);
+    try {
+      const j = JSON.parse(readFileSync(path.join(outDir, `telemetry-${d}.json`), 'utf8'));
+      if (Number.isFinite(j?.totals?.machine_calls)) prior.push(j.totals.machine_calls);
+    } catch { /* missing day: skip */ }
+  }
+  if (prior.length >= 3) {
+    const avg = prior.reduce((a, b) => a + b, 0) / prior.length;
+    const ratio = avg > 0 ? totals.machine_calls / avg : null;
+    console.log(`[telemetry-export] spike check: ${totals.machine_calls} vs 7d avg ${Math.round(avg)} (${prior.length} days)`);
+    if (ratio !== null && ratio > SPIKE_FACTOR) {
+      await tg(`🚨 Traffic spike ${day}: ${totals.machine_calls} machine calls = ${ratio.toFixed(1)}x the ${prior.length}-day average (${Math.round(avg)}). Runbook: brain Playbook/07-scale-readiness.md — check today's anchor first.`);
+    }
+  } else {
+    console.log(`[telemetry-export] spike check skipped: only ${prior.length} prior days`);
+  }
+} catch (e) {
+  console.error('[telemetry-export] spike check failed:', e.message);
+}
+
 console.log('[telemetry-export] done.');
+
+async function tg(text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chat = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chat) { console.error('[telemetry-export] no Telegram env; alert not sent:', text); return; }
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
+    });
+    if (!r.ok) console.error('[telemetry-export] Telegram HTTP', r.status);
+  } catch (e) {
+    console.error('[telemetry-export] Telegram send failed:', e.message);
+  }
+}
