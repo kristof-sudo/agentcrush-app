@@ -120,20 +120,22 @@ const METHODOLOGY = [
     description:
       'Scores developer-tool agents (frameworks, runtimes, dev tools) on GitHub activity, package usage, dependency adoption, ecosystem links, docs, discourse, and trust signals. The universal ranking surface.',
     signals: [
-      { label: 'GitHub Activity',          weight: null, note: 'Stars, commits, contributors, recency.', formula: 'weighted by active_weight_total' },
-      { label: 'Package Usage',            weight: null, note: 'npm / PyPI download volume.', formula: 'log-scaled per ecosystem' },
-      { label: 'Dependency Adoption',      weight: null, note: 'Reverse dependencies — how many other projects depend on this.', formula: 'log-scaled count' },
-      { label: 'Docs Quality',             weight: null, note: 'README depth, API docs, examples coverage.', formula: 'composite heuristic 0-100' },
-      { label: 'Ecosystem Relationships',  weight: null, note: 'Cross-referenced with other indexed agents.', formula: 'graph-distance score' },
-      { label: 'Discourse (HN)',           weight: null, note: 'Hacker News story / comment activity.', formula: 'log-scaled' },
-      { label: 'Trust Signals',            weight: null, note: 'Registry context, verified claims, identity attestation.', formula: 'composite 0-100' },
+      { label: 'GitHub Activity',          weight: 20, note: 'Stars, commits, contributors, recency.', formula: 'stars, commits, contributors, recency basket' },
+      { label: 'Package Usage',            weight: 20, note: 'npm / PyPI download volume.', formula: 'log-scaled per ecosystem' },
+      { label: 'Dependency Adoption',      weight: 15, note: 'Reverse dependencies — how many other projects depend on this.', formula: 'log-scaled count' },
+      { label: 'Docs Quality',             weight: 10, note: 'README depth, API docs, examples coverage.', formula: 'composite heuristic 0-100' },
+      { label: 'Ecosystem Relationships',  weight: 10, note: 'Cross-referenced with other indexed agents.', formula: 'graph-distance score' },
+      { label: 'Discourse (HN)',           weight: 10, note: 'Hacker News story / comment activity.', formula: 'log-scaled' },
+      { label: 'Trust Signals',            weight: 5, note: 'Registry context, verified claims, identity attestation.', formula: 'composite 0-100' },
     ],
     rule: 'Multi-signal coverage threshold OR top-100 ranked OR single signal ≥ 90 with ≥ 2 corroborating signals > 50.',
     limitations: [
-      'Weights are computed per agent from available signal coverage (active_weight_total) rather than fixed percentages — agents are scored on what can actually be measured about them.',
+      'Fixed weights: GitHub 20, package usage 20, dependency adoption 15, ecosystem 10, docs 10, HN 10, trust 5 (sum 90). Score = weighted sum ÷ 0.90; 10% is reserved for a native signal not yet used.',
+      'A missing signal counts as 20/100 (a conservative default), not as zero. Signal coverage (active_weight_total) decides evidence-ready status; it does not change the weights.',
       'The public ranking lists the evidence-ranked subset; the universal ranking scores the full index behind it.',
     ],
     changelog: [
+      { version: 'v2.c-public', date: 'Dec 2026', summary: 'Documentation only: weights published (they were already fixed since May; no score or rank changed). Earlier text wrongly said weights were set per agent.' },
       { version: 'v2.c-public', date: 'May 2026', summary: 'Public-rank normalization via active_weight_total. evidence_ready_for_public_rank gate at 0.40 weight coverage.' },
       { version: 'v2.b',        date: 'Apr 2026', summary: 'Added docs_quality signal. HN discourse signal. Trust signals from registry context.' },
       { version: 'v2.a',        date: 'Apr 2026', summary: 'GitHub + package + dependency basket. Dependency-weighted strength scoring.' },
@@ -439,7 +441,7 @@ export default async function MethodologyHubPage() {
               </p>
               <div className="divide-y divide-white/[0.04]">
                 {m.changelog.map((entry) => (
-                  <div key={entry.version} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
+                  <div key={`${entry.version}-${entry.date}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
                     <span className="text-[12px] font-mono font-medium text-[#a3a9b8] shrink-0">{entry.version}</span>
                     <span className="text-[12px] font-mono text-[#7a8296] shrink-0">{entry.date}</span>
                     <span className="text-[13px] text-[#7a8296] leading-relaxed">{entry.summary}</span>
