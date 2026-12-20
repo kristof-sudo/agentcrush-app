@@ -35,6 +35,13 @@ so it also works in other harnesses that read agent skills (copy the folder into
 gemini extensions install https://github.com/kristof-sudo/agentcrush-app
 ```
 
+**Codex CLI plugin (same MCP server + skill; tested with Codex CLI 0.179):**
+
+```
+codex plugin marketplace add kristof-sudo/agentcrush-app
+codex plugin add agentcrush@agentcrush
+```
+
 ```bash
 # Claude Code, MCP server only
 claude mcp add --transport http agentcrush https://agentcrush.xyz/api/mcp/v1

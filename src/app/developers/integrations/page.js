@@ -48,9 +48,12 @@ const HARNESSES = [
   {
     id: 'codex',
     name: 'Codex CLI',
-    steps: ['Add to ~/.codex/config.toml:'],
-    code: `[mcp_servers.agentcrush]
-url = "${ENDPOINT}"`,
+    steps: [
+      'In your terminal: install the plugin below (MCP server + the same check-before-you-hire skill). Tested with Codex CLI 0.179.',
+      'Or, MCP server only: add to ~/.codex/config.toml: [mcp_servers.agentcrush] with url = "' + ENDPOINT + '"',
+    ],
+    code: `codex plugin marketplace add kristof-sudo/agentcrush-app
+codex plugin add agentcrush@agentcrush`,
   },
   {
     id: 'gemini',
