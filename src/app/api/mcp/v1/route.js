@@ -310,7 +310,7 @@ const TOOLS = [
   {
     name: 'get_agent_history',
     title: 'Get Agent Rank/Score History',
-    description: 'Get an AI agent\'s track record: daily rank, score and alive/quiet status for up to its whole recorded life (1–1000 days; every day is fingerprinted on the Base blockchain and verifiable). Returns trend summary (rising/falling/flat). Useful for showing how an agent\'s standing has evolved. Pass `date` (YYYY-MM-DD) instead to get the agent\'s record on one specific day, with that day\'s Merkle root, Base transaction and a link to the inclusion proof.',
+    description: 'Get an AI agent\'s track record: daily rank, score and alive/quiet status for up to its whole recorded life (1–1000 days; days with a stored anchor are fingerprinted on the Base blockchain and verifiable; the earliest legacy days carry anchored:false). Returns trend summary (rising/falling/flat). Useful for showing how an agent\'s standing has evolved. Pass `date` (YYYY-MM-DD) instead to get the agent\'s record on one specific day, with that day\'s Merkle root, Base transaction and a link to the inclusion proof.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -330,9 +330,10 @@ const TOOLS = [
         snapshot_count:   { type: 'integer' },
         tracked_since:    { type: 'string', description: 'First day in the returned window (YYYY-MM-DD).' },
         alive_days_pct:   { type: 'integer', description: 'Share of returned days the agent was active (0-100).' },
-        history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive.' },
+        history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive. Legacy rows (oldest days, from the earlier snapshot table) add source:"legacy", anchored:false and have alive:null.' },
+        coverage_note:    { type: 'string', description: 'Present when legacy rows are included: what those rows can and cannot show, and the known gap in the record.' },
         verify:           { type: 'string', description: 'How to get an on-chain proof for any day.' },
-        summary:          { type: 'object', description: 'rank_start, rank_current, score_start, score_current, trend (rising/falling/flat).' },
+        summary:          { type: 'object', description: 'rank_start, rank_current, score_start, score_current, trend (rising/falling/flat); computed from current (non-legacy) rows only, unless there are none.' },
         on_date:          { type: 'object', description: 'Only when `date` is passed: date, observed, rank, score_total, alive, anchored, merkle_root, tx_hash, chain, proof_url, note.' },
       },
     },
@@ -756,6 +757,25 @@ async function tool_get_agent_details(args) {
   }
 }
 
+// G-23 (a): agent_snapshots starts 2026-05-22. Older days (2026-04-13 → 2026-05-15) are in the legacy
+// table agent_daily_snapshots (global_rank/score_total, no liveness). No snapshots exist 2026-05-16 → 05-21.
+const MODERN_SNAPSHOTS_START = '2026-05-22'
+const LEGACY_COVERAGE_NOTE = 'Rows with source "legacy" come from the pre-2026-05-22 snapshot table: rank and score only, no liveness signal (alive:null), and never fingerprinted or anchored (anchored:false), so there is no proof for them. No snapshots exist from 2026-05-16 to 2026-05-21 (schema migration); a missing day means not observed, not down.'
+
+function legacyHistoryRows(lrows, modernRows) {
+  const seen = new Set((modernRows ?? []).map((m) => m.date))
+  return (lrows ?? [])
+    .filter((r) => r?.snapshot_date && r.snapshot_date < MODERN_SNAPSHOTS_START && !seen.has(r.snapshot_date))
+    .map((r) => ({
+      date: r.snapshot_date,
+      rank: r.global_rank ?? null,
+      score_total: r.score_total ?? 0,
+      alive: null,
+      anchored: false,
+      source: 'legacy',
+    }))
+}
+
 async function tool_get_agent_history(args) {
   const handle = sanitizeHandle(args?.handle)
   if (!handle) return { error: 'handle is required', history: [] }
@@ -790,16 +810,37 @@ async function tool_get_agent_history(args) {
     .order('snapshot_date', { ascending: true })
     .limit(1000)
 
-  const history = (rows ?? []).map((r) => ({
+  const modern = (rows ?? []).map((r) => ({
     date: r.snapshot_date,
     rank: r.rank,
     score_total: r.score ?? 0,
     alive: r.is_alive,
   }))
-  const aliveDays = history.filter((h) => h.alive).length
 
-  const s0 = history[0]?.score_total ?? 0
-  const sN = history[history.length - 1]?.score_total ?? 0
+  // G-23 (a): days before agent_snapshots began live in the legacy table agent_daily_snapshots.
+  // It has no liveness column and was never fingerprinted, so those rows say alive:null, anchored:false.
+  const sinceDate = since.toISOString().slice(0, 10)
+  let legacy = []
+  if (sinceDate < MODERN_SNAPSHOTS_START) {
+    const { data: lrows } = await snapshotDb()
+      .from('agent_daily_snapshots')
+      .select('snapshot_date, global_rank, score_total')
+      .eq('agent_id', agent.id)
+      .gte('snapshot_date', sinceDate)
+      .lt('snapshot_date', MODERN_SNAPSHOTS_START)
+      .order('snapshot_date', { ascending: true })
+      .limit(1000)
+    legacy = legacyHistoryRows(lrows, modern)
+  }
+  const history = [...legacy, ...modern]
+  const observed = history.filter((h) => h.alive !== null && h.alive !== undefined)
+  const aliveDays = observed.filter((h) => h.alive).length
+
+  // Summary/trend from the current snapshot series only: legacy global_rank/score_total come from a
+  // different table and may not be on the same scale (not verified), so they are never mixed into the trend.
+  const series = modern.length ? modern : legacy
+  const s0 = series[0]?.score_total ?? 0
+  const sN = series[series.length - 1]?.score_total ?? 0
   let trend = 'flat'
   if (s0 > 0) {
     if (sN > s0 * 1.05) trend = 'rising'
@@ -813,12 +854,13 @@ async function tool_get_agent_history(args) {
     days_requested: days,
     snapshot_count: history.length,
     tracked_since: history[0]?.date ?? null,
-    alive_days_pct: history.length ? Math.round((aliveDays / history.length) * 100) : null,
+    alive_days_pct: observed.length ? Math.round((aliveDays / observed.length) * 100) : null,
     history,
-    verify: `Each day is part of that day's Merkle root anchored on Base. Proof for one day: https://agentcrush.xyz/api/verify/agent/${agent.handle}?date=YYYY-MM-DD`,
+    verify: `Days from ${MODERN_SNAPSHOTS_START} on are part of that day's Merkle root; proof for one day: https://agentcrush.xyz/api/verify/agent/${agent.handle}?date=YYYY-MM-DD (days without a stored anchor have no proof).`,
+    ...(legacy.length ? { coverage_note: LEGACY_COVERAGE_NOTE } : {}),
     summary: {
-      rank_start: history[0]?.rank ?? null,
-      rank_current: history[history.length - 1]?.rank ?? null,
+      rank_start: series[0]?.rank ?? null,
+      rank_current: series[series.length - 1]?.rank ?? null,
       score_start: s0,
       score_current: sN,
       trend,
@@ -852,6 +894,17 @@ async function agentOnDate(agent, date) {
     handle: agent.handle,
     name: agent.display_name || agent.handle,
     profile_url: `https://agentcrush.xyz/agent/${agent.handle}`,
+  }
+  if (!row && date < MODERN_SNAPSHOTS_START) {
+    const { data: lrows } = await sdb.from('agent_daily_snapshots')
+      .select('snapshot_date, global_rank, score_total')
+      .eq('agent_id', agent.id)
+      .eq('snapshot_date', date)
+      .limit(1)
+    const l = legacyHistoryRows(lrows, [])[0]
+    if (l) {
+      return { ...base, on_date: { ...l, observed: true, merkle_root: null, tx_hash: null, chain: null, proof_url: null, note: LEGACY_COVERAGE_NOTE } }
+    }
   }
   if (!row) {
     return { ...base, on_date: {
