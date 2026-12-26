@@ -34,6 +34,7 @@ const MCP_TOOLS = [
 
 const FREE_API = [
   ['GET', '/api/trust/evaluate?handle={handle}', 'Basic background check: verdict, risk flags, activity.'],
+  ['GET', '/api/check/v1?target={address or name}', 'Live facts about a tool server or service, also when we have no record of it.'],
   ['GET', '/api/agents/find?q={job}', 'Top 3 agents for a job, with activity and trust.'],
   ['GET', '/api/ghost-index/v1', 'The Ghost Index: share of agents still active, with history.'],
   ['GET', '/api/verify', 'The latest daily record locked on Base, with the transaction.'],

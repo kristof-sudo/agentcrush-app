@@ -263,6 +263,20 @@ export async function GET() {
           responses: { '200': { description: 'Liveness score + breakdowns + optional history' } },
         },
       },
+      '/api/check/v1': {
+        get: {
+          tags: ['trust', 'discovery'],
+          summary: 'Live check of a tool server or service, tracked or not (free)',
+          description: 'Facts about this moment, not a verdict or a track record: does it answer, does it need a sign-in, which tools it lists, its price quote, and who listed it in the official MCP registry. A plain name lists who publishes under it, without testing anything. Calls no tool and pays nothing. Limits: 20 new checks a minute per caller, 10 per host. Answers are reused for 10 minutes.',
+          operationId: 'checkLive',
+          parameters: [{ name: 'target', in: 'query', required: true, schema: { type: 'string', maxLength: 500 }, description: 'An https:// address on the standard port without a login, a name from the official MCP registry (com.stripe/mcp), or a plain name (Notion).', example: 'https://mcp.context7.com/mcp' }],
+          responses: {
+            '200': { description: 'live.result is working, login, answers, missing, error, unreachable or limited. live.type is tool_server, paid_service, website or unknown. publisher, same_name and summary say who publishes it.' },
+            '400': { description: 'The target cannot be used' },
+            '503': { description: 'No check was made, see Retry-After. This says nothing about the target.' },
+          },
+        },
+      },
       '/api/reliability/v1': {
         get: {
           tags: ['trust', 'discovery'],

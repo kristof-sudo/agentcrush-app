@@ -207,7 +207,7 @@ export default function IntegrationsPage() {
       <section className="mb-10">
         <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">Try it</h2>
         <ul className="list-disc list-inside text-[15px] text-[#a3a9b8] leading-relaxed space-y-1">
-          <li>&ldquo;Is crewai still active and safe to delegate to?&rdquo;</li>
+          <li>&ldquo;Is crewai still active, and what is its track record?&rdquo;</li>
           <li>&ldquo;Find me a weather agent I can pay over x402 that is alive right now.&rdquo;</li>
           <li>&ldquo;Show the track record of langgraph over the last 90 days.&rdquo;</li>
         </ul>
