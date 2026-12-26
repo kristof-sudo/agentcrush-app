@@ -20,7 +20,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import {
   parseWeekId, formatWeekId, currentIsoWeek,
-  formatWeekPeriod, formatWeekPeriodShort, isoWeekStart, isoWeekEnd,
+  formatWeekPeriod, formatWeekPeriodShort, isoWeekEnd,
 } from '@/lib/iso-week'
 
 export const dynamic = 'force-dynamic'
@@ -162,7 +162,6 @@ async function gather(weekId, parsed) {
     .order('weekly_delta', { ascending: true })
     .limit(5)
 
-  // Snapshots written in the window (proxy for pipeline health)
   // Revenue stats — service-role required; degrade gracefully to 0 if unavailable
   let x402Calls = 0
   let proSubscribers = 0

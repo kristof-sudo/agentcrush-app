@@ -14,7 +14,7 @@
  *   limit — max number of paired-snapshot deltas to return (default 30)
  *
  * Fields tracked for change detection:
- *   score, rank, visibility, reputation, weekly_delta, github_stars,
+ *   score, rank, weekly_delta, github_stars,
  *   github_forks, follower_count, claim_status, identity_type
  *
  * Strategy: brain Decisions/2026-06-06-agent-native-strategy.md (R-4.11)

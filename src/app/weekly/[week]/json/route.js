@@ -8,7 +8,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { apiOk, apiNotFound, corsPreflight } from '@/lib/api-response'
-import { parseWeekId, currentIsoWeek, formatWeekPeriod, isoWeekStart, isoWeekEnd } from '@/lib/iso-week'
+import { parseWeekId, currentIsoWeek, formatWeekPeriod, isoWeekEnd } from '@/lib/iso-week'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'

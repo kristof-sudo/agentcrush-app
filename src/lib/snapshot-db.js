@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 
 /**
- * Database access for the tables the public key can't see: agent_snapshots, snapshot_anchors, bazaar_resources.
+ * Database access for the tables the public key can't see: agent_snapshots, agent_daily_snapshots,
+ * snapshot_anchors and bazaar_resources.
  *
  * There the public key gets zero rows without an error, which reads as "no history". So a missing
  * server key is an error here, never a silent fallback. Everything else, `agents` above all, stays on the public
