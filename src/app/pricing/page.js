@@ -100,7 +100,7 @@ export default function PricingPage() {
         {/* Per-call x402 */}
         <div className="rounded-xl border border-white/[0.08] p-5 flex flex-col">
           <h2 className="text-[16px] font-medium text-[#eef0f5] mb-1">Per-call <span className="text-[12px] font-mono text-[#a3a9b8] align-middle ml-1">x402</span></h2>
-          <p className="text-2xl font-medium text-[#eef0f5] mb-1">$0.005–0.10</p>
+          <p className="text-2xl font-medium text-[#eef0f5] mb-1">$0.005–0.25</p>
           <p className="text-[13px] text-[#7a8296] mb-4">For autonomous agents. USDC on Base, paid in the request. No account.</p>
           <ul className="space-y-3 text-[13px] text-[#a3a9b8] mb-6">
             {X402_ENDPOINTS.map(e => (

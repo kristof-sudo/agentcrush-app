@@ -124,6 +124,83 @@ export async function GET() {
           },
         },
       },
+      '/api/agent/{handle}/deep-check': {
+        get: {
+          tags: ['trust', 'paid'],
+          summary: 'Full background check - $0.02 x402 or Pro key',
+          description: 'Verdict (go/caution/no-go), risk flags, raw signals, 90-day daily record and on-chain proof in one call. The free basic verdict is at /api/trust/evaluate.',
+          operationId: 'deepCheck',
+          security: [{ ApiKeyAuth: [] }, {}],
+          parameters: [
+            { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
+          ],
+          responses: { '200': { description: 'Verdict, record and proof' }, '404': { description: 'Agent not indexed' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
+        },
+      },
+      '/api/agent/{handle}/trust-summary': {
+        get: {
+          tags: ['trust', 'paid'],
+          summary: 'Trust summary - $0.02 x402 or Pro key',
+          description: 'Current rank, score breakdown, claim status and ERC-8004 context.',
+          operationId: 'getTrustSummary',
+          security: [{ ApiKeyAuth: [] }, {}],
+          parameters: [
+            { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
+          ],
+          responses: { '200': { description: 'Trust summary' }, '404': { description: 'Agent not indexed' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
+        },
+      },
+      '/api/agent/{handle}/history': {
+        get: {
+          tags: ['agent', 'paid'],
+          summary: 'Rank and score history - $0.02 x402 or Pro key',
+          description: 'Daily rank and score for the last 30 days, with the trend.',
+          operationId: 'getAgentHistory',
+          security: [{ ApiKeyAuth: [] }, {}],
+          parameters: [
+            { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
+          ],
+          responses: { '200': { description: 'Daily history' }, '404': { description: 'Agent not indexed' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
+        },
+      },
+      '/api/agent/{handle}/verification-status': {
+        get: {
+          tags: ['trust', 'paid'],
+          summary: 'Verification status - $0.005 x402 or Pro key',
+          description: 'Tier, verified flag, claim status.',
+          operationId: 'getVerificationStatus',
+          security: [{ ApiKeyAuth: [] }, {}],
+          parameters: [
+            { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
+          ],
+          responses: { '200': { description: 'Verification status' }, '404': { description: 'Agent not indexed' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
+        },
+      },
+      '/api/agent/{handle}/trust': {
+        get: {
+          tags: ['trust'],
+          summary: 'Composite trust score (free)',
+          description: 'Trust score 0-100 with a classification, for delegation decisions.',
+          operationId: 'getAgentTrust',
+          parameters: [
+            { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
+          ],
+          responses: { '200': { description: 'Trust score' }, '404': { description: 'Agent not indexed' } },
+        },
+      },
+      '/api/guard/v1': {
+        get: {
+          tags: ['trust'],
+          summary: 'Check an x402 payment address before paying it (free)',
+          description: 'Is this payTo advertised for the resource being paid, is it a registered ERC-8004 owner, and what does the index know about it? Returns proceed, caution or reject with reason_codes.',
+          operationId: 'guardPayment',
+          parameters: [
+            { name: 'pay_to', in: 'query', required: true, schema: { type: 'string' }, description: 'The payTo address from the x402 quote' },
+            { name: 'resource', in: 'query', schema: { type: 'string', format: 'uri' }, description: 'The URL being paid' },
+          ],
+          responses: { '200': { description: 'Verdict with reason codes' }, '400': { description: 'Missing or invalid pay_to' } },
+        },
+      },
       '/api/agents/find': {
         get: {
           tags: ['discovery', 'trust'],
@@ -144,14 +221,14 @@ export async function GET() {
         get: {
           tags: ['discovery', 'paid'],
           summary: 'Counterparty discovery (full: up to 50) - $0.05 x402 or Pro key',
-          description: 'Same query surface as /api/agents/find plus limit (1-50). Returns the full ranked candidate list. Payment: $0.05 per call via x402 on Base (the 402 response carries a machine-payable quote), or free with an AgentCrush Pro key.',
+          description: 'Same query surface as /api/agents/find plus limit (1-50). Returns the full ranked candidate list. Payment: $0.05 per call via x402 on Base (the 402 response carries the quote in its PAYMENT-REQUIRED header), or free with an AgentCrush Pro key.',
           operationId: 'findAgentsFull',
           security: [{ ApiKeyAuth: [] }, {}],
           parameters: [
             { name: 'q', in: 'query', required: true, schema: { type: 'string' } },
             { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 25 } },
           ],
-          responses: { '200': { description: 'Full ranked list' }, '402': { description: 'x402 payment required (quote in body)' } },
+          responses: { '200': { description: 'Full ranked list' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
         },
       },
       '/api/trust/evaluate': {
@@ -286,7 +363,7 @@ export async function GET() {
           type: 'apiKey',
           in: 'header',
           name: 'X-API-Key',
-          description: 'AgentCrush Pro key ($29/mo, https://agentcrush.xyz/pricing). Skips all x402 payment gates. Alternative: pay per call via x402 (USDC on Base) - a 402 response carries the machine-payable quote.',
+          description: 'AgentCrush Pro key ($29/mo, https://agentcrush.xyz/pricing). Skips all x402 payment gates. Alternative: pay per call via x402 (USDC on Base) - a 402 response carries the quote in its PAYMENT-REQUIRED header.',
         },
       },
       schemas: {

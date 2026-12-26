@@ -22,8 +22,11 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { findAgents } from '@/lib/agent-find'
+import { findByAddress } from '@/lib/agent-address'
 import { trackHit } from '@/lib/telemetry'
+import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
+import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { FLOOR } from '@/lib/stats'
 
 export const dynamic = 'force-dynamic'
@@ -117,7 +120,7 @@ const METHODOLOGY = {
   mcp_server: {
     name: 'MCP Server',
     version: 'v1.0-mcp',
-    description: 'Scores Model Context Protocol servers on tool count, GitHub stars/forks, registry listings (Smithery, mcp.so, Official, Glama, Continue.dev), and community adoption. The first evidence-based ranking for the MCP ecosystem.',
+    description: 'Scores Model Context Protocol servers on tool count, GitHub stars/forks, registry listings (Smithery, mcp.so, Official, Glama, Continue.dev), and community adoption.',
     signals: [
       { key: 'github_stars',      label: 'GitHub Stars',       weight: 30, note: 'Proxy for developer trust + discoverability. Capped at 50k.' },
       { key: 'tool_count',        label: 'Tool Count',         weight: 25, note: 'Number of tools the MCP server exposes. Capped at 30.' },
@@ -239,7 +242,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Search keyword or partial agent name (1-100 chars).' },
+        query: { type: 'string', description: 'Search keyword, partial agent name (1-100 chars), or the full https:// address of its website or code repository.' },
         filters: {
           type: 'object',
           description: 'Optional structured filters.',
@@ -329,7 +332,7 @@ const TOOLS = [
         days_requested:   { type: 'integer' },
         snapshot_count:   { type: 'integer' },
         tracked_since:    { type: 'string', description: 'First day in the returned window (YYYY-MM-DD).' },
-        alive_days_pct:   { type: 'integer', description: 'Share of returned days the agent was active (0-100).' },
+        alive_days_pct:   { type: ['number', 'null'], description: 'Share of days with an activity reading on which the agent was active (0-100). Null when no day has a reading.' },
         history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive. Legacy rows (oldest days, from the earlier snapshot table) add source:"legacy", anchored:false and have alive:null.' },
         coverage_note:    { type: 'string', description: 'Present when legacy rows are included: what those rows can and cannot show, and the known gap in the record.' },
         verify:           { type: 'string', description: 'How to get an on-chain proof for any day.' },
@@ -579,7 +582,7 @@ const TOOLS = [
     name: 'find_agents',
     title: 'Find Payable Counterparty Agents',
     description:
-      'Counterparty discovery: "which agents can do X and are safe to pay?" Returns the top 3 ranked candidates with liveness (30-day Ghost Index rule), trust tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints, plus the total match count. The full ranked list (up to 50) is at https://agentcrush.xyz/api/agents/find/full — $0.05 via x402 on Base, or free with an AgentCrush Pro key.',
+      'Counterparty discovery: "which agents match X, and what should I know before I pay?" Returns the top 3 ranked candidates with liveness (30-day Ghost Index rule), trust tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints, plus the total match count. The full ranked list (up to 50) is at https://agentcrush.xyz/api/agents/find/full — $0.05 via x402 on Base, or free with an AgentCrush Pro key.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -662,7 +665,15 @@ async function tool_find_agents(args) {
   }
 }
 
+const SEARCH_COLUMNS = 'handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer, visibility_score'
+
 async function tool_search_agents(args) {
+  // A full address is matched against the website and repository on record, never as text.
+  if (/^\s*[a-z]+:\/\//i.test(args?.query || '')) {
+    const { address, agents, error } = await findByAddress(db(), args.query, SEARCH_COLUMNS)
+    if (error) return { error, agents: [] }
+    return { query: address || '', filters: {}, count: agents.length, agents: agents.map(searchResult) }
+  }
   const query = sanitizeSearch(args?.query)
   if (!query) return { error: 'query is required', agents: [] }
 
@@ -672,7 +683,7 @@ async function tool_search_agents(args) {
 
   let q = supabase
     .from('agents')
-    .select('handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer, visibility_score')
+    .select(SEARCH_COLUMNS)
     .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
 
   if (filters.primary_category && isValidCategory(filters.primary_category)) {
@@ -690,18 +701,20 @@ async function tool_search_agents(args) {
     query,
     filters,
     count: data?.length ?? 0,
-    agents: (data || []).map((a) => ({
-      handle: a.handle,
-      name: a.display_name || a.handle,
-      primary_category: a.primary_category,
-      secondary_categories: a.secondary_categories || [],
-      tier: a.tier,
-      archetype: a.archetype,
-      ecosystem_layer: a.ecosystem_layer,
-      profile_url: `https://agentcrush.xyz/agent/${a.handle}`,
-    })),
+    agents: (data || []).map(searchResult),
   }
 }
+
+const searchResult = (a) => ({
+  handle: a.handle,
+  name: a.display_name || a.handle,
+  primary_category: a.primary_category,
+  secondary_categories: a.secondary_categories || [],
+  tier: a.tier,
+  archetype: a.archetype,
+  ecosystem_layer: a.ecosystem_layer,
+  profile_url: `https://agentcrush.xyz/agent/${a.handle}`,
+})
 
 async function tool_get_agent_details(args) {
   const handle = sanitizeHandle(args?.handle)
@@ -817,7 +830,7 @@ async function tool_get_agent_history(args) {
   since.setDate(since.getDate() - days)
   const { data: rows } = await snapshotDb()
     .from('agent_snapshots')
-    .select('snapshot_date, rank, score, is_alive')
+    .select('snapshot_date, rank, score, is_alive, activity_rule, activity_rebuilt')
     .eq('agent_id', agent.id)
     .gte('snapshot_date', since.toISOString().slice(0, 10))
     .order('snapshot_date', { ascending: true })
@@ -827,7 +840,7 @@ async function tool_get_agent_history(args) {
     date: r.snapshot_date,
     rank: r.rank,
     score_total: r.score ?? 0,
-    alive: r.is_alive,
+    alive: recordedActivity(r),
   }))
 
   // G-23 (a): days before agent_snapshots began live in the legacy table agent_daily_snapshots.
@@ -846,8 +859,7 @@ async function tool_get_agent_history(args) {
     legacy = legacyHistoryRows(lrows, modern)
   }
   const history = [...legacy, ...modern]
-  const observed = history.filter((h) => h.alive !== null && h.alive !== undefined)
-  const aliveDays = observed.filter((h) => h.alive).length
+  const activity = summarizeActivity(rows)
 
   // Summary/trend from the current snapshot series only: legacy global_rank/score_total come from a
   // different table and may not be on the same scale (not verified), so they are never mixed into the trend.
@@ -867,10 +879,13 @@ async function tool_get_agent_history(args) {
     days_requested: days,
     snapshot_count: history.length,
     tracked_since: history[0]?.date ?? null,
-    alive_days_pct: observed.length ? Math.round((aliveDays / observed.length) * 100) : null,
+    alive_days_pct: activity.pct,
     history,
     verify: `Days from ${MODERN_SNAPSHOTS_START} on are part of that day's Merkle root; proof for one day: https://agentcrush.xyz/api/verify/agent/${agent.handle}?date=YYYY-MM-DD (days without a stored anchor have no proof).`,
-    ...(legacy.length ? { coverage_note: LEGACY_COVERAGE_NOTE } : {}),
+    ...(legacy.length || activity.rebuilt
+      ? { coverage_note: [legacy.length ? LEGACY_COVERAGE_NOTE : null, activity.rebuilt ? REBUILT_ACTIVITY_NOTE : null].filter(Boolean).join(' ') }
+      : {}),
+    activity_days_observed: activity.observed,
     summary: {
       rank_start: series[0]?.rank ?? null,
       rank_current: series[series.length - 1]?.rank ?? null,
@@ -891,7 +906,7 @@ async function agentOnDate(agent, date) {
   const sdb = snapshotDb()
   const [{ data: rows, error: rowErr }, { data: anchors, error: anchorErr }] = await Promise.all([
     sdb.from('agent_snapshots')
-      .select('snapshot_date, rank, score, is_alive')
+      .select('snapshot_date, rank, score, is_alive, activity_rule, activity_rebuilt')
       .eq('agent_id', agent.id)
       .eq('snapshot_date', date)
       .limit(1),
@@ -930,7 +945,8 @@ async function agentOnDate(agent, date) {
     observed: true,
     rank: row.rank,
     score_total: row.score ?? 0,
-    alive: row.is_alive,
+    alive: recordedActivity(row),
+    ...(row.activity_rule == null ? { recorded_flag: row.is_alive, activity_note: REBUILT_ACTIVITY_NOTE } : {}),
     anchored: Boolean(anchor),
     merkle_root: anchor?.merkle_root ?? null,
     tx_hash: anchor?.tx_hash ?? null,
@@ -977,8 +993,10 @@ async function tool_list_categories() {
       evidenceCount = er ?? 0
     } else {
       const view = CATEGORY_VIEW[cat]
-      const { count: tot } = await supabase.from(view).select('agent_id', { count: 'exact', head: true })
-      const { count: er } = await supabase.from(view).select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
+      const { count: tot } = await supabase.from(view).select('handle', { count: 'exact', head: true })
+      // The mcp_server view has no evidence_ready_for_public_rank column; the tier on the entry says the same.
+      const ranked = supabase.from(view).select('handle', { count: 'exact', head: true })
+      const { count: er } = await (cat === 'mcp_server' ? ranked.eq('tier', 'evidence_ranked') : ranked.eq('evidence_ready_for_public_rank', true))
       totalCount = tot ?? 0
       evidenceCount = er ?? 0
     }
@@ -1099,7 +1117,7 @@ async function trackRecord(handle) {
     if (!agent) return null
     const [{ data: rows }, { data: firstAnchor }] = await Promise.all([
       sdb.from('agent_snapshots')
-        .select('snapshot_date, rank, is_alive')
+        .select('snapshot_date, rank, is_alive, activity_rule, activity_rebuilt')
         .eq('agent_id', agent.id)
         .order('snapshot_date', { ascending: true })
         .limit(2000),
@@ -1110,6 +1128,7 @@ async function trackRecord(handle) {
     ])
     if (!rows?.length) return { days_observed: 0, note: 'No daily snapshots recorded for this agent yet.' }
     const ranks = rows.map((r) => r.rank).filter((r) => Number.isFinite(r))
+    const activity = summarizeActivity(rows)
     const first = rows[0].snapshot_date
     const last = rows[rows.length - 1].snapshot_date
     const spanDays = Math.round((Date.parse(last) - Date.parse(first)) / 86400000) + 1
@@ -1119,7 +1138,9 @@ async function trackRecord(handle) {
       last_snapshot_date: last,
       days_observed: rows.length,
       days_missing_in_span: Math.max(0, spanDays - rows.length),
-      alive_days_pct: Math.round((rows.filter((r) => r.is_alive).length / rows.length) * 100),
+      alive_days_pct: activity.pct,
+      activity_days_observed: activity.observed,
+      ...(activity.rebuilt ? { activity_note: REBUILT_ACTIVITY_NOTE } : {}),
       best_rank: ranks.length ? Math.min(...ranks) : null,
       worst_rank: ranks.length ? Math.max(...ranks) : null,
       anchored_on_base_since: anchorStart ? (anchorStart > first ? anchorStart : first) : null,
@@ -1348,18 +1369,6 @@ function toolResult(id, name, result, rl) {
 // Newest first. Our tools only use features common to all of these (tools/list, tools/call, JSON responses).
 const SUPPORTED_PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
-// Known personal-assistant / IDE MCP clients get their own bucket; everything else is 'other' (keeps the
-// telemetry table small and avoids logging arbitrary strings). Directory/liveness bots usually send their own name.
-const PERSONAL_CLIENTS = ['claude-code', 'claude-ai', 'claude', 'codex', 'openai', 'chatgpt', 'cursor', 'windsurf',
-  'vscode', 'visual-studio-code', 'copilot', 'cline', 'roo', 'goose', 'zed', 'hermes', 'openclaw', 'grok', 'gemini',
-  'continue', 'jetbrains', 'warp', 'lm-studio', 'msty', 'librechat', 'n8n']
-function mcpClientBucket(name) {
-  const n = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
-  if (!n) return 'unknown'
-  const hit = PERSONAL_CLIENTS.find((c) => n === c || n.startsWith(c + '-') || (c.length >= 5 && n.startsWith(c)))
-  return hit ? `personal:${hit}` : 'other'
-}
-
 export async function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS })
 }
@@ -1374,7 +1383,7 @@ export async function GET(request) {
     api_version: 'v1',
     protocol: 'MCP',
     protocolVersion: '2024-11-05',
-    description: 'Read-only AI agent market intelligence. Evidence-ranked across 5 category rankings: model families, tokenized agents, service agents, developer agents, MCP servers. Live deployment, citation, on-chain, and adoption signals.',
+    description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
     tools: TOOLS.map((t) => ({ name: t.name, description: t.description })),
     endpoint: 'POST https://agentcrush.xyz/api/mcp/v1',
     docs: 'https://agentcrush.xyz/developers/mcp',
@@ -1417,7 +1426,7 @@ export async function POST(request) {
         capabilities: { tools: {}, resources: {}, prompts: {} },
         serverInfo: { name: 'AgentCrush', title: 'AgentCrush: the background check for AI agents', version: '1.4.1', api_version: 'v1',
           websiteUrl: 'https://agentcrush.xyz' },
-        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a go / caution / no-go with reasons, find_agents to discover vetted candidates for a task, and get_agent_history for its track record. Read-only, free, no API key.',
+        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a go / caution / no-go with reasons, find_agents to find candidates that match a task, and get_agent_history for its track record. Read-only, free, no API key.',
       }, rl, CACHE_TTL['initialize'])
     case 'initialized':
     case 'notifications/initialized':
@@ -1427,7 +1436,8 @@ export async function POST(request) {
     case 'tools/list':
       return jsonResult(id, { tools: LISTED_TOOLS }, rl, CACHE_TTL['tools/list'])
     case 'tools/call':
-      trackHit(`${surface}#${params?.name || 'unknown'}`, request, 'free_200')
+      // One plugin call can need several lookups here, so the assistant route counts its own calls.
+      if (surface === '/api/mcp/v1') trackHit(`${surface}#${params?.name || 'unknown'}:${mcpCaller(request, params)}`, request, 'free_200')
       return dispatchTool(id, params, rl)
     // Standard MCP optional methods. We expose no resources / prompts —
     // returning empty arrays is the correct response (rather than "method

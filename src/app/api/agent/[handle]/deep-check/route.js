@@ -13,6 +13,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { evaluateTrust, TRUST_EVAL_CORS as CORS } from '@/lib/trustEval'
 import { latestAnchor, agentInSnapshot } from '@/lib/anchorProof'
+import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { paid, paidPreflight } from '@/lib/x402Gate'
 
 export const runtime = 'nodejs'
@@ -46,11 +47,11 @@ async function handler(_req, context) {
     const since = new Date(Date.now() - DAYS * 86400e3).toISOString().slice(0, 10)
     const { data: rows } = await db
       .from('agent_snapshots')
-      .select('snapshot_date, rank, score, is_alive')
+      .select('snapshot_date, rank, score, is_alive, activity_rule, activity_rebuilt')
       .eq('agent_id', agent.id)
       .gt('snapshot_date', since)
       .order('snapshot_date', { ascending: true })
-    const days = (rows || []).map(r => ({ date: r.snapshot_date, rank: r.rank, score: r.score, active: r.is_alive }))
+    const days = (rows || []).map(r => ({ date: r.snapshot_date, rank: r.rank, score: r.score, active: recordedActivity(r) }))
     const ranks = days.map(d => d.rank).filter(r => r != null)
     const first = days[0], last = days[days.length - 1]
     let trend = 'flat'
@@ -58,18 +59,21 @@ async function handler(_req, context) {
       if (last.score > first.score * 1.05) trend = 'rising'
       else if (last.score < first.score * 0.95) trend = 'falling'
     }
-    const activeDays = days.filter(d => d.active).length
+    const { observed: observedDays, active: activeDays, rebuilt } = summarizeActivity(rows)
     const aliveNow = evalRes.body.liveness === 'alive'
     // Same rule as the homepage check card: go = active now and on 80%+ of recorded days.
-    const recordVerdict = !aliveNow ? 'no-go'
-      : days.length && activeDays / days.length >= 0.8 ? 'go'
+    // Unknown activity is a caution, not a no-go: we have no evidence either way.
+    const recordVerdict = evalRes.body.liveness === 'ghost' ? 'no-go'
+      : aliveNow && (!observedDays || activeDays / observedDays >= 0.8) ? 'go'
       : 'caution'
     record = {
       verdict: recordVerdict,
-      verdict_rule: 'go = active now and active on 80%+ of recorded days; caution = active now; no-go = not active',
+      verdict_rule: 'go = active now and active on 80%+ of days with an activity reading; caution = active on fewer days, or activity unknown; no-go = no activity in 30+ days',
       window_days: DAYS,
       days_recorded: days.length,
+      activity_days_observed: observedDays,
       active_days: activeDays,
+      ...(rebuilt ? { activity_note: REBUILT_ACTIVITY_NOTE } : {}),
       best_rank: ranks.length ? Math.min(...ranks) : null,
       worst_rank: ranks.length ? Math.max(...ranks) : null,
       score_trend: trend,

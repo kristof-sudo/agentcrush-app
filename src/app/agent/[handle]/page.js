@@ -9,6 +9,7 @@ import {
 } from '@/lib/agent-quality'
 import { getWhyMoving, getArchetypeStyle } from '@/lib/why-moving'
 import { latestAnchor, agentInSnapshot } from '@/lib/anchorProof'
+import { activityOf, recordedActivity, summarizeActivity } from '@/lib/activity'
 import AgentHeader from '@/components/agent/AgentHeader'
 import HistoryChart from '@/components/agent/HistoryChart'
 import EvidenceBadge from '@/components/ui/EvidenceBadge'
@@ -523,7 +524,9 @@ export default async function AgentPage({ params }) {
       ecosystem_layer,
       framework_name,
       network_name,
-      activity_status,
+      github_pushed_at,
+      github_checked_at,
+      last_event_at,
       identity_status,
       verified,
       github_url,
@@ -580,7 +583,7 @@ export default async function AgentPage({ params }) {
     )
     const { data } = await snapDb
       .from('agent_snapshots')
-      .select('snapshot_date, rank, score, is_alive')
+      .select('snapshot_date, rank, score, is_alive, activity_rule, activity_rebuilt')
       .eq('agent_id', agent.id)
       .order('snapshot_date', { ascending: true })
       .limit(1000)
@@ -670,8 +673,7 @@ export default async function AgentPage({ params }) {
           visibility_score,
           reputation_score,
           network_name,
-          framework_name,
-          activity_status
+          framework_name
         `)
         .in('id', connectedIds)
     : { data: [] }
@@ -933,7 +935,7 @@ export default async function AgentPage({ params }) {
 
   const headerTags = [
     ...(agent.github_url ? ['GitHub'] : []),
-    ...(agent.activity_status === 'active' || agent.status === 'active' ? ['Active'] : []),
+    ...(activityOf(agent).active ? ['Active'] : []),
   ]
 
   // Ecosystem sections for the V0 map panel
@@ -1054,13 +1056,15 @@ export default async function AgentPage({ params }) {
 
   // ── Background check summary (same rule as the homepage card) ──
   const recent = (snapshotSeries || []).slice(-60)
-  const recentActive = recent.filter((r) => r.is_alive === true).length
+  const { observed: recentObserved, active: recentActive } = summarizeActivity(recent)
+  const activity = activityOf(agent)
   const recentRanks = recent.map((r) => r.rank).filter((r) => r != null)
-  const aliveNow = recent.length ? recent[recent.length - 1].is_alive === true : (agent.activity_status === 'active')
-  const verdict = !aliveNow ? 'nogo' : recent.length && recentActive / recent.length >= 0.8 ? 'go' : 'caution'
+  const fmtDay = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
+  const lastSignal = activity.last_signal_at ? activity.last_signal_at.slice(0, 10) : null
+  const verdict = activity.active === false ? 'nogo' : activity.active && (!recentObserved || recentActive / recentObserved >= 0.8) ? 'go' : 'caution'
   const VERDICT = {
     go:      { label: 'Go',      color: '#4cc38a', line: 'Active and consistent. No red flags in the record.' },
-    caution: { label: 'Caution', color: '#d4a24c', line: 'Active now, but the record has gaps. Check before you pay.' },
+    caution: { label: 'Caution', color: '#d4a24c', line: activity.active ? 'Active now, but the record has gaps. Check before you pay.' : 'We can’t see whether it is active. Check before you pay.' },
     nogo:    { label: 'No-go',   color: '#e5484d', line: 'No recent activity. Don’t hire or pay it without checking first.' },
   }[verdict]
   const bestRank = recentRanks.length ? Math.min(...recentRanks) : null
@@ -1068,10 +1072,9 @@ export default async function AgentPage({ params }) {
   const category = agent.primary_category ? String(agent.primary_category).replace(/_/g, ' ') : 'agent'
   const qa = [
     { q: 'Can it do the job?', a: ranking?.global_rank ? `Ranked #${ranking.global_rank} overall, on measured usage, payments and code.` : `Tracked${agent.primary_category ? ` as a ${category} agent` : ''}, but not enough evidence to rank it yet.` },
-    { q: 'Is it still active?', a: aliveNow ? `Yes. Active on ${recentActive} of the last ${recent.length} days.` : `No activity recorded recently${recent.length ? ` (active ${recentActive} of the last ${recent.length} days)` : ''}.` },
+    { q: 'Is it still active?', a: activity.active ? `Yes. Last public activity ${fmtDay(lastSignal)}.` : activity.active === false ? `No. Last public activity ${fmtDay(lastSignal)}.` : 'Unknown. We hold no current public activity signal for it.' },
     { q: 'Is it reliable?', a: bestRank != null ? (bestRank === worstRank ? `Held #${bestRank} every day of the last ${recent.length} days.` : `Ranked between #${bestRank} and #${worstRank} over the last ${recent.length} days.`) : 'Not enough history to judge yet.' },
   ]
-  const fmtDay = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
 
   const Section = ({ title, aside, children }) => (
     <section className="border-t border-white/[0.06] pt-8">
@@ -1153,7 +1156,7 @@ export default async function AgentPage({ params }) {
 
         <HistoryChart
           handle={agent.handle}
-          series={(snapshotSeries || []).map((r) => ({ d: r.snapshot_date, rank: r.rank, score: r.score, alive: r.is_alive === true }))}
+          series={(snapshotSeries || []).map((r) => ({ d: r.snapshot_date, rank: r.rank, score: r.score, alive: recordedActivity(r) }))}
         />
 
         {/* Key figures */}
