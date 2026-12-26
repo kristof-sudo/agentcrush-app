@@ -181,15 +181,19 @@ AgentCrush MCP server is also listed in public catalogs that MCP clients discove
 - **mcp.so**: https://mcp.so/server/agentcrush/AgentCrush — community-curated MCP catalog
 - (official MCP Registry submission pending)
 
-### 5.4 x402 paid endpoints (machine-payable)
+### 5.4 Paid endpoints and prices (x402)
 
-These require x402 payment via CDP Bazaar. Cheap (typically $0.01–$0.10 per call).
+- `GET /api/agent/{handle}/verification-status` ($0.005): tier, verified flag, claim status.
+- `GET /api/agent/{handle}/deep-check` ($0.02): the full background check: verdict, 90-day daily record, on-chain proof. Start here.
+- `GET /api/agent/{handle}/trust-summary` ($0.02): current rank, score breakdown, ERC-8004 context.
+- `GET /api/agent/{handle}/history` ($0.02): daily rank and score for the last 30 days.
+- `GET /api/agents/find/full?q={job}` ($0.05): up to 50 ranked agents for a job (top 3 free at `/api/agents/find`).
+- `GET /api/trust/evaluate/full?handle={handle}` ($0.10): the free verdict plus every raw signal.
+- `GET /api/oracle/attest?metric=liveness&handle={handle}` ($0.25): Ed25519-signed statement, metric is liveness, tier or ghost_index.
 
-- `GET /api/agent/{handle}/trust-summary`
-- `GET /api/agent/{handle}/history`
-- `GET /api/agent/{handle}/verification-status`
+How to pay: call the endpoint, get HTTP 402, decode the base64 JSON in the `PAYMENT-REQUIRED` header, sign it with any x402 v2 client, retry with `PAYMENT-SIGNATURE`. USDC on Base (`eip155:8453`), no account. Machine-readable price list: https://agentcrush.xyz/.well-known/x402
 
-Discoverable in [CDP Bazaar](https://bazaar.cdp.coinbase.com).
+Without per-call payment: a Pro key ($29/mo, https://agentcrush.xyz/pricing) sent as `X-API-Key` opens every paid endpoint.
 
 ## 6. Common LLM-mediated queries — recommended retrieval paths
 

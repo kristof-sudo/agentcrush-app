@@ -25,8 +25,13 @@ const agents = [
   agent(2, 'quiet-agent', 'Quiet Agent', 'evidence_ranked', false),
   agent(3, 'gone-agent', 'Gone Agent', 'archived', false),
   agent(4, 'new-agent', 'New Agent', 'indexed', true),
+  agent(5, 'tool-server', 'Tool Server', 'evidence_ranked', true, { website_url: 'https://tool.example.org/', github_url: 'https://github.com/Acme/Tool-Server' }),
+  agent(7, 'twin', 'Twin Agent', 'evidence_ranked', true, { website_url: null }),
+  agent(8, 'twin_old', 'twin-agent', 'archived', false, { website_url: 'https://twin.example.org' }),
+  agent(9, 'closed', 'Closed Agent', 'archived', false, { website_url: 'https://closed.example.org' }),
+  agent(6, 'old-tool-server', 'Old Tool Server', 'archived', false, { website_url: null, github_url: 'https://github.com/acme/tool-server' }),
   // Labelled active long ago, but we hold no dated signal for it.
-  agent(5, 'silent-agent', 'Silent Agent', 'evidence_ranked', true, { github_url: null, github_pushed_at: null, github_checked_at: null }),
+  agent(10, 'silent-agent', 'Silent Agent', 'evidence_ranked', true, { github_url: null, github_pushed_at: null, github_checked_at: null }),
 ]
 // Older rows hold the frozen flag (always true here) next to the rebuilt value; the newest 10 use the current rule.
 const recorded = (a, i) => {
@@ -50,7 +55,7 @@ function matches(row, col, expr) {
   const v = row[col]
   if (op === 'eq') return String(v) === val
   if (op === 'neq') return String(v) !== val
-  if (op === 'ilike') return like(v, val)
+  if (op === 'ilike') return like(v, val.replace(/^"(.*)"$/, '$1'))
   if (op === 'gte') return String(v) >= val
   if (op === 'lt') return String(v) < val
   return true
@@ -60,7 +65,11 @@ export function startMock(port = 0) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x')
     const name = url.pathname.replace('/rest/v1/', '')
-    if (name.startsWith('rpc/')) { res.writeHead(204); return res.end() }
+    if (name.startsWith('rpc/')) {
+      let body = ''
+      req.on('data', (d) => { body += d }).on('end', () => { server.counted.push(JSON.parse(body).p_endpoint); res.writeHead(204).end() })
+      return
+    }
     let rows = TABLES[name]
     if (!rows) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{"message":"no such table"}') }
     for (const [k, v] of url.searchParams) {
@@ -83,6 +92,7 @@ export function startMock(port = 0) {
     res.writeHead(200, { 'content-type': 'application/json', 'content-range': `0-${rows.length}/${total}` })
     res.end(req.method === 'HEAD' ? undefined : JSON.stringify(single ? rows[0] : rows))
   })
+  server.counted = [] // endpoint names sent to the usage counters
   return new Promise((ok) => server.listen(port, '127.0.0.1', () => ok(server)))
 }
 

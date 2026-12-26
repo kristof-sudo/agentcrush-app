@@ -26,7 +26,7 @@ function db() {
 export async function evaluateTrust({ handle, depth = 'standard' }) {
   const supabase = db()
 
-  const { data: agent, error } = await supabase
+  const agentQuery = () => supabase
     .from('agents')
     .select(`
       id, handle, display_name, bio, primary_category, tier,
@@ -34,10 +34,15 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
       identity_type, payment_rails_supported, website_url, github_url,
       x_handle, created_at, weekly_delta
     `)
-    .eq('handle', handle)
-    .single()
 
-  if (error || !agent) {
+  // Exact match first, then ignore case ("CrewAI" finds "crewai").
+  let { data: agent } = await agentQuery().eq('handle', handle).maybeSingle()
+  if (!agent) {
+    const literal = handle.replace(/[\\%_]/g, '\\$&')
+    ;({ data: agent } = await agentQuery().ilike('handle', literal).maybeSingle())
+  }
+
+  if (!agent) {
     return {
       status: 404,
       body: { error: `Agent '${handle}' not found in AgentCrush index.`, indexed: false },
@@ -136,7 +141,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     evaluated_at:        new Date().toISOString(),
     methodology_version: 'v1.0',
     methodology_url:     'https://agentcrush.xyz/methodology',
-    profile_url:         `https://agentcrush.xyz/agent/${handle}`,
+    profile_url:         `https://agentcrush.xyz/agent/${agent.handle}`,
   }
 
   if (depth === 'full') {
