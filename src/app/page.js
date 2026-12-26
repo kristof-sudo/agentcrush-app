@@ -1,22 +1,25 @@
 import Container from '@/components/ui/Container'
 import { createClient } from '@supabase/supabase-js'
 import Link from 'next/link'
-import Image from 'next/image'
 import GhostCheck from '@/components/GhostCheck'
+import CopyLine from '@/components/home/CopyLine'
 import { latestAnchor } from '@/lib/anchorProof'
 import { activityOf, recordedActivity, summarizeActivity, ACTIVITY_COLUMNS } from '@/lib/activity'
 
-// Homepage design: "unslop" pass (2026-12-11). Ink ramp, one accent (#e91e80), serif display headlines,
-// one rich moment per screen (archive scene + a real check result). Method: unslop by Damir Sokolovsky
-// (@heydamir), CC BY 4.0.
+// Homepage, redesigned 2026-12-26: the check itself is the first thing on the page, then how to give it
+// to an AI, then how a check works. Everything reads without JavaScript. Brand rules: docs/BRAND.md
 
 const SHOWCASE_HANDLE = 'crewai'
 
+const HISTORY_DAYS = 60
+const historyStart = () => new Date(Date.now() - HISTORY_DAYS * 86400000).toISOString().slice(0, 10)
+const MCP_URL = 'https://agentcrush.xyz/api/mcp/v1'
+
 const CATEGORIES = [
-  { id: 'developer', label: 'Developer agents', href: '/rankings/developer', scoreKey: 'score_v2_c_public_candidate', rankKey: 'rank_v2_c_public' },
-  { id: 'model-families', label: 'Model families (May 2026 data)', href: '/rankings/model-families', scoreKey: 'model_family_score', rankKey: 'rank_in_model_family' },
-  { id: 'tokenized', label: 'Tokenized agents', href: '/rankings/tokenized-agents', scoreKey: 'tokenized_score', rankKey: 'rank_in_tokenized' },
-  { id: 'service', label: 'Service agents', href: '/rankings/service-agents', scoreKey: 'service_score', rankKey: 'rank_in_service' },
+  { label: 'Developer agents', href: '/rankings/developer' },
+  { label: 'Model families (May 2026 data)', href: '/rankings/model-families' },
+  { label: 'Tokenized agents', href: '/rankings/tokenized-agents' },
+  { label: 'Service agents', href: '/rankings/service-agents' },
 ]
 
 function fmtDay(iso) {
@@ -77,7 +80,7 @@ export const dynamic = 'force-dynamic'
 
 // ── JSON-LD (updated in Phase 1) ───────────────────────────────────────────
 
-function HomepageJsonLd({ evidenceRankedCount }) {
+function HomepageJsonLd() {
   const schemas = [
     {
       '@context': 'https://schema.org',
@@ -130,13 +133,32 @@ function HomepageJsonLd({ evidenceRankedCount }) {
 
 const serif = { fontFamily: "var(--font-newsreader), Georgia, serif" }
 
-function SectionTitle({ kicker, title, children }) {
+const link = 'text-[#eef0f5] underline decoration-white/30 underline-offset-4 hover:decoration-white'
+
+function Section({ title, intro, children }) {
   return (
-    <div className="mb-8 max-w-3xl">
-      {kicker && <div className="mb-3 text-[13px] text-[#7a8296]">{kicker}</div>}
-      <h2 className="text-[30px] leading-[1.15] sm:text-[40px] text-[#eef0f5]" style={{ ...serif, letterSpacing: '-0.02em' }}>{title}</h2>
-      {children && <p className="mt-4 text-[16px] leading-relaxed text-[#a3a9b8]">{children}</p>}
-    </div>
+    <section className="border-t border-white/[0.08] py-16 md:py-24">
+      <Container>
+        <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+          <div>
+            <h2 className="text-[30px] leading-[1.15] text-[#eef0f5] sm:text-[36px]" style={{ ...serif, letterSpacing: '-0.02em' }}>{title}</h2>
+            {intro && <p className="mt-4 max-w-md text-[16px] leading-relaxed text-[#a3a9b8]">{intro}</p>}
+          </div>
+          <div className="min-w-0">{children}</div>
+        </div>
+      </Container>
+    </section>
+  )
+}
+
+/** Folded-paper planes behind the hero, in the logo's darkest tones. Decoration only. */
+function Folds() {
+  return (
+    <svg className="absolute inset-y-0 right-0 h-full w-[900px] max-w-none" viewBox="0 0 900 760" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <path fill="#130f22" d="M900 0H560L250 300L520 540L900 210Z" />
+      <path fill="#1b1030" d="M900 210L520 540L760 760H900Z" />
+      <path fill="#100d1b" d="M250 300L520 540L270 760H60L0 540Z" />
+    </svg>
   )
 }
 
@@ -163,55 +185,56 @@ function LockIcon() {
 }
 
 /** The hero's product moment: a real check result with the agent's daily record (one cell per day). */
-function CheckPreview({ showcase, anchor }) {
+function CheckPreview({ showcase }) {
   if (!showcase) return null
-  const { name, handle, rank, history } = showcase
+  const { name, handle, stars, ownerConfirmed, history } = showcase
   const days = history.length
-  const { observed: observedDays, active: activeDays, pct: activePct } = summarizeActivity(history)
+  const { observed: observedDays, active: activeDays } = summarizeActivity(history)
   const { active, last_signal_at: lastSignalAt } = showcase.activity
-  const ranks = history.map(h => h.rank).filter(r => r != null)
-  const best = ranks.length ? Math.min(...ranks) : null
-  const worst = ranks.length ? Math.max(...ranks) : null
-  const verdict = active === false ? 'No-go' : active && (activePct === null || activePct >= 80) ? 'Go' : 'Caution'
+  // Older days can lack an activity reading. A row of empty bars would look like an inactive agent.
+  const enoughReadings = observedDays >= 7
+  // No rank and no verdict here until both come from the shared scoring and verdict rules that the
+  // connector uses. A card that disagrees with the connector is worse than a card without them.
   const rows = [
-    { q: 'Can it do the job?', a: rank ? `Ranked #${rank} on evidence` : 'Tracked' },
-    { q: 'Is it legit and still active?', a: active ? `Active, last signal ${lastSignalAt.slice(0, 10)}` : active === false ? `Not active, last signal ${lastSignalAt.slice(0, 10)}` : 'We hold no current signal' },
-    { q: 'What is its track record?', a: best == null ? 'Not enough history yet' : best === worst ? `Held #${best} for the last ${days} days` : `Ranked #${best}–#${worst} over the last ${days} days` },
+    { q: 'Can it do the job?', a: stars ? `${stars.toLocaleString('en-US')} GitHub stars` : 'No public evidence yet', note: 'We haven’t tested it' },
+    { q: 'Is it legit and still active?', a: active ? `Active, last signal ${fmtDay(lastSignalAt.slice(0, 10))}` : active === false ? `Not active, last signal ${fmtDay(lastSignalAt.slice(0, 10))}` : 'We hold no current signal', note: ownerConfirmed ? 'Owner confirmed' : 'Owner not confirmed' },
+    { q: 'What is its track record?', ...(enoughReadings
+      ? { a: `Active on ${activeDays} of ${observedDays} recorded days` }
+      : { a: `Recorded on ${days} of the last ${HISTORY_DAYS} days`, note: observedDays ? `${observedDays} of them with an activity reading so far` : 'No daily activity readings yet' }) },
   ]
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11141c]/95 shadow-[0_24px_64px_rgba(0,0,0,0.5)] backdrop-blur">
-      <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 py-4">
-        <div className="min-w-0">
-          <div className="text-[12px] text-[#7a8296]">Check result</div>
-          <div className="truncate text-[17px] font-medium text-[#eef0f5]">{name}</div>
-        </div>
-        <div className={`rounded-md px-3 py-1.5 text-[14px] font-medium ${verdict === 'Go' ? 'bg-[#4cc38a]/12 text-[#4cc38a]' : verdict === 'Caution' ? 'bg-[#d4a24c]/12 text-[#d4a24c]' : 'bg-[#e5484d]/12 text-[#e5484d]'}`}>
-          {verdict}
-        </div>
+    <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11141c]">
+      <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-6 py-5">
+        <div className="min-w-0 truncate text-[20px] font-medium text-[#eef0f5]">{name}</div>
+        <div className="shrink-0 text-[14px] text-[#a3a9b8]">Example check</div>
       </div>
-      <dl className="divide-y divide-white/[0.06]">
+      <dl className="divide-y divide-white/[0.08]">
         {rows.map(r => (
-          <div key={r.q} className="grid grid-cols-1 gap-1 px-5 py-3 sm:grid-cols-[180px_1fr] sm:gap-4">
-            <dt className="text-[14px] text-[#7a8296]">{r.q}</dt>
-            <dd className="text-[14px] text-[#eef0f5]">{r.a}</dd>
+          <div key={r.q} className="px-6 py-4">
+            <dt className="text-[14px] text-[#a3a9b8]">{r.q}</dt>
+            <dd className="mt-1 text-[17px] text-[#eef0f5]">
+              {r.a}
+              {r.note && <span className="block text-[14px] text-[#a3a9b8]">{r.note}</span>}
+            </dd>
           </div>
         ))}
       </dl>
-      <div className="border-t border-white/[0.06] px-5 py-4">
-        <div className="mb-2 flex items-center justify-between text-[12px] text-[#7a8296]">
-          <span>Daily record, last {days} days</span>
-          {activePct !== null && <span className="font-mono tabular-nums">{activePct}% active</span>}
+      {enoughReadings && (
+        <div className="px-6 pb-5">
+          <div className="flex gap-[2px]" role="img" aria-label={`Active on ${activeDays} of ${observedDays} days with an activity reading`}>
+            {history.map(h => (
+              <span key={h.snapshot_date} title={h.snapshot_date}
+                className={`h-7 flex-1 rounded-[1px] ${recordedActivity(h) ? 'bg-[#4cc38a]/70' : 'bg-white/[0.1]'}`} />
+            ))}
+          </div>
+          <div className="mt-2 flex justify-between text-[13px] text-[#a3a9b8]">
+            <span>{fmtDay(history[0].snapshot_date)}</span>
+            <span>{fmtDay(history[days - 1].snapshot_date)}</span>
+          </div>
         </div>
-        <div className="flex gap-[3px]" aria-label={`Active on ${activeDays} of ${observedDays} days with an activity reading`}>
-          {history.map(h => (
-            <span key={h.snapshot_date} title={h.snapshot_date}
-              className={`h-6 flex-1 rounded-[2px] ${recordedActivity(h) ? 'bg-[#4cc38a]/70' : 'bg-white/[0.08]'}`} />
-          ))}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3">
-        <Seal anchor={anchor} />
-        <Link href={`/agent/${encodeURIComponent(handle)}`} className="text-[13px] text-[#a3a9b8] hover:text-[#eef0f5] transition-colors">Full report →</Link>
+      )}
+      <div className="border-t border-white/[0.08] px-6 py-4">
+        <Link href={`/agent/${encodeURIComponent(handle)}`} className={`text-[14px] ${link}`}>Full report</Link>
       </div>
     </div>
   )
@@ -230,34 +253,8 @@ export default async function Home() {
     { global: { fetch: (url, opts = {}) => fetch(url, { ...opts, cache: 'no-store' }) } }
   )
 
-  const [
-    { count: agentCount },
-    { count: erDeveloper },
-    { data: devRows },
-    { data: mfRows },
-    { data: tokRows },
-    { data: svcRows },
-    { data: showcaseAgent },
-  ] = await Promise.all([
-    supabase.from('agents').select('id', { count: 'exact', head: true }),
-    supabase.from('agent_score_v2_top50_public_candidate').select('handle', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true),
-    supabase.from('agent_score_v2_top50_public_candidate').select('handle, display_name, score_v2_c_public_candidate, rank_v2_c_public')
-      .eq('evidence_ready_for_public_rank', true).order('rank_v2_c_public', { ascending: true }).limit(3),
-    supabase.from('agent_score_model_family_v1').select('handle, display_name, model_family_score, rank_in_model_family')
-      .eq('evidence_ready_for_public_rank', true).order('rank_in_model_family', { ascending: true }).limit(3),
-    supabase.from('agent_score_tokenized_v1').select('handle, display_name, tokenized_score, rank_in_tokenized')
-      .eq('evidence_ready_for_public_rank', true).order('rank_in_tokenized', { ascending: true }).limit(3),
-    supabase.from('agent_score_service_v1').select('handle, display_name, service_score, rank_in_service')
-      .eq('evidence_ready_for_public_rank', true).order('rank_in_service', { ascending: true }).limit(3),
-    supabase.from('agents').select(`id, handle, display_name, ${ACTIVITY_COLUMNS}`).ilike('handle', SHOWCASE_HANDLE).maybeSingle(),
-  ])
-
-  const [erModelFamilies, erTokenized, erService] = await Promise.all([
-    supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true).then(({ count, error }) => error ? 0 : (count || 0)),
-    supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true).then(({ count, error }) => error ? 0 : (count || 0)),
-    supabase.from('agent_score_service_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true).then(({ count, error }) => error ? 0 : (count || 0)),
-  ])
-  const evidenceRankedCount = (erDeveloper ?? 0) + erModelFamilies + erTokenized + erService
+  const { data: showcaseAgent } = await supabase.from('agents')
+    .select(`id, handle, display_name, verified, claim_status, github_stars_live, ${ACTIVITY_COLUMNS}`).ilike('handle', SHOWCASE_HANDLE).maybeSingle()
 
   // Showcase: one real agent's last 60 days + today's on-chain anchor.
   let showcase = null
@@ -265,15 +262,15 @@ export default async function Home() {
   try {
     anchor = await latestAnchor(supabaseService)
     if (showcaseAgent?.id) {
-      const since = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10)
       const { data: hist } = await supabaseService.from('agent_snapshots')
-        .select('snapshot_date, rank, is_alive, activity_rule, activity_rebuilt').eq('agent_id', showcaseAgent.id)
-        .gt('snapshot_date', since).order('snapshot_date', { ascending: true }).limit(100)
+        .select('snapshot_date, is_alive, activity_rule, activity_rebuilt').eq('agent_id', showcaseAgent.id)
+        .gt('snapshot_date', historyStart()).order('snapshot_date', { ascending: true }).limit(100)
       if (hist?.length) {
         showcase = {
           name: showcaseAgent.display_name || showcaseAgent.handle,
           handle: showcaseAgent.handle,
-          rank: hist[hist.length - 1]?.rank ?? null,
+          stars: showcaseAgent.github_stars_live ?? null,
+          ownerConfirmed: showcaseAgent.verified === true && showcaseAgent.claim_status === 'claimed',
           activity: activityOf(showcaseAgent),
           history: hist,
         }
@@ -281,189 +278,98 @@ export default async function Home() {
     }
   } catch { /* preview hides */ }
 
-  const catRows = [
-    { cat: CATEGORIES[0], rows: devRows || [] },
-    { cat: CATEGORIES[1], rows: mfRows || [] },
-    { cat: CATEGORIES[2], rows: tokRows || [] },
-    { cat: CATEGORIES[3], rows: svcRows || [] },
-  ]
-
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#0b0d14] text-[#eef0f5]">
-      <HomepageJsonLd evidenceRankedCount={evidenceRankedCount} />
+      <HomepageJsonLd />
 
-      {/* ── Hero: archive scene, headline on the calm side, a real check result rising from the bottom ── */}
-      <section className="relative">
-        <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-          <Image src="/home/archive-hero.webp" alt="" fill priority sizes="100vw"
-            className="object-cover object-[70%_center] opacity-90" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0b0d14] via-[#0b0d14]/80 to-transparent md:via-[#0b0d14]/40" />
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0b0d14] to-transparent" />
-        </div>
+      {/* ── The check ── */}
+      <section id="check" className="relative scroll-mt-16 overflow-hidden">
+        <Folds />
         <Container>
-          <div className="relative grid gap-12 pb-16 pt-16 md:pt-28 lg:grid-cols-[1.05fr_1fr] lg:items-end lg:gap-16 lg:pb-24">
-            <div className="max-w-xl">
-              <h1 className="text-[42px] leading-[1.04] sm:text-[56px] lg:text-[68px] text-[#eef0f5]" style={{ ...serif, letterSpacing: '-0.03em' }}>
+          <div className="relative pb-16 pt-12 md:pb-24 md:pt-20">
+            <GhostCheck example={<CheckPreview showcase={showcase} />}>
+              <h1 className="text-[42px] leading-[1.05] text-[#eef0f5] sm:text-[56px] lg:text-[64px]" style={{ ...serif, letterSpacing: '-0.03em' }}>
                 The background check for AI agents
               </h1>
-              <p className="mt-6 max-w-[34rem] text-[18px] leading-[1.6] text-[#a3a9b8] sm:text-[19px]">
+              <p className="mt-6 max-w-xl text-[18px] leading-[1.6] text-[#c3c8d4]">
                 Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/developers/integrations"
-                  className="inline-flex h-12 items-center justify-center rounded-lg bg-[#e91e80] px-6 text-[15px] font-medium text-white transition-colors hover:bg-[#d61a74] active:scale-[0.98]">
-                  Add it to your AI
-                </Link>
-                <a href="#check"
-                  className="inline-flex h-12 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.04] px-6 text-[15px] font-medium text-[#eef0f5] transition-colors hover:bg-white/[0.08]">
-                  Check an agent
-                </a>
-              </div>
-              <p className="mt-5 text-[13px] text-[#7a8296]">
-                Free and read-only. Works in Claude, ChatGPT, Codex, Cursor and any MCP app
-              </p>
-            </div>
-            <div className="lg:translate-y-8">
-              <CheckPreview showcase={showcase} anchor={anchor} />
-            </div>
+            </GhostCheck>
           </div>
         </Container>
       </section>
+
+      {/* ── Give it to an AI ── */}
+      <Section title="Add it to your AI" intro="Your AI can then run the check before it uses, hires or pays another agent. Free and read-only, with no key.">
+        <dl className="space-y-8">
+          <div>
+            <dt className="mb-2 text-[16px] text-[#eef0f5]">Claude, ChatGPT, Grok, Cursor and other apps that accept MCP connectors</dt>
+            <dd><CopyLine text={MCP_URL} /></dd>
+          </div>
+          <div>
+            <dt className="mb-2 text-[16px] text-[#eef0f5]">Claude Code</dt>
+            <dd><CopyLine text={`claude mcp add --transport http agentcrush ${MCP_URL}`} /></dd>
+          </div>
+          <div>
+            <dt className="mb-2 text-[16px] text-[#eef0f5]">Any agent that can open a web address</dt>
+            <dd><CopyLine text="https://agentcrush.xyz/api/ghost-check?q=crewai" /></dd>
+          </div>
+        </dl>
+        <p className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-[15px]">
+          <Link href="/developers/integrations" className={link}>Steps for each app</Link>
+          <Link href="/developers" className={link}>API docs</Link>
+          <a href="/llms.txt" className={link}>llms.txt</a>
+        </p>
+      </Section>
 
       {/* ── How a check works ── */}
-      <section className="border-t border-white/[0.06] py-20 md:py-28">
-        <Container>
-          <SectionTitle kicker="How a check works" title="Three questions before your AI trusts an agent">
-            Anyone can list an agent. Listing isn&rsquo;t working. We record public evidence about each agent we track, every day.
-          </SectionTitle>
-          <div className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.06] md:grid-cols-3">
-            {[
-              { q: 'Can it do the job?', a: 'Where it ranks against agents of the same kind, based on public evidence such as code, usage and adoption. We don’t run test jobs yet.' },
-              { q: 'Is it legit and still active?', a: 'Active if we have a dated public signal, such as a code push, from the last 30 days. Unknown when we have no signal. We can rarely confirm who is behind an agent.' },
-              { q: 'What is its track record?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; a steady record over months is not.' },
-            ].map(x => (
-              <div key={x.q} className="bg-[#0b0d14] p-6 md:p-8">
-                <h3 className="text-[20px] text-[#eef0f5]" style={serif}>{x.q}</h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-[#a3a9b8]">{x.a}</p>
-              </div>
-            ))}
-          </div>
-        </Container>
-      </section>
+      <Section title="How a check works" intro="Anyone can list an agent. Listing isn’t working. We record public evidence about each agent we track, every day.">
+        <dl className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          {[
+            { q: 'Can it do the job?', a: 'Where it ranks against agents of the same kind, based on public evidence such as code, usage and adoption. We don’t run test jobs yet.' },
+            { q: 'Is it legit and still active?', a: 'Active if we have a dated public signal, such as a code push, from the last 30 days. Unknown when we have no signal. We can rarely confirm who is behind an agent.' },
+            { q: 'What is its track record?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; a steady record over months is not.' },
+          ].map(x => (
+            <div key={x.q} className="grid gap-2 py-6 sm:grid-cols-[1fr_1.7fr] sm:gap-8">
+              <dt className="text-[20px] leading-snug text-[#eef0f5]" style={serif}>{x.q}</dt>
+              <dd className="text-[16px] leading-relaxed text-[#a3a9b8]">{x.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
 
-      {/* ── Try it ── */}
-      <section id="check" className="scroll-mt-20 border-t border-white/[0.06] py-20 md:py-28">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
-            <SectionTitle kicker="Try it" title="Check an agent">
-              Paste a name, a GitHub link, an X handle or a website. The same check your AI runs through our API takes about a second. If we don&rsquo;t track an agent yet, we say so.
-            </SectionTitle>
-            <GhostCheck />
-          </div>
-        </Container>
-      </section>
-
-      {/* ── Why now ── */}
-      <section className="border-t border-white/[0.06] py-20 md:py-28">
-        <Container>
-          <div className="max-w-3xl">
-            <div className="mb-6 text-[13px] text-[#7a8296]">Why this matters now</div>
-            <p className="text-[26px] leading-[1.3] text-[#eef0f5] sm:text-[34px]" style={{ ...serif, letterSpacing: '-0.015em' }}>
-              &ldquo;Rome, four days, under €1,500.&rdquo; Soon your assistant won&rsquo;t open a booking site. It will hire a flight agent, a hotel agent and a guide, and pay each of them per request.
-            </p>
-            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-[#a3a9b8]">
-              Nobody reads reviews in that world. Someone has to tell your assistant which of those agents is real, still active and reliable. That is the check we run.
-            </p>
-          </div>
-        </Container>
-      </section>
+      {/* ── Rules ── */}
+      <Section title="How we work">
+        <div className="space-y-8">
+          {[
+            { t: 'No pay-to-rank, ever', d: 'No agent ranks higher because it paid us or because it is trending. If the data doesn’t move, the rank doesn’t move.' },
+            { t: 'Open methodology', d: 'How each category is scored is public, with a log of changes to the method.', href: '/methodology', l: 'How we score' },
+            { t: 'Locked on-chain every day', d: 'Each day’s results are fingerprinted on Base. Nobody can quietly rewrite them later, not even us.', href: '/oracle', l: 'Check a day yourself' },
+          ].map(x => (
+            <div key={x.t}>
+              <h3 className="text-[18px] font-medium text-[#eef0f5]">{x.t}</h3>
+              <p className="mt-1 max-w-xl text-[16px] leading-relaxed text-[#a3a9b8]">
+                {x.d}{x.href && <>{' '}<Link href={x.href} className={link}>{x.l}</Link></>}
+              </p>
+            </div>
+          ))}
+          <Seal anchor={anchor} />
+        </div>
+      </Section>
 
       {/* ── Rankings ── */}
-      <section className="border-t border-white/[0.06] py-20 md:py-28">
-        <Container>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionTitle kicker="Rankings" title="Ranked on evidence, in four categories" />
-            <Link href="/rankings" className="mb-8 text-[14px] text-[#a3a9b8] hover:text-[#eef0f5] transition-colors">All rankings →</Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {catRows.map(({ cat, rows }) => (
-              <div key={cat.id} className="rounded-2xl border border-white/[0.08] bg-[#11141c]">
-                <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
-                  <span className="text-[15px] text-[#eef0f5]">{cat.label}</span>
-                  <Link href={cat.href} className="text-[13px] text-[#7a8296] hover:text-[#eef0f5] transition-colors">Full ranking</Link>
-                </div>
-                <ol className="divide-y divide-white/[0.05]">
-                  {rows.length === 0 ? (
-                    <li className="px-5 py-4 text-[14px] text-[#7a8296]">Updating</li>
-                  ) : rows.map((agent, i) => (
-                    <li key={agent.handle}>
-                      <Link href={`/agent/${encodeURIComponent(agent.handle)}`}
-                        className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-white/[0.02]">
-                        <span className="w-5 font-mono text-[13px] tabular-nums text-[#7a8296]">{i + 1}</span>
-                        <span className="min-w-0 flex-1 truncate text-[15px] text-[#eef0f5]">{agent.display_name || agent.handle}</span>
-                        <span className="font-mono text-[13px] tabular-nums text-[#a3a9b8]">{Math.round(agent[cat.scoreKey] ?? 0).toLocaleString()}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ── Principles + figures ── */}
-      <section className="border-t border-white/[0.06] py-20 md:py-28">
-        <Container>
-          <SectionTitle kicker="Why you can rely on it" title="How we work" />
-          <div className="grid gap-10 md:grid-cols-3">
-            {[
-              { t: 'No pay-to-rank, ever', d: 'No agent ranks higher because it paid us or because it is trending. If the data doesn’t move, the rank doesn’t move.' },
-              { t: 'Open methodology', d: 'How each category is scored is public, with a log of changes to the method.', href: '/methodology', l: 'How we score' },
-              { t: 'Locked on-chain every day', d: 'Each day’s results are fingerprinted on Base. Nobody can quietly rewrite them later, not even us.', href: '/oracle', l: 'Check a day yourself' },
-            ].map(x => (
-              <div key={x.t} className="border-t border-white/[0.1] pt-5">
-                <h3 className="text-[17px] font-medium text-[#eef0f5]">{x.t}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-[#a3a9b8]">{x.d}</p>
-                {x.href && <Link href={x.href} className="mt-3 inline-block text-[14px] text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60">{x.l}</Link>}
-              </div>
-            ))}
-          </div>
-          <dl className="mt-16 grid grid-cols-2 gap-8 border-t border-white/[0.06] pt-10">
-            <div>
-              <dt className="text-[13px] text-[#7a8296]">Protocols covered</dt>
-              <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">5</dd>
-              <dd className="text-[12px] text-[#7a8296]">x402, MCP, A2A, ERC-8004, Virtuals</dd>
-            </div>
-            <div>
-              <dt className="text-[13px] text-[#7a8296]">Paid placements</dt>
-              <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">0</dd>
-              <dd className="text-[12px] text-[#7a8296]">and there never will be</dd>
-            </div>
-          </dl>
-          <div className="mt-8"><Seal anchor={anchor} /></div>
-        </Container>
-      </section>
-
-      {/* ── For builders ── */}
-      <section className="border-t border-white/[0.06] py-20 md:py-28">
-        <Container>
-          <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-            <SectionTitle kicker="For builders and AI assistants" title="One line to add the check to any agent">
-              A free, read-only MCP server with 14 tools, plus a REST API. No key, no account. Paid endpoints accept USDC over x402.
-            </SectionTitle>
-            <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11141c]">
-              <div className="border-b border-white/[0.06] px-5 py-3 text-[13px] text-[#7a8296]">Claude Code</div>
-              <pre className="overflow-x-auto px-5 py-5 font-mono text-[13px] leading-relaxed text-[#eef0f5]"><code>claude mcp add --transport http agentcrush \{'\n'}  https://agentcrush.xyz/api/mcp/v1</code></pre>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-white/[0.06] px-5 py-3 text-[14px]">
-                <Link href="/developers/integrations" className="text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60">Setup for every app</Link>
-                <Link href="/developers" className="text-[#a3a9b8] hover:text-[#eef0f5] transition-colors">API docs</Link>
-                <Link href="/submit" className="text-[#a3a9b8] hover:text-[#eef0f5] transition-colors">List your agent</Link>
-              </div>
-            </div>
-          </div>
-        </Container>
-      </section>
+      <Section title="Browse the rankings">
+        <ul className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          {CATEGORIES.map(c => (
+            <li key={c.href}>
+              <Link href={c.href} className="flex items-center justify-between py-4 text-[17px] text-[#eef0f5] transition-colors hover:text-[#ff5ca3]">
+                {c.label}<span aria-hidden="true" className="text-[#7a8296]">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 text-[15px] text-[#a3a9b8]">Built an agent? <Link href="/submit" className={link}>List it</Link></p>
+      </Section>
     </div>
   )
 }
