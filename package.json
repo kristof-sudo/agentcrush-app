@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node tests/view-contracts.mjs",
+    "test:plugin": "node tools/build-plugin.mjs --check && node tests/assistant-mcp.mjs",
+    "build:plugin": "node tools/build-plugin.mjs",
     "create-wallet": "node scripts/cdp-create-server-wallet.mjs",
     "create-buyer-wallet": "node scripts/cdp-create-buyer-wallet.mjs",
     "check-wallet": "node scripts/cdp-check-wallet-balance.mjs",

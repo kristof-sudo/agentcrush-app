@@ -1403,11 +1403,14 @@ export async function POST(request) {
     return new Response(null, { status: 202, headers: { 'Access-Control-Allow-Origin': '*' } })
   }
 
+  // /api/mcp/assistant (the store-listed plugin) runs on this same handler; count its traffic separately.
+  const surface = new URL(request.url).pathname === '/api/mcp/assistant' ? '/api/mcp/assistant' : '/api/mcp/v1'
+
   switch (method) {
     case 'initialize':
       // G-24 north-star measurement: which MCP CLIENT is connecting (claude-code, codex, cursor, hermes…).
       // clientInfo.name is part of the MCP handshake; sanitized + bucketed into the existing daily telemetry.
-      trackHit(`/api/mcp/v1#initialize:${mcpClientBucket(params?.clientInfo?.name)}`, request, 'free_200')
+      trackHit(`${surface}#initialize:${mcpClientBucket(params?.clientInfo?.name)}`, request, 'free_200')
       return jsonResult(id, {
         // Version negotiation per MCP spec: echo the client's version when we support it, else our latest.
         protocolVersion: SUPPORTED_PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : SUPPORTED_PROTOCOLS[0],
@@ -1424,7 +1427,7 @@ export async function POST(request) {
     case 'tools/list':
       return jsonResult(id, { tools: LISTED_TOOLS }, rl, CACHE_TTL['tools/list'])
     case 'tools/call':
-      trackHit(`/api/mcp/v1#${params?.name || 'unknown'}`, request, 'free_200')
+      trackHit(`${surface}#${params?.name || 'unknown'}`, request, 'free_200')
       return dispatchTool(id, params, rl)
     // Standard MCP optional methods. We expose no resources / prompts —
     // returning empty arrays is the correct response (rather than "method

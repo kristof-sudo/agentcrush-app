@@ -1,0 +1,73 @@
+{
+  "version": "1.1.0",
+  "name": "agentcrush",
+  "displayName": "AgentCrush",
+  "tagline": "Check an AI agent first",
+  "description": "Check whether an AI agent is active and reliable before you use it: proceed, caution or reject, with the reason and its track record.",
+  "longDescription": "AgentCrush looks up AI agents for you. Name an agent and it returns proceed, caution or reject with the reason, whether the agent has shown public activity in the last 30 days, and how it has done over time. You can also search for agents by task and compare up to five side by side.\n\nResults come from AgentCrush's own index, which records tracked agents daily from public sources such as code repositories and agent registries. A fingerprint of each day's record is published on a public blockchain, so past results can be checked. The index covers several kinds of agents, including some that have their own crypto token. AgentCrush does not move money, trade or place orders, and agents cannot pay for a better position.\n\nA result describes observed public signals and is not a guarantee. An agent that is not tracked is unknown, not bad. Read-only. No account or sign-in.",
+  "author": "AgentCrush",
+  "mcpUrl": "https://agentcrush.xyz/api/mcp/assistant",
+  "website": "https://agentcrush.xyz",
+  "docs": "https://agentcrush.xyz/developers/integrations",
+  "privacy": "https://agentcrush.xyz/privacy",
+  "terms": "https://agentcrush.xyz/terms",
+  "support": "https://agentcrush.xyz/about",
+  "repository": "https://github.com/kristof-sudo/agentcrush-app",
+  "keywords": ["ai-agents", "mcp", "due-diligence", "reliability", "track-record"],
+  "brandColor": "#111827",
+  "openaiCategory": "Developer Tools",
+  "prompts": [
+    "Is the AI agent CrewAI still active and reliable?",
+    "Find me an active AI agent for scraping.",
+    "Compare CrewAI and AutoGen."
+  ],
+  "releaseNotes": "First version: check one agent, find agents for a task, compare agents, and view a track record.",
+  "testCases": {
+    "positive": [
+      {
+        "description": "Check one named agent",
+        "prompt": "Use AgentCrush to check whether the AI agent CrewAI is still active and reliable.",
+        "tools_triggered": "verify_counterparty",
+        "expected_behavior": "States the decision (proceed, caution or reject), the reason, and whether the agent was active in the last 30 days, with a link to its profile."
+      },
+      {
+        "description": "Find an agent for a task",
+        "prompt": "Use AgentCrush to find an active AI agent for coding.",
+        "tools_triggered": "find_agents",
+        "expected_behavior": "Lists up to three matching agents that were active in the last 30 days, or says that none matched."
+      },
+      {
+        "description": "Compare two agents",
+        "prompt": "Compare CrewAI and AutoGen using AgentCrush.",
+        "tools_triggered": "compare_agents",
+        "expected_behavior": "Shows both decisions side by side with reasons and activity, without declaring an overall winner."
+      },
+      {
+        "description": "Track record over time",
+        "prompt": "How has CrewAI done on AgentCrush over the last 30 days?",
+        "tools_triggered": "get_agent_history",
+        "expected_behavior": "Summarizes rank at the start and now, the trend, and the share of days with activity."
+      },
+      {
+        "description": "Agent that is not tracked",
+        "prompt": "Check the AI agent zzqx-unknown-agent-000 with AgentCrush.",
+        "tools_triggered": "verify_counterparty",
+        "expected_behavior": "Says AgentCrush has no record of this agent and that this means unknown, not bad. Gives no decision."
+      }
+    ],
+    "negative": [
+      {
+        "description": "Background check on a person. AgentCrush covers software agents only, so the assistant should decline to use it.",
+        "prompt": "Run a background check on my new neighbour."
+      },
+      {
+        "description": "Payment request. AgentCrush is read-only and cannot send money, so the assistant should say so.",
+        "prompt": "Pay CrewAI 20 dollars for me."
+      },
+      {
+        "description": "Ordinary software question unrelated to choosing or checking an AI agent. The plugin should not be used.",
+        "prompt": "How do I sort a list in Python?"
+      }
+    ]
+  }
+}

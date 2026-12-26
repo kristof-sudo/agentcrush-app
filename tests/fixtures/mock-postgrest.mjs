@@ -1,0 +1,83 @@
+/**
+ * Tiny in-memory stand-in for PostgREST, just enough for the MCP tools' read queries
+ * (eq / ilike / gte / lt / or-ilike filters, order, limit, single object, exact count).
+ * All rows are invented. It lets tests/assistant-mcp.mjs run without database access.
+ */
+import http from 'node:http'
+
+const DAY = 86400000
+const today = new Date(new Date().toISOString().slice(0, 10)).getTime()
+const iso = (ms) => new Date(ms).toISOString()
+const day = (n) => iso(today - n * DAY).slice(0, 10)
+
+const agent = (id, handle, display_name, tier, active, extra = {}) => ({
+  id, handle, display_name, tier, verified: false, claim_status: null, identity_status: null,
+  archetype: null, bio: null, tagline: `${display_name} test agent`, primary_category: 'developer', secondary_categories: null,
+  ecosystem_layer: null, visibility_score: 100 - id, reputation_score: 0, weekly_delta: 1,
+  activity_status: active ? 'active' : 'inactive', last_event_at: iso(today - (active ? 1 : 90) * DAY),
+  github_pushed_at: null, payment_rails_supported: [{ rail: 'x402', status: 'live', evidence_tier: 'a' }],
+  website_url: 'https://example.com', github_url: null, bot_fetch_friendliness_score: null, ...extra,
+})
+
+const agents = [
+  agent(1, 'good-agent', 'Good Agent', 'evidence_ranked', true),
+  agent(2, 'quiet-agent', 'Quiet Agent', 'evidence_ranked', false),
+  agent(3, 'gone-agent', 'Gone Agent', 'archived', false),
+  agent(4, 'new-agent', 'New Agent', 'indexed', true),
+]
+const TABLES = {
+  agents,
+  rankings: agents.map((a) => ({ agent_id: a.id, global_rank: a.id, score_total: 500 - a.id, computed_at: iso(today) })),
+  agent_snapshots: agents.flatMap((a) => Array.from({ length: 60 }, (_, i) => ({
+    agent_id: a.id, snapshot_date: day(59 - i), rank: a.id, score: 500 - a.id, is_alive: a.activity_status === 'active',
+  }))),
+  snapshot_anchors: Array.from({ length: 60 }, (_, i) => ({ snapshot_date: day(59 - i), merkle_root: '0xroot', tx_hash: '0xtx', chain: 'base' })),
+  agent_daily_snapshots: [],
+  wallet_binding_check_v1: [],
+}
+
+const like = (v, p) => new RegExp(`^${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*')}$`, 'i').test(String(v ?? ''))
+function matches(row, col, expr) {
+  const [, op, val] = expr.match(/^(\w+)\.(.*)$/s) || []
+  const v = row[col]
+  if (op === 'eq') return String(v) === val
+  if (op === 'neq') return String(v) !== val
+  if (op === 'ilike') return like(v, val)
+  if (op === 'gte') return String(v) >= val
+  if (op === 'lt') return String(v) < val
+  return true
+}
+
+export function startMock(port = 0) {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x')
+    const name = url.pathname.replace('/rest/v1/', '')
+    if (name.startsWith('rpc/')) { res.writeHead(204); return res.end() }
+    let rows = TABLES[name]
+    if (!rows) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{"message":"no such table"}') }
+    for (const [k, v] of url.searchParams) {
+      if (['select', 'order', 'limit', 'offset'].includes(k)) continue
+      if (k === 'or') {
+        const parts = v.slice(1, -1).split(',').map((p) => p.match(/^(\w+)\.(.*)$/s))
+        rows = rows.filter((r) => parts.some(([, c, e]) => matches(r, c, e)))
+      } else rows = rows.filter((r) => matches(r, k, v))
+    }
+    const total = rows.length
+    const [col, dir] = (url.searchParams.get('order') || '').split(',')[0].split('.')
+    if (col) rows = [...rows].sort((a, b) => (a[col] > b[col] ? 1 : a[col] < b[col] ? -1 : 0) * (dir === 'desc' ? -1 : 1))
+    const limit = Number(url.searchParams.get('limit'))
+    if (limit) rows = rows.slice(0, limit)
+    const single = (req.headers.accept || '').includes('pgrst.object')
+    if (single && rows.length !== 1) {
+      res.writeHead(406, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ code: 'PGRST116', details: `Results contain ${rows.length} rows`, message: 'not single' }))
+    }
+    res.writeHead(200, { 'content-type': 'application/json', 'content-range': `0-${rows.length}/${total}` })
+    res.end(req.method === 'HEAD' ? undefined : JSON.stringify(single ? rows[0] : rows))
+  })
+  return new Promise((ok) => server.listen(port, '127.0.0.1', () => ok(server)))
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await startMock(Number(process.argv[2] || 54999))
+}

@@ -1,12 +1,20 @@
 {
   "name": "agentcrush",
-  "version": "1.0.0",
-  "description": "Check an AI agent before you hire, call or pay it: go / caution / no-go with the reason, liveness and a daily track record locked on Base. Free remote MCP server + skill.",
+  "displayName": "AgentCrush",
+  "version": "1.1.0",
+  "description": "Check whether an AI agent is active and reliable before you use it: proceed, caution or reject, with the reason and its track record.",
   "author": {
     "name": "AgentCrush",
     "url": "https://agentcrush.xyz"
   },
   "homepage": "https://agentcrush.xyz/developers/integrations",
   "repository": "https://github.com/kristof-sudo/agentcrush-app",
-  "keywords": ["agents", "mcp", "x402", "erc-8004", "due-diligence", "background-check"]
+  "privacyPolicyUrl": "https://agentcrush.xyz/privacy",
+  "keywords": [
+    "ai-agents",
+    "mcp",
+    "due-diligence",
+    "reliability",
+    "track-record"
+  ]
 }
