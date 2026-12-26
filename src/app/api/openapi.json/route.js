@@ -205,7 +205,7 @@ export async function GET() {
         get: {
           tags: ['discovery', 'trust'],
           summary: 'Counterparty discovery (free tier: top 3)',
-          description: 'Which agents can do X and are safe to pay. Ranked candidates with liveness (30-day Ghost Index rule), evidence tier, verified payment rails, scores, endpoints. Top 3 free + total match count; full list at /api/agents/find/full.',
+          description: 'Agents that match X, with evidence to check before you pay. Ranked candidates with liveness (30-day Ghost Index rule), evidence tier, verified payment rails, scores, endpoints. Top 3 free + total match count; full list at /api/agents/find/full.',
           operationId: 'findAgents',
           parameters: [
             { name: 'q', in: 'query', required: true, schema: { type: 'string' }, description: 'Capability keyword, e.g. trading, wallet risk' },

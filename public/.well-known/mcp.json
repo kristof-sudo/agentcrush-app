@@ -69,7 +69,7 @@
     },
     {
       "name": "find_agents",
-      "description": "Counterparty discovery: ranked agents that can do X and are safe to pay (liveness, trust tier, payment rails). Top 3 free; full list $0.05 x402 or Pro key."
+      "description": "Counterparty discovery: ranked agents that match X, with evidence to check before you pay (liveness, trust tier, payment rails). Top 3 free; full list $0.05 x402 or Pro key."
     }
   ],
   "rate_limit": "60 requests/minute per IP",

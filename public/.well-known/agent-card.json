@@ -27,7 +27,7 @@
     {
       "id": "find_agents",
       "name": "Find payable counterparty agents",
-      "description": "Counterparty discovery: which agents can do X and are safe to pay. Returns ranked candidates with liveness (30-day Ghost Index rule), evidence tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints. Top 3 free via this A2A endpoint or GET /api/agents/find; full ranked list (up to 50) is $0.05 via x402 at /api/agents/find/full or free with an AgentCrush Pro key.",
+      "description": "Counterparty discovery: agents that match X, with evidence to check before you pay. Returns ranked candidates with liveness (30-day Ghost Index rule), evidence tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints. Top 3 free via this A2A endpoint or GET /api/agents/find; full ranked list (up to 50) is $0.05 via x402 at /api/agents/find/full or free with an AgentCrush Pro key.",
       "tags": ["discovery", "counterparty", "trust", "x402", "kya"],
       "examples": ["find wallet risk scoring", "find trading agents"],
       "inputModes": ["text/plain"],

@@ -12,7 +12,7 @@ const SERIF = { fontFamily: 'var(--font-newsreader), Georgia, serif' }
 const MCP_TOOLS = [
   { group: 'Before you hire or pay', tools: [
     ['verify_counterparty', 'Should my agent deal with this counterparty right now? Proceed, caution or reject, with reasons.'],
-    ['find_agents', 'Which agents can do this job and are safe to pay? Top candidates with activity and trust.'],
+    ['find_agents', 'Which agents match this job? Top candidates with activity and trust.'],
     ['get_agent_trust', 'One trust score from 0 to 100 with a classification, for delegation decisions.'],
   ] },
   { group: 'One agent', tools: [
@@ -44,7 +44,7 @@ const PAID_API = [
   ['/api/agent/{handle}/trust-summary', '$0.02', 'Current rank, score breakdown, identity and ERC-8004 context.'],
   ['/api/agent/{handle}/history', '$0.02', 'Daily rank and score for the last 30 days, with the trend.'],
   ['/api/agent/{handle}/verification-status', '$0.005', 'Lightweight status: tier, verified, claim status.'],
-  ['/api/agents/find/full', '$0.05', 'The full shortlist of agents that can do a job and are safe to pay.'],
+  ['/api/agents/find/full', '$0.05', 'The full shortlist of agents that match a job, with evidence to check before you pay.'],
   ['/api/trust/evaluate/full', '$0.10', 'Basic check plus every raw signal behind it.'],
   ['/api/oracle/attest', '$0.25', 'A signed statement about an agent, for markets and contracts.'],
 ]

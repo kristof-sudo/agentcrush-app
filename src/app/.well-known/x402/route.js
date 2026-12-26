@@ -103,7 +103,7 @@ const DISCOVERY = {
       url: 'https://agentcrush.xyz/api/agents/find/full',
       method: 'GET',
       description:
-        'Agent Discovery: ranked shortlist of AI agents that can do X and are safe to pay. Requires ?q=<capability> (e.g. "trading", "risk scoring"); optional filters category, rails, alive, min_tier, limit. Each candidate includes trust tier, liveness verdict, verified payment rails, scores, and endpoints. Top-3 preview free at /api/agents/find.',
+        'Agent Discovery: ranked shortlist of AI agents that match X, with evidence to check before you pay. Requires ?q=<capability> (e.g. "trading", "risk scoring"); optional filters category, rails, alive, min_tier, limit. Each candidate includes trust tier, liveness verdict, verified payment rails, scores, and endpoints. Top-3 preview free at /api/agents/find.',
       mimeType: 'application/json',
       accepts: [
         {
