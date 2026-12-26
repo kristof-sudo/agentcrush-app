@@ -11,6 +11,8 @@ import { activityOf, recordedActivity, summarizeActivity, ACTIVITY_COLUMNS } fro
 
 const SHOWCASE_HANDLE = 'crewai'
 
+const HISTORY_DAYS = 60
+const historyStart = () => new Date(Date.now() - HISTORY_DAYS * 86400000).toISOString().slice(0, 10)
 const MCP_URL = 'https://agentcrush.xyz/api/mcp/v1'
 
 const CATEGORIES = [
@@ -189,12 +191,16 @@ function CheckPreview({ showcase }) {
   const days = history.length
   const { observed: observedDays, active: activeDays } = summarizeActivity(history)
   const { active, last_signal_at: lastSignalAt } = showcase.activity
+  // Older days can lack an activity reading. A row of empty bars would look like an inactive agent.
+  const enoughReadings = observedDays >= 7
   // No rank and no verdict here until both come from the shared scoring and verdict rules that the
   // connector uses. A card that disagrees with the connector is worse than a card without them.
   const rows = [
     { q: 'Can it do the job?', a: stars ? `${stars.toLocaleString('en-US')} GitHub stars` : 'No public evidence yet', note: 'We haven’t tested it' },
     { q: 'Is it legit and still active?', a: active ? `Active, last signal ${fmtDay(lastSignalAt.slice(0, 10))}` : active === false ? `Not active, last signal ${fmtDay(lastSignalAt.slice(0, 10))}` : 'We hold no current signal', note: ownerConfirmed ? 'Owner confirmed' : 'Owner not confirmed' },
-    { q: 'What is its track record?', a: observedDays ? `Active on ${activeDays} of ${observedDays} recorded days` : 'Not enough history yet' },
+    { q: 'What is its track record?', ...(enoughReadings
+      ? { a: `Active on ${activeDays} of ${observedDays} recorded days` }
+      : { a: `Recorded on ${days} of the last ${HISTORY_DAYS} days`, note: observedDays ? `${observedDays} of them with an activity reading so far` : 'No daily activity readings yet' }) },
   ]
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11141c]">
@@ -213,18 +219,20 @@ function CheckPreview({ showcase }) {
           </div>
         ))}
       </dl>
-      <div className="px-6 pb-5">
-        <div className="flex gap-[2px]" role="img" aria-label={`Active on ${activeDays} of ${observedDays} days with an activity reading`}>
-          {history.map(h => (
-            <span key={h.snapshot_date} title={h.snapshot_date}
-              className={`h-7 flex-1 rounded-[1px] ${recordedActivity(h) ? 'bg-[#4cc38a]/70' : 'bg-white/[0.1]'}`} />
-          ))}
+      {enoughReadings && (
+        <div className="px-6 pb-5">
+          <div className="flex gap-[2px]" role="img" aria-label={`Active on ${activeDays} of ${observedDays} days with an activity reading`}>
+            {history.map(h => (
+              <span key={h.snapshot_date} title={h.snapshot_date}
+                className={`h-7 flex-1 rounded-[1px] ${recordedActivity(h) ? 'bg-[#4cc38a]/70' : 'bg-white/[0.1]'}`} />
+            ))}
+          </div>
+          <div className="mt-2 flex justify-between text-[13px] text-[#a3a9b8]">
+            <span>{fmtDay(history[0].snapshot_date)}</span>
+            <span>{fmtDay(history[days - 1].snapshot_date)}</span>
+          </div>
         </div>
-        <div className="mt-2 flex justify-between text-[13px] text-[#a3a9b8]">
-          <span>{fmtDay(history[0].snapshot_date)}</span>
-          <span>{fmtDay(history[days - 1].snapshot_date)}</span>
-        </div>
-      </div>
+      )}
       <div className="border-t border-white/[0.08] px-6 py-4">
         <Link href={`/agent/${encodeURIComponent(handle)}`} className={`text-[14px] ${link}`}>Full report</Link>
       </div>
@@ -254,10 +262,9 @@ export default async function Home() {
   try {
     anchor = await latestAnchor(supabaseService)
     if (showcaseAgent?.id) {
-      const since = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10)
       const { data: hist } = await supabaseService.from('agent_snapshots')
         .select('snapshot_date, is_alive, activity_rule, activity_rebuilt').eq('agent_id', showcaseAgent.id)
-        .gt('snapshot_date', since).order('snapshot_date', { ascending: true }).limit(100)
+        .gt('snapshot_date', historyStart()).order('snapshot_date', { ascending: true }).limit(100)
       if (hist?.length) {
         showcase = {
           name: showcaseAgent.display_name || showcaseAgent.handle,
