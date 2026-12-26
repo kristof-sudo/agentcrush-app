@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'hand-set-scores-2026',
+    title: 'Part of the ranking was typed in by hand',
+    from: null,
+    found: '2026-12-26',
+    fixed: '2026-12-27',
+    wrong:
+      'Some agents had points that were typed in or handed out by an old script, and some were marked as verified without proof. Well-known AI companies were among them, so they ranked higher than our own rules allowed.',
+    affected: 'Ranks, scores, evidence levels and verified marks, and the go or caution answers that used them.',
+    change: 'The same measured rules now apply to every agent. What changed, and for whom, is at https://agentcrush.xyz/methodology#rule-change.',
+    record: 'The values we published for past days are unchanged. Ranks before and after 27 December 2026 are not comparable.',
+  },
+  {
     id: 'activity-status-2026',
     title: 'The activity status stopped updating',
     from: '2026-06-26',
