@@ -22,7 +22,7 @@ const LIVENESS_ORDER = ['alive', 'unknown', 'ghost']
 function compareCandidates(a, b) {
   const live = (x) => LIVENESS_ORDER.indexOf(livenessOf(x))
   const tier = (x) => (x.tier === 'evidence_ranked' ? 0 : x.tier === 'archived' ? 2 : 1)
-  return live(a) - live(b) || tier(a) - tier(b) || (b.visibility_score ?? -1) - (a.visibility_score ?? -1)
+  return live(a) - live(b) || tier(a) - tier(b) || (b.github_stars_live ?? -1) - (a.github_stars_live ?? -1)
 }
 
 export const FIND_RAILS = ['x402', 'mcp', 'erc8004', 'ap2', 'erc8183_acp', 'agentic_market_bazaar']
@@ -46,7 +46,7 @@ function railsOf(agent) {
 }
 
 const SELECT_COLS =
-  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, github_pushed_at, github_checked_at, last_event_at, visibility_score, reputation_score, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
+  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, github_pushed_at, github_checked_at, last_event_at, github_stars_live, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
 
 /**
  * @param {object} opts
@@ -78,7 +78,7 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
   const cappedLimit = Math.min(Math.max(limit, 1), 50)
 
   query = query
-    .order('visibility_score', { ascending: false, nullsFirst: false })
+    .order('github_stars_live', { ascending: false, nullsFirst: false })
     .limit(RANK_WINDOW)
 
   const { data, count, error } = await query
@@ -102,8 +102,7 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
     payment_rails: railsOf(a),
     machine_readiness_score: a.bot_fetch_friendliness_score ?? null,
     scores: {
-      visibility: a.visibility_score,
-      reputation: a.reputation_score,
+      github_stars: a.github_stars_live ?? null,
       weekly_delta: a.weekly_delta,
     },
     profile_url: `https://agentcrush.xyz/agent/${a.handle}`,
@@ -116,7 +115,7 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
     query: needle,
     filters: { category: category || null, rails: rails || null, alive: !!alive, min_tier: minTier || null },
     total_matches: alive ? matches.length : (count ?? matches.length),
-    ...(windowed && { note: `ranked within the ${RANK_WINDOW} most visible matches` }),
+    ...(windowed && { note: `ranked within the ${RANK_WINDOW} matches with the most GitHub stars` }),
     candidates,
     methodology_url: 'https://agentcrush.xyz/methodology',
   }

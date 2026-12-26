@@ -1,7 +1,7 @@
 /**
  * agent-of-week-worker.mjs — Sunday Agent of the Week post.
  *
- * Picks the agent with the highest visibility_score (most hyped) but no
+ * Picks the agent with the most GitHub stars but no
  * observable activity signal — i.e., the most prominent ghost in the index.
  *
  * Posts a dry, data-grounded observation to X. No LLM call — post is
@@ -47,16 +47,16 @@ console.log('[agent-of-week] running...');
 
 const sb = createClient(SB_URL, SB_KEY);
 
-// Find the most prominent ghost: high visibility_score but inactive
+// Find the most prominent ghost: many GitHub stars but inactive
 const { data: ghosts, error } = await sb
   .from('agents')
-  .select('handle, display_name, primary_category, visibility_score, tier, website_url, x_handle')
+  .select('handle, display_name, primary_category, github_stars_live, tier, website_url, x_handle')
   .or('activity_status.is.null,activity_status.eq.inactive')
   .is('last_event_at', null)
-  .not('visibility_score', 'is', null)
-  .gt('visibility_score', 0)
+  .not('github_stars_live', 'is', null)
+  .gt('github_stars_live', 0)
   .in('tier', ['indexed', 'evidence_ranked'])
-  .order('visibility_score', { ascending: false })
+  .order('github_stars_live', { ascending: false })
   .limit(10);
 
 if (error) {
@@ -71,7 +71,7 @@ if (!ghosts || ghosts.length === 0) {
   process.exit(0);
 }
 
-// Pick first (highest visibility)
+// Pick first (most stars)
 const agent = ghosts[0];
 const name = agent.display_name || agent.handle;
 const cat = agent.primary_category || 'unknown';
@@ -89,14 +89,14 @@ const xHandle = agent.x_handle ? `@${agent.x_handle}` : '';
 const postText = [
   `👻 Ghost Agent of the Week: ${name}`,
   ``,
-  `${catLabel.charAt(0).toUpperCase() + catLabel.slice(1)}. Visibility score: ${agent.visibility_score}. Last observed activity: never.`,
+  `${catLabel.charAt(0).toUpperCase() + catLabel.slice(1)}. GitHub stars: ${agent.github_stars_live}. Last observed activity: never.`,
   ``,
   `The index sees it. We just can't confirm it's home.`,
   ``,
   `Ghost Index: agentcrush.xyz/ghost-index`,
 ].join('\n');
 
-console.log('[agent-of-week] selected:', name, '(score:', agent.visibility_score, ')');
+console.log('[agent-of-week] selected:', name, '(score:', agent.github_stars_live, ')');
 console.log('[agent-of-week] post text:', postText.slice(0, 80), '...');
 
 const result = await trustFallPost({
@@ -107,7 +107,7 @@ const result = await trustFallPost({
 
 const tgMsg = [
   `👻 *Agent of the Week* — ${name}`,
-  `Category: ${catLabel} · Visibility: ${agent.visibility_score}`,
+  `Category: ${catLabel} · GitHub stars: ${agent.github_stars_live}`,
   result.ok ? `✓ Posted to X` : `✗ Post failed: ${result.message?.slice(0, 80)}`,
 ].join('\n');
 

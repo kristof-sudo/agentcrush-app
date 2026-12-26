@@ -451,7 +451,6 @@ export async function GET() {
             ecosystem_layer: { type: 'string' },
             verified: { type: 'boolean' },
             erc8004_registered: { type: 'boolean' },
-            socially_visible: { type: 'boolean' },
             identity: { type: 'object' },
             scores_by_category: { type: 'object' },
             limitations: { type: 'array', items: { type: 'string' } },

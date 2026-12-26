@@ -1,6 +1,7 @@
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
+import { RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
 
 export const dynamic = 'force-dynamic'
 
@@ -72,12 +73,12 @@ const METHODOLOGY = [
       { label: 'Holders',              weight: 15, note: 'Holder count (55%) + inverse top-10 concentration (45%).', formula: 'holders_count_score × 0.55 + (100 − top10_pct) × 0.45' },
       { label: 'Price Momentum 24h',   weight: 10, note: 'Bounded around neutral 50. Extreme volatility (>±100%) treated neutral.', formula: 'GREATEST(0, LEAST(100, 50 + price_change_pct))' },
       { label: 'TVL',                  weight: 15, note: 'Total value locked in token contracts. Capital commitment beyond market cap.', formula: 'LEAST(100, ROUND(LOG10(tvl_usd) × 14))' },
-      { label: 'Social Visibility',    weight: 15, note: 'v1.1: binary curated flag. v1.2 will integrate X follower count + Farcaster engagement.', formula: 'socially_visible ? 100 : 0' },
+      { label: 'Social Visibility',    weight: 15, note: 'Not measured yet, so it adds nothing. It was a hand-set flag on one agent until 27 December 2026.', formula: 'currently NULL' },
     ],
     rule: '3 of 6 signals AND ≥1 economic signal (mc, liquidity, holders, or TVL > 0).',
     limitations: [
       'Coverage today: Virtuals Protocol (16 evidence-ranked). Additional tokenized ecosystems are on the integration roadmap.',
-      'Social signal is a curated flag in v1.1; v1.2 integrates X follower volume + Farcaster engagement.',
+      'The social signal is not measured yet and is empty for every agent.',
       'Cross-protocol presence is tracked but unweighted until the signal has enough ecosystem coverage to be meaningful.',
     ],
     changelog: [
@@ -118,25 +119,22 @@ const METHODOLOGY = [
     name: 'Developer Agents',
     page: '/rankings',
     accent: 'green',
-    version: 'v2.c-public',
+    version: 'v2.d-measured-only',
     description:
-      'Scores developer-tool agents (frameworks, runtimes, dev tools) on GitHub activity, package usage, dependency adoption, ecosystem links, docs, discourse, and trust signals. The universal ranking surface.',
+      'Scores developer agents (frameworks, runtimes, dev tools) on five measured sources: GitHub activity, package usage, dependency adoption, docs quality and Hacker News discussion.',
     signals: [
-      { label: 'GitHub Activity',          weight: null, note: 'Stars, commits, contributors, recency.', formula: 'weighted by active_weight_total' },
-      { label: 'Package Usage',            weight: null, note: 'npm / PyPI download volume.', formula: 'log-scaled per ecosystem' },
-      { label: 'Dependency Adoption',      weight: null, note: 'Reverse dependencies — how many other projects depend on this.', formula: 'log-scaled count' },
-      { label: 'Docs Quality',             weight: null, note: 'README depth, API docs, examples coverage.', formula: 'composite heuristic 0-100' },
-      { label: 'Ecosystem Relationships',  weight: null, note: 'Cross-referenced with other indexed agents.', formula: 'graph-distance score' },
-      { label: 'Discourse (HN)',           weight: null, note: 'Hacker News story / comment activity.', formula: 'log-scaled' },
-      { label: 'Trust Signals',            weight: null, note: 'Registry context, verified claims, identity attestation.', formula: 'composite 0-100' },
+      { label: 'GitHub Activity',     weight: 20, note: 'Stars, forks, how recent the last push is, and whether there are releases.', formula: 'log-scaled stars (60) + forks (20) + recency (15) + release (5)' },
+      { label: 'Package Usage',       weight: 20, note: 'npm / PyPI download volume.', formula: 'log-scaled per ecosystem' },
+      { label: 'Dependency Adoption', weight: 15, note: 'How many other projects depend on this.', formula: 'log-scaled count' },
+      { label: 'Docs Quality',        weight: 10, note: 'README depth, API docs, examples coverage.', formula: 'composite 0-100' },
+      { label: 'Discourse (HN)',      weight: 10, note: 'Hacker News story / comment activity.', formula: 'log-scaled' },
+      { label: 'Retired inputs',      weight: 15, note: 'Hand-linked relationships and claim status. Not measurements, so the same for every agent.', formula: '20 of 100 for everyone' },
     ],
-    rule: 'Multi-signal coverage threshold OR top-100 ranked OR single signal ≥ 90 with ≥ 2 corroborating signals > 50.',
-    limitations: [
-      'Weights are computed per agent from available signal coverage (active_weight_total) rather than fixed percentages — agents are scored on what can actually be measured about them.',
-      'The public ranking lists the evidence-ranked subset; the universal ranking scores the full index behind it.',
-    ],
+    rule: RULES_TEXT.evidence,
+    limitations: DEVELOPER_LIMITATIONS,
     changelog: [
-      { version: 'v2.c-public', date: 'May 2026', summary: 'Public-rank normalization via active_weight_total. evidence_ready_for_public_rank gate at 0.40 weight coverage.' },
+      { version: 'v2.d-measured-only', date: 'Dec 2026', summary: 'Hand-linked relationships and claim status no longer count. One evidence rule for every agent, applied in both directions. Weights published: they were fixed, not set per agent as this page used to say.' },
+      { version: 'v2.c-public', date: 'May 2026', summary: 'Public-rank normalization via active_weight_total. evidence gate on weight coverage.' },
       { version: 'v2.b',        date: 'Apr 2026', summary: 'Added docs_quality signal. HN discourse signal. Trust signals from registry context.' },
       { version: 'v2.a',        date: 'Apr 2026', summary: 'GitHub + package + dependency basket. Dependency-weighted strength scoring.' },
     ],
@@ -229,12 +227,12 @@ export default async function MethodologyHubPage() {
     '@type': 'Dataset',
     '@id': 'https://agentcrush.xyz/methodology',
     name: 'AgentCrush Evidence-Ranked Index',
-    description: 'Multi-signal agent reputation methodologies across 5 categories: model families (v1.4), tokenized agents (v1.1), service agents (v1.1), developer agents (v2.c). It covers the signals, formulas, evidence-ready rules and scope notes of each category.',
+    description: 'Multi-signal agent reputation methodologies across 5 categories: model families (v1.4), tokenized agents (v1.1), service agents (v1.1), developer agents (v2.d). It covers the signals, formulas, evidence-ready rules and scope notes of each category.',
     url: 'https://agentcrush.xyz/methodology',
     keywords: ['AI agents', 'agent ranking', 'agent economy', 'multi-signal scoring', 'evidence-ranked', 'methodology', 'model families', 'tokenized agents', 'service agents'],
     creator: { '@type': 'Organization', name: 'AgentCrush', url: 'https://agentcrush.xyz' },
     publisher: { '@type': 'Organization', name: 'AgentCrush', url: 'https://agentcrush.xyz' },
-    dateModified: '2026-05-26',
+    dateModified: '2026-12-27',
     license: 'https://agentcrush.xyz/terms',
     isAccessibleForFree: true,
     distribution: [
@@ -242,7 +240,7 @@ export default async function MethodologyHubPage() {
       { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentcrush.xyz/api/methodology/model_family/llm-summary', description: 'Model-family methodology breakdown' },
       { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentcrush.xyz/.well-known/mcp.json', description: 'MCP server discovery manifest' },
     ],
-    measurementTechnique: 'Multi-signal scoring with category-specific weights. Per-category methodology versions (v1.4 / v1.1 / v2.c). Evidence-ready rule: 3+ of N signals AND ≥1 capability signal.',
+    measurementTechnique: 'Multi-signal scoring with category-specific weights. Per-category methodology versions (v1.4 / v1.1 / v2.d). Evidence-ready rule: 3+ of N signals AND ≥1 capability signal.',
     variableMeasured: [
       'HuggingFace adoption signals (downloads, likes, recency, breadth, top-model)',
       'LMArena Bradley-Terry capability scores',
@@ -250,7 +248,7 @@ export default async function MethodologyHubPage() {
       'Paper citations (Semantic Scholar)',
       'Cross-protocol deployment mentions',
       'Token market cap, liquidity, TVL, holders, momentum',
-      'GitHub activity, package usage, dependency adoption, docs quality, ecosystem links, discourse, trust signals',
+      'GitHub activity, package usage, dependency adoption, docs quality, discourse',
     ],
   }
 
@@ -292,6 +290,46 @@ export default async function MethodologyHubPage() {
           <p>
             <span className="text-[#eef0f5] font-medium">Honest gaps.</span> Where a signal isn&apos;t yet populated for an agent (no LMArena coverage, no citations indexed, etc.), the methodology returns NULL — not 0. That distinction matters: NULL means &quot;unmeasured,&quot; 0 means &quot;measured at zero.&quot; The composite weights unmeasured signals as missing rather than failing.
           </p>
+        </div>
+      </section>
+
+      {/* The rules every agent is held to */}
+      <section id="rules" className="mb-10 scroll-mt-24">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-2">The same rules for every agent</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-4">
+          These rules use measured data only. There are no exceptions, for small projects or for OpenAI, Google and Anthropic, and nobody can pay for a better result.
+        </p>
+        <div className="rounded-xl border border-white/[0.08] bg-[#11141c] overflow-hidden divide-y divide-white/[0.06]">
+          {['rank', 'unranked', 'active', 'evidence', 'verified'].map((key) => {
+            const [term, ...rest] = RULES_TEXT[key].split(': ')
+            const label = rest.length ? term : 'Unranked'
+            const text = rest.length ? rest.join(': ') : term
+            return (
+              <div key={key} className="px-4 py-3 md:grid md:grid-cols-[150px_1fr] md:gap-4">
+                <p className="text-[15px] font-medium text-[#eef0f5]">{label}</p>
+                <p className="mt-1 text-[15px] leading-relaxed text-[#a3a9b8] md:mt-0">{text.charAt(0).toUpperCase() + text.slice(1)}</p>
+              </div>
+            )
+          })}
+        </div>
+        <p className="mt-4 text-[15px] text-[#a3a9b8] leading-relaxed">
+          Much of the work on AgentCrush is done by Claude, an AI model made by Anthropic, and Anthropic&apos;s products are ranked here. That is a conflict of interest. So a rank only ever comes from the formula above, and no AI model&apos;s opinion goes into it. The code is public, and you can recalculate any score yourself.
+        </p>
+      </section>
+
+      {/* Our own mistake, in the open */}
+      <section id="rule-change" className="mb-10 scroll-mt-24">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-2">What we corrected on 27 December 2026</h2>
+        <div className="space-y-3 text-[15px] text-[#a3a9b8] leading-relaxed">
+          <p>Part of our ranking had been typed in by hand. That was wrong, and we removed it.</p>
+          <ul className="list-disc space-y-2 pl-5">
+            <li>142 agents had visibility and reputation points that were typed in or handed out by an old script. For nine of them, including OpenAI, Claude, Claude Code, Llama and Mistral, we hold no record of where the points came from.</li>
+            <li>OpenAI, Claude, Claude Code and Grok were marked as verified without proof.</li>
+            <li>The evidence level was never taken away again. Under one rule for everyone, 60 agents lost it and 6 gained it.</li>
+            <li>Every model family got the activity bonus, although we don&apos;t measure their activity.</li>
+          </ul>
+          <p>As a result, many ranks moved at once. Claude Code went from 1st to about 6th and LangGraph from 5th to about 45th. OpenAI, Claude and Gemini as model families have no overall rank now, because we measure neither stars nor code activity for them. They are still in the model family ranking.</p>
+          <p>Ranks before and after that day are not comparable. The daily record on the blockchain keeps the old days exactly as they were.</p>
         </div>
       </section>
 

@@ -49,7 +49,7 @@ export async function GET(req, context) {
 
   const { data: agent, error: agentErr } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier, verified, visibility_score, reputation_score, github_url, github_pushed_at, github_checked_at, last_event_at')
+    .select('id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, last_event_at')
     .ilike('handle', handle.trim())
     .maybeSingle()
 
@@ -67,7 +67,7 @@ export async function GET(req, context) {
     .limit(1)
     .maybeSingle()
 
-  const score    = ranking?.score_total ?? (agent.visibility_score ?? 0) + (agent.reputation_score ?? 0)
+  const score    = ranking?.score_total ?? null
   const tier     = agent.tier ?? null
   const verified = agent.verified === true
   const { active: alive } = activityOf(agent)

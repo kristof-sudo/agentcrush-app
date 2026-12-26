@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node tests/view-contracts.mjs",
+    "test:rules": "node tests/activity.mjs && node tests/scoring-rules.mjs",
     "test:plugin": "node tools/build-plugin.mjs --check && node tests/assistant-mcp.mjs",
     "test:check": "node tests/live-check.mjs",
     "build:plugin": "node tools/build-plugin.mjs",

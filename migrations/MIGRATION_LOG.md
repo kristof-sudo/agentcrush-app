@@ -9,6 +9,14 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2026-12-27: the same scoring rules for every agent
+- `20261227_0100_same_scoring_rules.sql`: removes hand-entered points, evidence levels and verified flags, and
+  puts one measured formula in `recompute_blended_rankings()`. `recalc_rankings()` (called by `canonkeeper_tick()`
+  and by the GitHub job) no longer has a formula of its own. `create_daily_events()` is dropped. Old values are kept
+  in `retired_manual_scores`; past snapshot rows are not touched. Needs `20261226_1000_activity_rule.sql`.
+  **STATUS: tested on a local PostgreSQL 16 with exported data, not applied. Apply on the change date in the file,
+  then deploy the code the same day.**
+
 ## 2026-12-26: activity rule
 - `20261226_1000_activity_rule.sql`: adds `activity_rule` and `activity_rebuilt` to `agent_snapshots`,
   rebuilds past activity from stored push dates, and points `agent_reliability_v1` at them. The daily

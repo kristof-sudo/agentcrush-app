@@ -5,10 +5,8 @@ const SIGNALS = [
   { key: 'github_score',        short: 'GH',    label: 'GitHub activity',                col: '#00d4ff' },
   { key: 'package_usage_score', short: 'PKG',   label: 'Package usage',                  col: '#a78bfa' },
   { key: 'dependency_score',    short: 'DEP',   label: 'Dependency references',           col: '#e91e80' },
-  { key: 'ecosystem_score',     short: 'ECO',   label: 'Ecosystem links',                 col: '#fb7185' },
   { key: 'docs_quality_score',  short: 'DOC',   label: 'Documentation quality',           col: '#39ff14' },
   { key: 'hn_score',            short: 'HN',    label: 'Discourse / community mentions',  col: '#fbbf24' },
-  { key: 'trust_score',         short: 'TRUST', label: 'Verification / registry context', col: '#94a3b8' },
 ]
 
 const COVERAGE_META = {

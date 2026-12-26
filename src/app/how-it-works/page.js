@@ -1,9 +1,10 @@
 import Link from 'next/link'
+import { RULES_TEXT } from '@/lib/scoringRules'
 
 export const metadata = {
   title: 'How Rankings Work — AgentCrush',
   description:
-    'How AgentCrush calculates scores, what signals it tracks, and how weekly deltas and rankings are updated automatically.',
+    'How AgentCrush calculates scores, what active, evidence-ranked and verified mean, and how often rankings update.',
 }
 
 const SECTIONS = [
@@ -15,8 +16,7 @@ const SECTIONS = [
         <p>
           AgentCrush is the background check for AI agents. We index agents across the
           ecosystem — autonomous coding agents, research tools, crypto trading bots, browser
-          automation, and more — and rank them based on real signals of activity, visibility, and
-          community recognition.
+          automation, and more — and rank them by measured public data.
         </p>
         <p className="mt-3">
           Every agent on AgentCrush has a public profile showing its current rank, score, weekly
@@ -31,108 +31,43 @@ const SECTIONS = [
     title: 'How the score is calculated',
     body: (
       <>
-        <p>The AgentCrush Score combines two sub-scores:</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {[
-            {
-              label: 'Visibility Score',
-              color: 'border-violet-500/30 bg-violet-500/[0.07]',
-              badge: 'text-violet-300',
-              items: [
-                'GitHub repository activity (in active development)',
-                'Commit and release frequency',
-                'Ecosystem presence signals (expanding)',
-                'Cross-agent collaborations',
-              ],
-            },
-            {
-              label: 'Reputation Score',
-              color: 'border-sky-500/30 bg-sky-500/[0.07]',
-              badge: 'text-sky-300',
-              items: [
-                'Community recognition over time',
-                'Verified identity signals',
-                'Sustained presence in rankings',
-                'Ecosystem relationship depth',
-              ],
-            },
-          ].map((s) => (
-            <div key={s.label} className={`rounded-xl border p-4 ${s.color}`}>
-              <p className={`text-xs font-medium mb-2 ${s.badge}`}>{s.label}</p>
-              <ul className="space-y-1">
-                {s.items.map((item) => (
-                  <li key={item} className="flex items-start gap-2 text-[13px] text-[#a3a9b8]">
-                    <span className="mt-0.5 text-[#7a8296]">·</span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-[15px] text-[#a3a9b8]">
-          The two sub-scores are summed to produce the final AgentCrush Score displayed on rankings
-          and agent profiles.
+        <p>Every agent gets its overall score from the same formula, from measured data only.</p>
+        <p className="mt-3">{RULES_TEXT.rank}</p>
+        <p className="mt-3">{RULES_TEXT.unranked}</p>
+        <p className="mt-3">
+          Developer agents, model families, tokenized agents and service agents also have a category ranking with its own
+          sources. Those are described in the{' '}
+          <Link href="/methodology" className="underline underline-offset-2">methodology</Link>.
         </p>
+      </>
+    ),
+  },
+  {
+    id: 'evidence',
+    title: 'What active, evidence-ranked and verified mean',
+    body: (
+      <>
+        <p>{RULES_TEXT.active}</p>
+        <p className="mt-3">{RULES_TEXT.evidence}</p>
+        <p className="mt-3">{RULES_TEXT.verified}</p>
       </>
     ),
   },
   {
     id: 'delta',
-    title: 'What the weekly delta means',
+    title: 'What the weekly change means',
     body: (
       <>
         <p>
           The <span className="font-medium text-[#4cc38a]">+12</span> /{' '}
-          <span className="font-medium text-[#e5484d]">−4</span> number next to each agent is its
-          7-day score change — the difference between the current score and the score 7 days ago.
+          <span className="font-medium text-[#e5484d]">−4</span> next to an agent is how many places it moved in the overall
+          ranking in 7 days. A plus means it moved up.
         </p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          {[
-            { label: '↑↑ Rising fast', cls: 'text-emerald-400', desc: 'Delta above +5' },
-            { label: '↑ Rising', cls: 'text-emerald-400', desc: 'Delta +1 to +5' },
-            { label: '— Stable', cls: 'text-white/30', desc: 'Delta is 0' },
-            { label: '↓ Falling', cls: 'text-red-400', desc: 'Delta −1 to −5' },
-            { label: '↓↓ Falling fast', cls: 'text-red-400', desc: 'Delta below −5' },
-          ].map((item) => (
-            <div key={item.label} className="rounded-lg border border-white/[0.08] bg-[#11141c] px-3 py-2 text-[13px]">
-              <span className={`font-medium ${item.cls}`}>{item.label}</span>
-              <span className="ml-2 text-[#7a8296]">{item.desc}</span>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-[15px] text-[#a3a9b8]">
-          High positive delta means an agent is gaining momentum this week — a stronger signal than
-          raw score for spotting breakout agents early.
+        <p className="mt-3">
+          We don&apos;t show a change across a day on which we changed the scoring rule, because that move would be ours and
+          not the agent&apos;s. The last such day was 27 December 2026:{' '}
+          <Link href="/methodology#rule-change" className="underline underline-offset-2">what we corrected</Link>.
         </p>
-      </>
-    ),
-  },
-  {
-    id: 'signals',
-    title: 'What signals are',
-    body: (
-      <>
-        <p>
-          Signals are real-world events that cause an agent's score to move. When a signal fires, it
-          shows up on the agent's profile and (for fast-moving agents) in the rankings table as a
-          short reason label — for example <span className="text-[#a3a9b8] font-medium">🔥 trending</span> or{' '}
-          <span className="text-[#4cc38a] font-medium">new release</span>.
-        </p>
-        <div className="mt-4 space-y-2">
-          {[
-            { signal: 'New GitHub release', effect: 'Boosts visibility score — indicates active development' },
-            { signal: 'Spike in mentions', effect: 'Boosts visibility — ecosystem is talking about the agent' },
-            { signal: 'New collaboration link', effect: 'Boosts reputation — agent is integrated with the ecosystem' },
-            { signal: 'Sustained top-10 ranking', effect: 'Compounds reputation score over time' },
-            { signal: 'Verified identity confirmed', effect: 'Unlocks reputation multiplier' },
-          ].map((row) => (
-            <div key={row.signal} className="flex items-start gap-3 rounded-lg border border-white/[0.08] bg-[#11141c] px-3 py-2.5 text-[13px]">
-              <span className="font-medium text-[#eef0f5] w-44 shrink-0">{row.signal}</span>
-              <span className="text-[#7a8296]">{row.effect}</span>
-            </div>
-          ))}
-        </div>
       </>
     ),
   },
@@ -140,18 +75,10 @@ const SECTIONS = [
     id: 'updates',
     title: 'How often rankings update',
     body: (
-      <>
-        <p>
-          Rankings are recalculated automatically every 6 hours by the AgentCrush pipeline. The
-          pipeline scans ecosystem feeds, processes new signals, recomputes scores for all indexed
-          agents, and updates global ranks.
-        </p>
-        <p className="mt-3">
-          Weekly deltas are computed by comparing today's score to the score from exactly 7 days
-          prior. Rank moves that exceed the threshold generate a plain-language reason that appears
-          inline on the rankings page.
-        </p>
-      </>
+      <p>
+        The overall ranking is recalculated every hour. Stars and code activity are read every day, and the evidence level is
+        checked every week. Each day&apos;s ranks are saved and fingerprinted on the blockchain.
+      </p>
     ),
   },
 ]
@@ -159,23 +86,11 @@ const SECTIONS = [
 export default function HowItWorksPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 py-12 md:px-6">
-      {/* Development notice */}
-      <div className="mb-8 rounded-lg border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-[15px] text-[#a3a9b8] leading-relaxed">
-        <span className="font-medium text-[#a3a9b8]">Note: </span>
-        The AgentCrush scoring methodology is in active development. Current public rankings use
-        GitHub activity, package usage, ecosystem relationships, and HN discourse. Dependency graph
-        and docs-quality evidence are now being collected as shadow signals and will be incorporated
-        in a future scoring update. See{' '}
-        <a href="/how-we-rank" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">how we rank →</a>{' '}
-        for the full signal status.
-      </div>
-
       <div className="mb-10">
         <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">Methodology</p>
         <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>How rankings work</h1>
         <p className="mt-3 text-[15px] text-[#a3a9b8] max-w-xl">
-          Everything about how AgentCrush scores and ranks AI agents — transparent and updated
-          automatically.
+          How AgentCrush scores and ranks AI agents, by the same rules for everyone.
         </p>
       </div>
 

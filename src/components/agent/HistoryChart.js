@@ -8,6 +8,7 @@
  */
 
 import { useMemo, useState } from 'react'
+import { comparableRows, SCORING_RULE_SINCE } from '@/lib/scoringRules'
 
 const RANGES = [
   { key: '30', label: '30 days', days: 30 },
@@ -65,7 +66,10 @@ export default function HistoryChart({ series = [] }) {
   }
 
   const path = view.map((p, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(p[metric]).toFixed(1)}`).join(' ')
-  const first = view[0]
+  // the change figure stays inside one scoring rule
+  const comparable = comparableRows(view, 'd')
+  const sinceRule = comparable.length < view.length
+  const first = comparable[0]
   const last = view[view.length - 1]
   const delta = metric === 'rank' ? first.rank - last.rank : last.score - first.score
   const activeDays = view.filter((p) => p.alive === true).length
@@ -98,12 +102,15 @@ export default function HistoryChart({ series = [] }) {
           {h
             ? `${fmtDate(h.d)} · ${h.alive == null ? 'activity not observed' : h.alive ? 'active' : 'no activity'}`
             : delta === 0
-              ? `unchanged over ${range} days`
-              : `${delta > 0 ? 'up' : 'down'} ${Math.abs(delta).toLocaleString()} ${metric === 'rank' ? (Math.abs(delta) === 1 ? 'place' : 'places') : 'points'} over ${range} days`}
+              ? (sinceRule ? `unchanged since our scoring rule changed on ${fmtDate(SCORING_RULE_SINCE)}` : `unchanged over ${range} days`)
+              : `${delta > 0 ? 'up' : 'down'} ${Math.abs(delta).toLocaleString()} ${metric === 'rank' ? (Math.abs(delta) === 1 ? 'place' : 'places') : 'points'} ${sinceRule ? `since our scoring rule changed on ${fmtDate(SCORING_RULE_SINCE)}` : `over ${range} days`}`}
         </span>
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-auto w-full" onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
+        {sinceRule && (
+          <line x1={x(view.length - comparable.length - 0.5)} x2={x(view.length - comparable.length - 0.5)} y1={PAD.t} y2={PAD.t + ih} stroke="rgba(255,255,255,0.25)" strokeWidth="1" strokeDasharray="3 3" />
+        )}
         <path d={path} fill="none" stroke="#eef0f5" strokeWidth="1.6" strokeLinejoin="round" />
         {h && (
           <>

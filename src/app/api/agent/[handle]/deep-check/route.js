@@ -15,6 +15,7 @@ import { evaluateTrust, TRUST_EVAL_CORS as CORS } from '@/lib/trustEval'
 import { latestAnchor, agentInSnapshot } from '@/lib/anchorProof'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { paid, paidPreflight } from '@/lib/x402Gate'
+import { comparableRows, RULE_CHANGE_NOTE } from '@/lib/scoringRules'
 
 export const runtime = 'nodejs'
 const DAYS = 90
@@ -52,8 +53,9 @@ async function handler(_req, context) {
       .gt('snapshot_date', since)
       .order('snapshot_date', { ascending: true })
     const days = (rows || []).map(r => ({ date: r.snapshot_date, rank: r.rank, score: r.score, active: recordedActivity(r) }))
-    const ranks = days.map(d => d.rank).filter(r => r != null)
-    const first = days[0], last = days[days.length - 1]
+    const scored = comparableRows(days, 'date')
+    const ranks = scored.map(d => d.rank).filter(r => r != null)
+    const first = scored[0], last = scored[scored.length - 1]
     let trend = 'flat'
     if (first?.score > 0 && last?.score != null) {
       if (last.score > first.score * 1.05) trend = 'rising'
@@ -77,6 +79,7 @@ async function handler(_req, context) {
       best_rank: ranks.length ? Math.min(...ranks) : null,
       worst_rank: ranks.length ? Math.max(...ranks) : null,
       score_trend: trend,
+      ...(scored.length < days.length ? { rank_note: RULE_CHANGE_NOTE } : {}),
       daily: days,
     }
 

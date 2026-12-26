@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { RULES_TEXT } from '@/lib/scoringRules'
 
 export const metadata = {
   title: 'How AgentCrush Ranks AI Agents',
@@ -51,31 +52,31 @@ const LIVE_SIGNALS = [
     short: 'GH',
     color: '#00d4ff',
     label: 'GitHub activity',
-    desc: 'Stars, commits, release frequency, and contributor volume on the primary repository.',
+    desc: 'Stars, forks, how recent the last push is, and releases of the primary repository.',
   },
   {
     short: 'PKG',
     color: '#a78bfa',
     label: 'Package usage',
-    desc: 'Download counts from npm, PyPI, and similar registries. Available for agents with published packages.',
+    desc: 'Download counts from npm and PyPI. Available for agents with published packages.',
   },
   {
-    short: 'ECO',
-    color: '#fb7185',
-    label: 'Ecosystem relationships',
-    desc: 'Integration links, framework adoption, and dependency depth in the AgentCrush relationship graph.',
+    short: 'DEP',
+    color: '#e91e80',
+    label: 'Dependency adoption',
+    desc: 'How many other projects depend on it.',
+  },
+  {
+    short: 'DOC',
+    color: '#39ff14',
+    label: 'Docs quality',
+    desc: 'README depth, API docs and examples.',
   },
   {
     short: 'HN',
     color: '#fbbf24',
     label: 'HN discourse',
     desc: 'Hacker News mentions, technical discussions, and launch posts.',
-  },
-  {
-    short: 'TRUST',
-    color: '#94a3b8',
-    label: 'Trust state',
-    desc: 'Verified identity, claim status, and tier history recorded on the agent profile.',
   },
 ]
 
@@ -128,7 +129,7 @@ const SECTIONS = [
               color: '#39ff14',
               borderColor: 'rgba(57,255,20,0.3)',
               bg: 'rgba(57,255,20,0.04)',
-              desc: 'Sufficient signal across multiple evidence categories to support a reliable public rank. These agents appear in /rankings with a full score breakdown and evidence chips.',
+              desc: 'We hold enough measured data from several sources to publish a developer score. These agents appear in /rankings with a full score breakdown.',
             },
             {
               value: 'indexed',
@@ -169,8 +170,8 @@ const SECTIONS = [
     body: (
       <>
         <p>
-          The following signals are active in the v2 scoring model. Each agent score is a weighted
-          combination of whichever signals have data available. The evidence chips visible on{' '}
+          The following signals are active in the v2 scoring model. Each developer score is a weighted
+          combination of them. The evidence chips visible on{' '}
           <Link href="/rankings" className="text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors">
             /rankings
           </Link>{' '}
@@ -193,8 +194,7 @@ const SECTIONS = [
           ))}
         </div>
         <p className="mt-4 text-[13px] text-[#7a8296]">
-          Signals are only included in a score when real data exists. An agent missing a signal is not
-          penalized — the remaining signals are reweighted proportionally.
+          The weights are fixed and the same for every agent. A signal we don&apos;t measure counts as 20 of 100.
         </p>
       </>
     ),
@@ -205,27 +205,10 @@ const SECTIONS = [
     body: (
       <>
         <p>
-          AgentCrush is transparent about what is not yet scored. Signals marked{' '}
-          <span className="font-mono text-[12px] font-medium" style={{ color: '#fbbf24' }}>Collecting</span>{' '}
-          are being gathered and monitored as shadow evidence but do not currently affect public rankings.
-          Signals marked{' '}
-          <span className="font-mono text-[12px] font-medium" style={{ color: '#94a3b8' }}>Planned</span>{' '}
-          are not yet collecting data.
+          These signals do not affect any score today.
         </p>
         <div className="mt-4 space-y-2">
           {[
-            {
-              label: 'Dependency graph evidence',
-              status: 'Collecting — not yet scored',
-              statusColor: '#fbbf24',
-              desc: 'Dependency graph data is now being actively collected: the pipeline discovers which repos reference each agent and writes those edges to the evidence store. This data does not yet replace or supplement the current public ranking formula — it is running as a shadow signal while the scoring model is hardened.',
-            },
-            {
-              label: 'Docs quality evidence',
-              status: 'Collecting — not yet scored',
-              statusColor: '#fbbf24',
-              desc: 'Documentation completeness signals (README depth, example count, API spec presence, changelog freshness) are now being collected per agent. Not yet included in public scores — being monitored as a shadow signal alongside the dependency graph data for the next scoring hardening cycle.',
-            },
             {
               label: 'Reddit discourse signal',
               status: 'Planned — API pending',
@@ -282,13 +265,11 @@ const SECTIONS = [
           .
         </p>
         <p className="mt-3">
-          An indexed agent is never penalized for not being ranked. It remains discoverable, linkable, and
-          profile-complete. As evidence accumulates — new releases, growing downloads, ecosystem
-          integrations — the scoring pipeline automatically reassesses eligibility.
+          An indexed agent remains discoverable and linkable. As we measure more about it, the weekly check
+          reassesses it.
         </p>
         <p className="mt-3">
-          Tier promotion (indexed to evidence_ranked) happens through the weekly scoring pipeline. An agent
-          that meets the threshold during a Sunday run will appear in /rankings the following week.
+          {RULES_TEXT.evidence}
         </p>
       </>
     ),
@@ -305,15 +286,11 @@ const SECTIONS = [
           },
           {
             label: 'Score computation',
-            desc: 'Scores are recomputed when new signal data arrives. The v2 model weights are deterministic: the same inputs always produce the same score.',
+            desc: 'The overall rank is recalculated every hour. The formulas are fixed: the same inputs always produce the same score.',
           },
           {
-            label: 'Tier promotion',
-            desc: 'The indexed to evidence_ranked promotion pipeline runs weekly on Sundays. An agent meeting the evidence threshold will be promoted on the next run.',
-          },
-          {
-            label: 'v2 stability monitoring',
-            desc: 'The v2 scoring model is being monitored for week-over-week consistency. Until several consecutive runs confirm stability, the legacy global_rank remains the canonical reference for displayed rankings.',
+            label: 'Evidence level',
+            desc: 'Checked for every agent every Sunday. An agent that meets the rule gains the level, and one that no longer meets it loses it.',
           },
           {
             label: 'Historical record',
@@ -397,7 +374,7 @@ export default function HowWeRankPage() {
       <div className="mb-6 rounded-xl border border-white/[0.08] bg-[rgba(0,212,255,0.04)] px-4 py-3">
         <p className="text-[13px] text-[#a3a9b8] leading-relaxed">
           <span className="font-mono text-[12px] text-[#a3a9b8] mr-2">◆ Heads up</span>
-          This page covers the <strong>developer-agent universal ranking methodology (v2.c-public)</strong>. AgentCrush also has per-category methodologies for <Link href="/rankings/model-families" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">model families</Link>, <Link href="/rankings/tokenized-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">tokenized agents</Link>, <Link href="/rankings/service-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">service agents</Link>, and <Link href="/rankings/mcp-servers" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">MCP servers</Link>. The full hub is at <Link href="/methodology" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2 font-medium">/methodology</Link>.
+          This page covers the <strong>developer-agent universal ranking methodology (v2.d-measured-only)</strong>. AgentCrush also has per-category methodologies for <Link href="/rankings/model-families" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">model families</Link>, <Link href="/rankings/tokenized-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">tokenized agents</Link>, <Link href="/rankings/service-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">service agents</Link>, and <Link href="/rankings/mcp-servers" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">MCP servers</Link>. The full hub is at <Link href="/methodology" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2 font-medium">/methodology</Link>.
         </p>
       </div>
 
