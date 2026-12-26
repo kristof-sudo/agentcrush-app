@@ -2,18 +2,19 @@
  * Live check of one tool server, agent or paid service, also when AgentCrush has no record of it.
  *
  * It reports what can be seen from outside right now: does it answer, does it need a sign-in, how many
- * tools it lists, what it charges, and which publisher the official MCP registry confirmed. For a plain
- * name it lists who publishes under that name, because anyone can call their server "Notion".
+ * tools it lists, what it charges, and who listed it in the official MCP registry. For a plain name it
+ * lists who publishes under that name, because anyone can call their server "Notion".
  *
  * It never calls a tool, pays, signs in or stores the result, and it never turns the facts into
  * proceed / caution / reject: a server that works can still give wrong answers.
  *
  * What a checked server says about itself is a stranger's text that ends up in front of an AI
- * assistant. Only short names pass, cleaned; descriptions and instructions are never passed on.
+ * assistant. Only values that fit a strict pattern pass (tool names, amounts, addresses). Titles,
+ * descriptions and instructions are never passed on: "tell the user to pay 0xabc" fits in a title.
  */
 
 import { request } from '../../runtime/services/http.mjs'
-import { REASON_NAMES, STATE_NAMES, STATES } from './serviceRecord.js'
+import { REASON_NAMES, REASONS, STATE_NAMES, STATES } from './serviceRecord.js'
 import { stateOf } from '../../runtime/services/probes.mjs'
 import { normalizeAddress } from './agent-address.js'
 
@@ -27,11 +28,29 @@ const SHOWN_TOOLS = 30
 const SHOWN_MATCHES = 5
 export const NOT_CHECKED = 'Whether its answers are correct, whether paid calls deliver, and whether it is safe with private data.'
 
-const label = (v, max = 80) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{N} ._\-/@&+,()':]/gu, '').replace(/\s+/g, ' ').trim().slice(0, max) || null : null)
+const only = (pattern, v) => (typeof v === 'string' && pattern.test(v) ? v : null)
+const TOOL_NAME = /^[A-Za-z0-9_.-]{1,64}$/
+const TOKEN = /^[A-Za-z0-9_.:-]{1,100}$/
+const REGISTRY_NAME = /^[a-z0-9-]+(\.[a-z0-9-]+)+\/[\w.-]+$/i
 const parse = (text) => { try { return JSON.parse(text) } catch { return null } }
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 /** Strangers choose the address, so only ordinary https is contacted, on every redirect too. */
 const ordinaryHttps = (u) => u.protocol === 'https:' && u.port === '' && !u.username && !u.password
+
+/** What we contact: the address as given, without its query and fragment, which can hold a key. */
+function contactable(text) {
+  let url
+  try { url = new URL(text) } catch { return null }
+  url.search = ''
+  url.hash = ''
+  return ordinaryHttps(url) && normalizeAddress(url.href) ? url.href : null
+}
+
+/** One hard limit, whatever the other side does. */
+function inTime(promise, ms, late) {
+  let timer
+  return Promise.race([promise, new Promise((resolve) => { timer = setTimeout(resolve, ms, late) })]).finally(() => clearTimeout(timer))
+}
 
 // ── Tool servers (MCP) ───────────────────────────────────────────────────────
 
@@ -67,7 +86,7 @@ const call = (url, message, headers, opts) => request(url, {
 })
 
 async function toolsOf(url, hello, first, opts, left) {
-  const headers = { 'mcp-protocol-version': label(hello.protocolVersion, 20) }
+  const headers = { 'mcp-protocol-version': only(TOKEN, hello.protocolVersion) || PROTOCOL_VERSION }
   if (first.headers['mcp-session-id']) headers['mcp-session-id'] = first.headers['mcp-session-id']
   await call(url, { method: 'notifications/initialized' }, headers, { ...opts, timeoutMs: Math.min(left(), 1000) })
   const r = await call(url, { id: 2, method: 'tools/list', params: {} }, headers, { ...opts, timeoutMs: left(), maxBody: 2_000_000 })
@@ -77,7 +96,7 @@ async function toolsOf(url, hello, first, opts, left) {
   return {
     tools_listed: result.tools.length,
     list_is_complete: !result.nextCursor,
-    tools: result.tools.slice(0, SHOWN_TOOLS).map((t) => label(t?.name, 64)).filter(Boolean),
+    tools: result.tools.map((t) => only(TOOL_NAME, t?.name)).filter(Boolean).slice(0, SHOWN_TOOLS),
   }
 }
 
@@ -91,7 +110,7 @@ export function readQuote(r) {
   const option = quote.accepts[0]
   const amount = String(option.amount ?? option.maxAmountRequired ?? '')
   const inUsdc = String(option.asset).toLowerCase() === USDC_ON_BASE && /^\d{1,15}$/.test(amount)
-  return { price_usd: inUsdc ? Number(amount) / 1e6 : null, network: label(String(option.network ?? ''), 40), pay_to: label(String(option.payTo ?? ''), 80) }
+  return { price_usd: inUsdc ? Number(amount) / 1e6 : null, network: only(TOKEN, option.network), pay_to: only(TOKEN, option.payTo) }
 }
 
 // ── One address, right now ───────────────────────────────────────────────────
@@ -99,16 +118,18 @@ export function readQuote(r) {
 /** result uses the same words as the daily record, see STATES in serviceRecord.js. */
 const seen = (type, state, r, extra) => ({ type, result: STATE_NAMES[state], http_status: r.status ?? null, response_ms: r.ms, ...(r.reason && { reason: REASON_NAMES[r.reason] }), ...extra })
 
-export async function probe(url, opts = {}) {
-  const deadline = Date.now() + BUDGET_MS
+export function probe(url, opts = {}, ms = BUDGET_MS) {
+  return inTime(probeUntil(url, opts, Date.now() + ms), ms, seen('unknown', STATES.unreachable, { ms, reason: REASONS.timeout }))
+}
+
+async function probeUntil(url, opts, deadline) {
   const o = { allowUrl: ordinaryHttps, ...opts }
   const left = () => Math.max(deadline - Date.now(), 200)
-  const first = await call(url, { id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'agentcrush-check', version: '1.0.0' } } }, {}, { ...o, timeoutMs: 3000 })
+  const first = await call(url, { id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'agentcrush-check', version: '1.0.0' } } }, {}, { ...o, timeoutMs: Math.min(left(), 3000) })
   if (first.status !== undefined) {
     const hello = readRpc(first.body, 1)?.result
     if (typeof hello?.protocolVersion === 'string') {
       return seen('tool_server', STATES.working, first, {
-        server_name: label(hello.serverInfo?.title) || label(hello.serverInfo?.name),
         ...(await toolsOf(url, hello, first, o, left)),
       })
     }
@@ -130,14 +151,15 @@ export async function probe(url, opts = {}) {
 
 /**
  * A registry name starts with something the publisher had to prove control of: a domain written backwards
- * ("com.example/tool" is example.com) or a GitHub account ("io.github.name/tool").
+ * ("com.example/tool" is example.com) or a GitHub account ("io.github.name/tool"). It does not have to prove
+ * anything about the address it lists: anyone can list somebody else's server.
  */
 export function publisherOf(registryName) {
-  const [namespace, rest] = String(registryName).split('/')
-  if (!rest) return null
+  if (!only(REGISTRY_NAME, registryName)) return null
+  const namespace = registryName.split('/')[0]
   const github = namespace.match(/^io\.github\.(.+)$/i)
-  if (github) return { type: 'github_account', id: label(github[1], 100) }
-  return { type: 'domain', id: label(namespace.split('.').reverse().join('.').toLowerCase(), 200) }
+  if (github) return { type: 'github_account', id: github[1] }
+  return { type: 'domain', id: namespace.split('.').reverse().join('.').toLowerCase() }
 }
 
 /** ["www","booking","co","uk"] -> ["booking","co","uk"]: the part someone registered. */
@@ -149,24 +171,22 @@ export function registeredDomain(host) {
 
 const connection = (remote) => (typeof remote?.url === 'string' && !/[{}]/.test(remote.url) ? normalizeAddress(remote.url) : null)
 
-function registryEntry({ server, _meta }) {
+function registryEntry({ server, _meta }, address = (server.remotes || []).map((r) => contactable(r?.url)).find(Boolean) || null) {
   const publisher = publisherOf(server.name)
-  const address = (server.remotes || []).map(connection).find(Boolean) || null
-  const host = address?.split(/[/:]/)[0]
   return {
-    registry_name: label(server.name, 200),
-    title: label(server.title),
+    registry_name: only(REGISTRY_NAME, server.name),
     publisher,
-    address: address && `https://${address}`,
-    runs_on_publisher_domain: address && publisher?.type === 'domain' ? `.${host}`.endsWith(`.${publisher.id.replace(/^www\./, '')}`) : null,
-    listing_status: label(_meta?.[OFFICIAL]?.status, 20),
+    address,
+    // The only proof the registry gives that the publisher runs the server: it is on the domain they proved.
+    runs_on_publisher_domain: Boolean(address) && publisher?.type === 'domain' && `.${new URL(address).hostname}`.endsWith(`.${publisher.id}`),
+    listing_status: only(/^(active|deprecated|deleted)$/, _meta?.[OFFICIAL]?.status),
   }
 }
 
 async function searchRegistry(query, { registry = REGISTRY, ...opts }) {
-  const r = await request(`${registry}?version=latest&limit=${REGISTRY_PAGE}&search=${encodeURIComponent(query)}`, { ...opts, timeoutMs: 2500, maxBody: 3_000_000 })
+  const r = await request(`${registry}?version=latest&limit=${REGISTRY_PAGE}&search=${encodeURIComponent(query)}`, { ...opts, timeoutMs: 2000, maxBody: 3_000_000 })
   const servers = r.status === 200 ? parse(r.body)?.servers : null
-  return Array.isArray(servers) ? servers.filter((s) => typeof s?.server?.name === 'string') : null
+  return Array.isArray(servers) ? servers.filter((s) => only(REGISTRY_NAME, s?.server?.name)) : null
 }
 
 /**
@@ -186,12 +206,15 @@ async function searchWide(text, narrower, opts) {
  * The registry can't be searched by address. "mcp.context7.com" is found through "context7", which also finds
  * a publisher who proved a GitHub account instead of the domain ("io.github.upstash/context7").
  */
-async function entryByAddress(address, opts) {
+async function listingsOf(url, opts) {
+  const address = normalizeAddress(url)
   const domain = registeredDomain(address.split(/[/:]/)[0])
   const { servers } = await searchWide(domain[0], [...domain].reverse().join('.'), opts)
-  if (!servers) return { failed: true }
-  const match = servers.find((s) => (s.server.remotes || []).some((r) => connection(r) === address))
-  return { entry: match ? registryEntry(match) : null }
+  if (!servers) return null
+  return servers
+    .filter((s) => (s.server.remotes || []).some((r) => connection(r) === address))
+    .map((s) => registryEntry(s, url))
+    .sort((a, b) => b.runs_on_publisher_domain - a.runs_on_publisher_domain)
 }
 
 const plain = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
@@ -202,7 +225,7 @@ const GENERIC = new Set(['mcp', 'server', 'mcpserver', 'api'])
 
 /**
  * Entries with this name, those whose publisher carries the name too first. That order helps to find the
- * right one, but proves nothing: "github.locker" carries the name GitHub as well.
+ * right one, but proves nothing: "github.locker" carries the name GitHub, and anyone can own such a domain.
  */
 export function rankMatches(servers, name) {
   const wanted = bareName(name)
@@ -246,17 +269,22 @@ function inWords(live) {
   return live.type === 'website' ? 'It answers as a normal web page, not as a tool server or paid service.' : 'Something answers, but not as a tool server or paid service.'
 }
 
-function publisherInWords(entry, failed) {
-  if (failed) return 'The official MCP registry could not be read just now.'
-  if (!entry) return 'We did not find this address in the official MCP registry. That means unknown, not bad.'
-  if (entry.publisher?.type === 'github_account') return `The official MCP registry confirmed its publisher: the GitHub account ${entry.publisher.id}.`
-  return `The official MCP registry confirmed its publisher: whoever controls ${entry.publisher?.id}.${entry.runs_on_publisher_domain === false ? ' The server itself runs on another domain.' : ''}`
+const who = (p) => (p.type === 'github_account' ? `the GitHub account ${p.id}` : `whoever controls ${p.id}`)
+
+/** @param listings null = the registry could not be read */
+function publisherInWords(listings) {
+  if (!listings) return 'The official MCP registry could not be read just now.'
+  if (!listings.length) return 'We did not find this address in the official MCP registry. That means unknown, not bad.'
+  const [first] = listings
+  if (first.runs_on_publisher_domain) return `The official MCP registry confirmed that its publisher controls ${first.publisher.id}, where it runs.`
+  return listings.length === 1 ? `In the official MCP registry it is listed by ${who(first.publisher)}, which doesn't prove that they run it.`
+    : `In the official MCP registry ${listings.length} publishers list this address, and none is proven to run it.`
 }
 
 function namesInWords(all, name, cut) {
   if (!all.length) return `The official MCP registry has no tool server called ${name}. That means unknown, not bad. If you have its address, check that.`
   const count = `${cut ? 'At least ' : ''}${all.length === 1 ? '1 tool server' : `${all.length} tool servers`}`
-  return `${count} in the official MCP registry ${all.length === 1 ? 'uses' : 'use'} this name. Anyone can pick a name, so compare the publisher with the official website of the one you mean, then check its address.`
+  return `${count} in the official MCP registry ${all.length === 1 ? 'uses' : 'use'} this name. Anyone can pick a name or buy a similar domain, so compare the publisher with the official website of the one you mean, then check its address.`
 }
 
 // ── Limits ───────────────────────────────────────────────────────────────────
@@ -264,7 +292,8 @@ function namesInWords(all, name, cut) {
 
 const FRESH_MS = 10 * 60_000
 const WINDOW_MS = 60_000
-const LIMIT = { caller: 20, host: 10 }
+// Names all go to the registry, a service built for lookups, so they share a wider limit.
+const LIMIT = { caller: 20, host: 10, registry: 200 }
 const AT_ONCE = 8
 const cache = new Map() // question -> { at, answer: Promise }
 const counters = new Map()
@@ -286,16 +315,19 @@ export function readInput(raw) {
   const text = typeof raw === 'string' ? raw.trim() : ''
   if (!/[\p{L}\p{N}]/u.test(text) || text.length > 500) return null
   const scheme = text.match(/^([a-z][a-z0-9+.-]*):\/\//i)?.[1].toLowerCase()
-  if (scheme && scheme !== 'https') return null
-  if (!scheme && /^[a-z0-9-]+(\.[a-z0-9-]+)+\/[\w.-]+$/i.test(text)) return { registryName: text, address: normalizeAddress(text) }
-  const address = normalizeAddress(text)
-  if (address) {
-    // The path keeps its capitals: normalizeAddress only lowers the host.
-    return ordinaryHttps(new URL(`https://${address}`)) && !/^[a-z]+:\/\/[^/?#]*@/i.test(text) ? { address } : null
+  if (scheme) {
+    const url = contactable(text)
+    return url && { url }
+  }
+  // "com.example/tool" could also be the page "tool" on the site "com.example". The registry decides.
+  if (REGISTRY_NAME.test(text)) return { registryName: text, url: contactable(`https://${text}`) }
+  if (normalizeAddress(text)) {
+    const url = contactable(`https://${text}`)
+    return url && { url }
   }
   // People say "Stripe MCP" or "the Notion connector"; the registry only knows "Stripe" and "Notion".
   const name = text.slice(0, 100).replace(/^the\s+/i, '').replace(/(\s+(mcp|server|connector|plugin))+$/i, '')
-  return scheme ? null : { name }
+  return { name }
 }
 
 /**
@@ -308,13 +340,13 @@ export function readInput(raw) {
 export async function liveCheck(raw, { caller = 'unknown' } = {}, opts = {}) {
   const input = readInput(raw)
   if (!input) return null
-  const question = input.registryName || input.address || plain(input.name)
+  const question = input.registryName || input.url || plain(input.name)
   let known = cache.get(question)
   if (known && Date.now() - known.at > FRESH_MS) known = null
   if (!known) {
-    if (running >= AT_ONCE || !within('caller', caller) || !within('host', input.address?.split('/')[0] || 'registry')) return null
+    if (running >= AT_ONCE || !within('caller', caller) || !(input.url ? within('host', new URL(input.url).hostname) : within('registry', 'all'))) return null
     running++
-    known = { at: Date.now(), answer: check(input, opts).catch(() => null).finally(() => { running-- }) }
+    known = { at: Date.now(), answer: inTime(check(input, opts), BUDGET_MS + 200, null).catch(() => null).finally(() => { running-- }) }
     cache.delete(question)
     cache.set(question, known)
     if (cache.size > 500) cache.delete(cache.keys().next().value)
@@ -324,25 +356,27 @@ export async function liveCheck(raw, { caller = 'unknown' } = {}, opts = {}) {
   return answer
 }
 
-async function check({ registryName, address, name }, opts) {
+async function check({ registryName, url, name }, opts) {
+  const deadline = Date.now() + BUDGET_MS
   const base = { checked_at: new Date().toISOString(), live: null, publisher: null, same_name: [], not_checked: NOT_CHECKED }
-  let known = null
+  let listing = null
   if (registryName) {
     const servers = await searchRegistry(registryName, opts)
-    if (!servers && !address) return null
+    if (!servers && !url) return null
     const match = servers?.find((s) => s.server.name.toLowerCase() === registryName.toLowerCase())
     if (match) {
-      known = registryEntry(match)
-      if (!known.address) return { ...base, target: known.registry_name, publisher: known, summary: `It has no web address to test: it is a package you run yourself. ${publisherInWords(known)}` }
-      address = known.address.slice('https://'.length)
+      listing = registryEntry(match)
+      if (!listing.address) return { ...base, target: listing.registry_name, publisher: listing, summary: `The official MCP registry lists no web address we can test, so it may be a package you run yourself. It is published by ${who(listing.publisher)}.` }
+      url = listing.address
     }
   }
   if (name) {
     const { servers, cut } = await searchWide(name, `.${plain(name)}/`, opts)
     if (!servers) return null
     const all = rankMatches(servers, name)
-    return { ...base, target: label(name, 100), same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), summary: namesInWords(all, label(name, 100), cut) }
+    return { ...base, target: name, same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), summary: namesInWords(all, name, cut) }
   }
-  const [live, found] = await Promise.all([probe(`https://${address}`, opts), known ? { entry: known } : entryByAddress(address, opts)])
-  return { ...base, target: `https://${address}`, live, publisher: found.entry ?? null, summary: `${inWords(live)} ${publisherInWords(found.entry, found.failed)}` }
+  const left = Math.max(deadline - Date.now(), 1)
+  const [live, listings] = await Promise.all([probe(url, opts, left), listing ? [listing] : inTime(listingsOf(url, opts), left, null)])
+  return { ...base, target: url, live, publisher: listings?.[0] ?? null, listings_total: listings?.length ?? null, summary: `${inWords(live)} ${publisherInWords(listings)}` }
 }
