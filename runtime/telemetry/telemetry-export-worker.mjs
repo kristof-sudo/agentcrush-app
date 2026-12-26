@@ -117,10 +117,36 @@ try {
   keyUsage = Object.values(byKey).sort((a, b) => b.total - a.total);
 } catch { /* migration not applied yet */ }
 
+// How many agents, tools and paid services were really checked, next to how many are listed.
+// A number is null when it could not be read or the check did not run, never 0.
+// Agents: GitHub or endpoint read in the 24 hours before this export, so only for a normal daily run.
+// Services: the nightly run of the morning of this export, only when it finished.
+async function readChecked() {
+  const out = { until: null, agents: null, agents_listed: null, services: null, services_listed: null };
+  const now = new Date();
+  if (day !== new Date(now - 86400000).toISOString().slice(0, 10)) return out;
+  out.until = now.toISOString();
+  const since = new Date(now - 86400000).toISOString();
+  const agents = () => sb.from('agents').select('id', { count: 'exact', head: true }).neq('tier', 'archived');
+  const [seen, listed, run] = await Promise.all([
+    agents().or(`github_checked_at.gt.${since},endpoint_checked_at.gt.${since}`),
+    agents(),
+    sb.from('service_runs').select('checked, listed').eq('day', out.until.slice(0, 10)).not('finished_at', 'is', null).maybeSingle(),
+  ]);
+  for (const r of [seen, listed, run]) if (r.error) console.error('[telemetry-export] checked count:', r.error.message || 'failed');
+  out.agents = seen.error ? null : seen.count || null;
+  out.agents_listed = listed.error ? null : listed.count;
+  out.services = run.data?.checked ?? null;
+  out.services_listed = run.data?.listed ?? null;
+  return out;
+}
+const checked = await readChecked();
+
 const payload = {
   date: day,
   generated_at: new Date().toISOString(),
   kpi_note: 'Distribution KPI = machine_calls + paid funnel (gated_402 -> paid_pass/pro_pass). Zeros are valid numbers; print them honestly. HEADLINE gated_402 is inflated by per-handle bot probing (see top_gated_share_pct / gated_402_per_handle); flagship_conversion_pct over gated_402_flagship is the real purchase-intent funnel.',
+  checked,
   totals,
   by_endpoint: byEndpoint,
   pro_key_usage: keyUsage,
