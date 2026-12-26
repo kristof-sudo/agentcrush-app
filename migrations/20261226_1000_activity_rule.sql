@@ -13,15 +13,23 @@
 -- published Merkle root, and changing them would break verification.
 --
 -- Apply BEFORE deploying the code that selects these columns. Safe to re-run.
--- Way back: deploy the previous code, then
+-- Way back: deploy the previous code, re-run section 2 of 20260613_1100_agent_reliability.sql
+--   (the view uses the new columns, so it goes first), then
 --   ALTER TABLE agent_snapshots DROP COLUMN activity_rule, DROP COLUMN activity_rebuilt;
---   and re-run section 2 of 20260613_1100_agent_reliability.sql.
+
+-- Two transactions on purpose. The ALTER needs an exclusive lock for an instant and gives up after
+-- 3 seconds instead of queueing every reader behind it. The slow UPDATE then runs without that
+-- lock, so pages and the API keep reading the table meanwhile.
 
 BEGIN;
-
+SET LOCAL lock_timeout = '3s';
 ALTER TABLE agent_snapshots
   ADD COLUMN IF NOT EXISTS activity_rule    SMALLINT,
   ADD COLUMN IF NOT EXISTS activity_rebuilt BOOLEAN;
+COMMIT;
+
+BEGIN;
+SET LOCAL lock_timeout = '3s';
 
 -- Latest repository reading of each agent and UTC day, judged with the same 30-day window.
 -- Every day is compared with the reading taken that day, never with later knowledge.
