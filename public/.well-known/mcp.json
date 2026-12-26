@@ -33,7 +33,7 @@
     },
     {
       "name": "list_categories",
-      "description": "The 4 category indices with counts and methodology versions."
+      "description": "The 5 category indices with counts and methodology versions."
     },
     {
       "name": "get_category_ranking",

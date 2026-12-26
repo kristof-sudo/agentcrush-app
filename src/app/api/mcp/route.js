@@ -397,7 +397,7 @@ export async function GET() {
       protocol: 'MCP',
       protocolVersion: '2024-11-05',
       description:
-        'Read-only AI agent market intelligence. Evidence-ranked index of the agent economy.',
+        'AgentCrush is the background check for AI agents.',
       tools: TOOLS.map((t) => ({ name: t.name, description: t.description })),
       endpoint: 'POST https://agentcrush.xyz/api/mcp',
       docs: 'https://agentcrush.xyz/developers/mcp',
