@@ -124,6 +124,19 @@ try {
       assert.equal((await call('verify_counterparty', { handle: 'quiet-agent' })).structuredContent.decision, 'caution')
       assert.equal((await call('verify_counterparty', { handle: 'gone-agent' })).structuredContent.decision, 'reject')
     })
+    await test('activity comes from dated signals, never from the old label', async () => {
+      const silent = (await call('verify_counterparty', { handle: 'silent-agent' })).structuredContent
+      assert.equal(silent.active_last_30_days, null)
+      assert.equal(silent.active_days_pct, null)
+      assert.equal(silent.decision, 'caution')
+      const v1 = (await call('verify_counterparty', { handle: 'silent-agent' }, '/api/mcp/v1')).structuredContent
+      assert.ok(v1.reason_codes.includes('activity_unknown'))
+      // quiet-agent's older rows all carry the frozen "true": none of them may count as active
+      const quiet = (await call('get_agent_history', { handle: 'quiet-agent', days: 60 })).structuredContent
+      assert.equal(quiet.active_days_pct, 0)
+      const found = (await call('find_agents', { q: 'silent' })).structuredContent.agents[0]
+      assert.equal(found.active_last_30_days, null)
+    })
     await test('a display name finds the agent; a loose name only gets suggestions', async () => {
       assert.equal((await call('verify_counterparty', { handle: 'Good Agent' })).structuredContent.handle, 'good-agent')
       const loose = (await call('verify_counterparty', { handle: 'good' })).structuredContent

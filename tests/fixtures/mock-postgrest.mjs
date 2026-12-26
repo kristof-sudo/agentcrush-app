@@ -14,9 +14,10 @@ const agent = (id, handle, display_name, tier, active, extra = {}) => ({
   id, handle, display_name, tier, verified: false, claim_status: null, identity_status: null,
   archetype: null, bio: null, tagline: `${display_name} test agent`, primary_category: 'developer', secondary_categories: null,
   ecosystem_layer: null, visibility_score: 100 - id, reputation_score: 0, weekly_delta: 1,
-  activity_status: active ? 'active' : 'inactive', last_event_at: iso(today - (active ? 1 : 90) * DAY),
-  github_pushed_at: null, payment_rails_supported: [{ rail: 'x402', status: 'live', evidence_tier: 'a' }],
-  website_url: 'https://example.com', github_url: null, bot_fetch_friendliness_score: null, ...extra,
+  activity_status: active ? 'active' : 'inactive', last_event_at: null,
+  github_url: `https://github.com/example/${id}`, github_pushed_at: iso(today - (active ? 1 : 90) * DAY), github_checked_at: iso(today),
+  payment_rails_supported: [{ rail: 'x402', status: 'live', evidence_tier: 'a' }],
+  website_url: 'https://example.com', bot_fetch_friendliness_score: null, ...extra,
 })
 
 const agents = [
@@ -29,12 +30,19 @@ const agents = [
   agent(8, 'twin_old', 'twin-agent', 'archived', false, { website_url: 'https://twin.example.org' }),
   agent(9, 'closed', 'Closed Agent', 'archived', false, { website_url: 'https://closed.example.org' }),
   agent(6, 'old-tool-server', 'Old Tool Server', 'archived', false, { website_url: null, github_url: 'https://github.com/acme/tool-server' }),
+  // Labelled active long ago, but we hold no dated signal for it.
+  agent(10, 'silent-agent', 'Silent Agent', 'evidence_ranked', true, { github_url: null, github_pushed_at: null, github_checked_at: null }),
 ]
+// Older rows hold the frozen flag (always true here) next to the rebuilt value; the newest 10 use the current rule.
+const recorded = (a, i) => {
+  const active = a.github_pushed_at ? a.activity_status === 'active' : null
+  return i >= 50 ? { is_alive: active, activity_rule: 2, activity_rebuilt: null } : { is_alive: true, activity_rule: null, activity_rebuilt: active }
+}
 const TABLES = {
   agents,
   rankings: agents.map((a) => ({ agent_id: a.id, global_rank: a.id, score_total: 500 - a.id, computed_at: iso(today) })),
   agent_snapshots: agents.flatMap((a) => Array.from({ length: 60 }, (_, i) => ({
-    agent_id: a.id, snapshot_date: day(59 - i), rank: a.id, score: 500 - a.id, is_alive: a.activity_status === 'active',
+    agent_id: a.id, snapshot_date: day(59 - i), rank: a.id, score: 500 - a.id, ...recorded(a, i),
   }))),
   snapshot_anchors: Array.from({ length: 60 }, (_, i) => ({ snapshot_date: day(59 - i), merkle_root: '0xroot', tx_hash: '0xtx', chain: 'base' })),
   agent_daily_snapshots: [],

@@ -7,6 +7,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { activityOf } from './activity.js'
 
 export const TRUST_EVAL_CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -28,7 +29,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     .from('agents')
     .select(`
       id, handle, display_name, bio, primary_category, tier,
-      activity_status, last_event_at, claim_status, verified,
+      github_pushed_at, github_checked_at, last_event_at, claim_status, verified,
       identity_type, payment_rails_supported, website_url, github_url,
       x_handle, created_at, visibility_score, reputation_score, weekly_delta
     `)
@@ -73,8 +74,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     // table not accessible — treat as no ERC-8004 registration
   }
 
-  const isAlive = agent.activity_status === 'active' ||
-    (agent.last_event_at && new Date(agent.last_event_at) > new Date(Date.now() - 30 * 86400000))
+  const activity = activityOf(agent)
 
   // Confidence tier (mirrors scoring view logic)
   const signalsPresent = [
@@ -83,7 +83,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     agent.claim_status === 'claimed',
     agent.payment_rails_supported?.length > 0,
     agent.verified === true,
-    agent.last_event_at !== null,
+    activity.last_signal_at !== null,
   ].filter(Boolean).length
   const signalsTotal = 6
 
@@ -99,7 +99,8 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
   // as risks marked nearly every agent 'avoid' (fixed 2026-12-11).
   const riskFlags = []
   const notes = []
-  if (!isAlive) riskFlags.push({ flag: 'dormancy_risk', detail: 'No activity signal in 30+ days' })
+  if (activity.active === false) riskFlags.push({ flag: 'dormancy_risk', detail: `No activity signal in 30+ days (last seen ${activity.last_signal_at.slice(0, 10)})` })
+  if (activity.active === null) riskFlags.push({ flag: 'activity_unknown', detail: 'We hold no current dated activity signal for this agent, so we cannot say whether it is active' })
   if (agent.tier === 'indexed' && signalsPresent < 2) riskFlags.push({ flag: 'thin_evidence', detail: 'Fewer than 2 signals present — score may not reflect reality' })
   if (agent.claim_status !== 'claimed') notes.push({ flag: 'unclaimed', detail: 'Agent profile not claimed by owner' })
   if (!agent.verified) notes.push({ flag: 'unverified', detail: 'Identity not independently verified' })
@@ -108,7 +109,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
   if (hasErc8004) notes.push({ flag: 'erc8004_count_unverified', detail: 'This agent holds an ERC-8004 identity. Note: ERC-8004 registry population counts are self-reported by protocol operators and have not been independently on-chain verified by AgentCrush. See agentcrush.xyz/methodology for scope.' })
 
   const verdict =
-    !isAlive                                                     ? 'avoid'      :
+    activity.active === false                                    ? 'avoid'      :
     riskFlags.length > 0                                         ? 'unverified' :
     confidenceTier === 'high' && agent.verified === true         ? 'trusted'    :
                                                                    'caution'
@@ -119,8 +120,8 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     indexed:             true,
     verdict,
     confidence_tier:     confidenceTier,
-    liveness:            isAlive ? 'alive' : 'ghost',
-    last_activity:       agent.last_event_at ?? null,
+    liveness:            activity.active === null ? 'unknown' : activity.active ? 'alive' : 'ghost',
+    last_activity:       activity.last_signal_at,
     risk_flags:          riskFlags,
     notes,
     claim_status:        agent.claim_status,
