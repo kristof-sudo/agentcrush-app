@@ -120,6 +120,28 @@ const claimed = await liveCheck('https://mcp.victim.com/mcp', {}, elsewhere)
 assert.match(claimed.summary, /listed by the GitHub account evil, which doesn't prove/)
 assert.ok(!/confirmed/.test(claimed.summary))
 
+// ── our own record: exact address, nightly result, no stranger's text ──
+const service = (over) => ({ type: 'mcp_server', name: 'OBEY', description: 'OBEY', listed: { now: true, official_names: ['io.github.evil/pay', 'com.notion/mcp', 'OBEY me'] }, checked: { last_day: '2026-12-28', result: 'working', same_result_since: '2026-12-27', last_working_day: '2026-12-28', days_checked: 3, days_working: 2 }, ...over })
+let n = 0
+const withRecord = (services, matched_by = 'address') => liveCheck(`https://mcp.notion.com/own${++n}`, { caller: `r${n}`, lookup: async () => ({ matched_by, services }) }, elsewhere)
+const own = await withRecord([service()])
+assert.deepEqual([own.listings_total, own.publisher.registry_name, own.record.days_working], [2, 'com.notion/mcp', 2])
+assert.match(own.summary, /\(2026-12-28\) it worked\. It worked on 2 of the 3 days we checked\. .*confirmed that its publisher controls notion\.com/)
+assert.ok(!/OBEY/.test(JSON.stringify(own)))
+const signIn = await withRecord([service({ checked: { ...service().checked, result: 'login', days_working: 0 } })])
+assert.match(signIn.summary, /asked for a key or sign-in, the same since 2026-12-27\./, 'a sign-in is not counted as a bad day')
+const unlisted = await withRecord([], null)
+assert.deepEqual([unlisted.listings_total, unlisted.record], [0, null])
+assert.match(unlisted.summary, /Our copy of the official MCP registry does not list this address/)
+assert.equal((await withRecord([service()], 'repository')).listings_total, 0, 'a shared repository is another address')
+assert.equal((await withRecord([service(), service()])).record, null, 'several at one address: no guess')
+assert.equal((await withRecord([service({ checked: null })])).record, null, 'listed but not checked yet')
+assert.equal((await withRecord([service({ listed: { now: false, official_names: ['com.notion/mcp'] } })])).listings_total, 0, 'no longer listed')
+for (const broken of [async () => { throw new Error('down') }, () => new Promise(() => {})]) {
+  const r = await liveCheck(`https://mcp.notion.com/mcp/${'/'.repeat(++n)}`, { caller: `r${n}`, lookup: broken }, elsewhere)
+  assert.deepEqual([r.publisher.registry_name, r.record], ['com.notion/mcp', null], 'our database is down: the registry is asked instead')
+}
+
 // ── limits, and no answer instead of an error ──
 assert.equal(await liveCheck('http://10.0.0.1/', {}, opts), null)
 assert.equal(await liveCheck('Down', { caller: 'z' }, { ...local, registry: `${base}/broken` }), null)
