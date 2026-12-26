@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og'
+import Mark from '@/components/brand/Mark'
 import { createClient } from '@supabase/supabase-js'
 
 export const runtime = 'edge'
@@ -35,7 +36,8 @@ function notFoundCard() {
           fontFamily: 'monospace',
         }}
       >
-        <div style={{ display: 'flex', color: '#e91e80', fontSize: 18, letterSpacing: '0.12em', marginBottom: 20 }}>
+        <Mark height={72} />
+        <div style={{ display: 'flex', color: '#e91e80', fontSize: 18, letterSpacing: '0.12em', marginTop: 24, marginBottom: 20 }}>
           AGENTCRUSH
         </div>
         <div style={{ display: 'flex', color: '#ffffff40', fontSize: 28 }}>
@@ -125,7 +127,8 @@ export async function GET(_req, context) {
       >
         {/* Top bar */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 56 }}>
-          <div style={{ display: 'flex', color: '#e91e80', fontSize: 15, fontWeight: 700, letterSpacing: '0.14em' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18, color: '#e91e80', fontSize: 15, fontWeight: 700, letterSpacing: '0.14em' }}>
+            <Mark height={40} />
             AGENTCRUSH
           </div>
           <div

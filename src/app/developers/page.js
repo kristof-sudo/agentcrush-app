@@ -12,7 +12,7 @@ const SERIF = { fontFamily: 'var(--font-newsreader), Georgia, serif' }
 const MCP_TOOLS = [
   { group: 'Before you hire or pay', tools: [
     ['verify_counterparty', 'Should my agent deal with this counterparty right now? Proceed, caution or reject, with reasons.'],
-    ['find_agents', 'Which agents can do this job and are safe to pay? Top candidates with activity and trust.'],
+    ['find_agents', 'Which agents match this job? Top candidates with activity and trust.'],
     ['get_agent_trust', 'One trust score from 0 to 100 with a classification, for delegation decisions.'],
   ] },
   { group: 'One agent', tools: [
@@ -34,6 +34,7 @@ const MCP_TOOLS = [
 
 const FREE_API = [
   ['GET', '/api/trust/evaluate?handle={handle}', 'Basic background check: verdict, risk flags, activity.'],
+  ['GET', '/api/check/v1?target={address or name}', 'Live facts about a tool server or service, also when we have no record of it.'],
   ['GET', '/api/agents/find?q={job}', 'Top 3 agents for a job, with activity and trust.'],
   ['GET', '/api/ghost-index/v1', 'The Ghost Index: share of agents still active, with history.'],
   ['GET', '/api/verify', 'The latest daily record locked on Base, with the transaction.'],
@@ -44,7 +45,7 @@ const PAID_API = [
   ['/api/agent/{handle}/trust-summary', '$0.02', 'Current rank, score breakdown, identity and ERC-8004 context.'],
   ['/api/agent/{handle}/history', '$0.02', 'Daily rank and score for the last 30 days, with the trend.'],
   ['/api/agent/{handle}/verification-status', '$0.005', 'Lightweight status: tier, verified, claim status.'],
-  ['/api/agents/find/full', '$0.05', 'The full shortlist of agents that can do a job and are safe to pay.'],
+  ['/api/agents/find/full', '$0.05', 'The full shortlist of agents that match a job, with evidence to check before you pay.'],
   ['/api/trust/evaluate/full', '$0.10', 'Basic check plus every raw signal behind it.'],
   ['/api/oracle/attest', '$0.25', 'A signed statement about an agent, for markets and contracts.'],
 ]
@@ -86,11 +87,11 @@ export default function DevelopersPage() {
             Works in Claude, ChatGPT, Codex, Cursor and any app that supports MCP. Read-only, 14 tools.
           </p>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <div className="mb-2 text-[13px] text-[#7a8296]">Claude Code</div>
               <Code>{'claude mcp add --transport http agentcrush \\\n  https://agentcrush.xyz/api/mcp/v1'}</Code>
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="mb-2 text-[13px] text-[#7a8296]">Any MCP config</div>
               <Code>{'{\n  "mcpServers": {\n    "agentcrush": { "url": "https://agentcrush.xyz/api/mcp/v1" }\n  }\n}'}</Code>
             </div>
@@ -166,7 +167,7 @@ export default function DevelopersPage() {
           <div className="mt-6 grid gap-8 md:grid-cols-3">
             {[
               { href: '/methodology', t: 'Methodology', d: 'Every signal and weight, and every change to them.' },
-              { href: '/oracle', t: 'On-chain record', d: 'Verify any day of our record against the fingerprint on Base.' },
+              { href: '/oracle', t: 'On-chain record', d: 'Check a day of our record against the fingerprint on Base.' },
               { href: '/dataset', t: 'Dataset', d: 'The daily data, free to download for research.' },
             ].map((x) => (
               <Link key={x.href} href={x.href} className="group block">

@@ -14,6 +14,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { trackHit } from '@/lib/telemetry'
+import { activityOf } from '@/lib/activity'
 
 export const runtime = 'nodejs'
 
@@ -58,7 +59,7 @@ export async function GET(req) {
     const [agentsRes, changesRes] = await Promise.all([
       client
         .from('agents')
-        .select('handle, display_name, tier, primary_category, activity_status, last_event_at, github_pushed_at')
+        .select('handle, display_name, tier, primary_category, github_url, last_event_at, github_pushed_at, github_checked_at')
         .in('handle', handles),
       client
         .from('changes_today_v1')
@@ -78,13 +79,13 @@ export async function GET(req) {
       .filter(Boolean)
       .map((a) => {
         // freshest public code/event signal (same convention as /ghost-report);
-        // `alive` is the multi-family liveness status the Ghost Index uses
-        const sig = [a.last_event_at, a.github_pushed_at].filter(Boolean).sort()
-        const { activity_status, last_event_at, github_pushed_at, ...rest } = a
+        // `alive` is true, false, or null when no dated signal is held
+        const activity = activityOf(a)
+        const { github_url, last_event_at, github_pushed_at, github_checked_at, ...rest } = a
         return {
           ...rest,
-          alive: activity_status === 'active',
-          last_code_or_event_signal_at: sig[sig.length - 1] || null,
+          alive: activity.active,
+          last_code_or_event_signal_at: activity.last_signal_at,
           profile_url: `https://agentcrush.xyz/agent/${a.handle}`,
         }
       })

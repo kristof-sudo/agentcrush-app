@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og'
+import Mark from '@/components/brand/Mark'
 
 export const runtime = 'edge'
 
@@ -57,7 +58,8 @@ export async function GET(req) {
         }}
       >
         {/* Top bar — kicker */}
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 40 }}>
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 40, gap: 20 }}>
+          <Mark height={44} />
           <div
             style={{
               display: 'flex',

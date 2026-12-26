@@ -19,6 +19,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
+import { activityOf, ACTIVITY_RULE } from '../src/lib/activity.js'
 
 // This script runs under plain cron (no EnvironmentFile), so load the worker
 // env file into process.env if the keys aren't already present. Mirrors the
@@ -79,7 +80,7 @@ async function fetchAllRows(table, columns, orderCol, ascending = true, filterFn
 
 const { data: agents, error: agentsErr } = await fetchAllRows(
   'agents',
-  'id, visibility_score, reputation_score, weekly_delta, claim_status, identity_type, activity_status, last_event_at',
+  'id, visibility_score, reputation_score, weekly_delta, claim_status, identity_type, github_url, github_pushed_at, github_checked_at, last_event_at',
   'id'
 )
 
@@ -133,10 +134,10 @@ console.log(`[snapshot] already snapshotted today: ${alreadySnapshotted.size}`)
 // field instead of failing the whole insert.
 let hasIsAlive = true
 {
-  const { error: probeErr } = await db.from('agent_snapshots').select('is_alive').limit(1)
+  const { error: probeErr } = await db.from('agent_snapshots').select('is_alive, activity_rule').limit(1)
   if (probeErr) {
     hasIsAlive = false
-    console.warn('[snapshot] is_alive column absent — skipping liveness capture (apply 20260613_1100_agent_reliability.sql to enable)')
+    console.warn('[snapshot] is_alive/activity_rule column absent: recording no activity today (apply 20261226_1000_activity_rule.sql to enable)')
   }
 }
 
@@ -167,13 +168,11 @@ for (const agent of agents) {
     identity_type: agent.identity_type       ?? null,
   }
 
-  // Per-day liveness (Ghost Index rule) — the forward-collected signal that
-  // powers agent_reliability_v1. Only written if the column exists (see probe).
+  // Per-day activity (src/lib/activity.js): true, false, or null when we hold no dated signal.
+  // activity_rule marks which rule wrote the value; older rows hold a flag that never updated.
   if (hasIsAlive) {
-    row.is_alive =
-      agent.activity_status === 'active' ||
-      (agent.last_event_at != null &&
-        new Date(agent.last_event_at).getTime() > Date.now() - 30 * 86400000)
+    row.is_alive = activityOf(agent).active
+    row.activity_rule = ACTIVITY_RULE
   }
 
   rows.push(row)
@@ -204,7 +203,8 @@ for (let i = 0; i < rows.length; i += BATCH) {
   console.log(`[snapshot] wrote ${written}/${rows.length}`)
 }
 
-console.log(`[snapshot] done. ${written} snapshots written for ${TODAY}`)
+const tally = (v) => rows.filter((r) => r.is_alive === v).length
+console.log(`[snapshot] done. ${written} snapshots written for ${TODAY} (active ${tally(true)}, inactive ${tally(false)}, unknown ${rows.length - tally(true) - tally(false)})`)
 
 // ── 6. Compute and write weekly_delta to agents table ─────────────────────
 //

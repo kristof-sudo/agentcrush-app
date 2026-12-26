@@ -3,7 +3,7 @@ import Link from 'next/link'
 export const metadata = {
   title: 'A2A Commerce — How Agents Discover, Pay, and Verify Each Other · AgentCrush',
   description:
-    'Agent-to-agent (A2A) commerce decomposes into six phases: discovery, evaluation, authorization, payment, fulfillment, verification. Each phase has its own protocol layer. AgentCrush is the protocol-neutral intelligence layer that tracks across the entire stack — NOT built on any single phase.',
+    'Agent-to-agent (A2A) commerce decomposes into six phases: discovery, evaluation, authorization, payment, fulfillment, verification. Each phase has its own protocol layer. AgentCrush is the background check for AI agents. It tracks across the entire stack — NOT built on any single phase.',
   alternates: { canonical: 'https://agentcrush.xyz/a2a-commerce' },
   openGraph: {
     title: 'A2A Commerce — AgentCrush',
@@ -69,7 +69,7 @@ export default function A2ACommercePage() {
         <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">Canonical reference</p>
         <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>A2A commerce: the six-phase stack</h1>
         <p className="text-[16px] text-[#a3a9b8] leading-relaxed max-w-2xl">
-          Agent-to-agent (A2A) commerce is the emerging pattern where AI agents discover, evaluate, transact with, and verify each other autonomously. It decomposes into six distinct phases — each with its own protocol layer. Discovery happens via CDP Bazaar, Agentverse, and AgentCrush. Evaluation uses trust context and evidence rankings. Authorization via AP2. Payment via x402 (HTTP-native). Fulfillment via MCP tool calls. Verification via ERC-8004 attestations. No single protocol does all six. AgentCrush is the protocol-neutral intelligence layer that tracks across the entire stack.
+          Agent-to-agent (A2A) commerce is the emerging pattern where AI agents discover, evaluate, transact with, and verify each other autonomously. It decomposes into six distinct phases — each with its own protocol layer. Discovery happens via CDP Bazaar, Agentverse, and AgentCrush. Evaluation uses trust context and evidence rankings. Authorization via AP2. Payment via x402 (HTTP-native). Fulfillment via MCP tool calls. Verification via ERC-8004 attestations. No single protocol does all six. AgentCrush is the background check for AI agents. It tracks across the entire stack.
         </p>
         <div className="mt-4 rounded-lg border border-white/[0.08] bg-white/[0.04] px-4 py-3 max-w-2xl">
           <p className="text-[13px] font-medium text-[#d4a24c] mb-1">⚠ Anti-framings</p>

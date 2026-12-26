@@ -135,7 +135,7 @@ export default function LearnPage() {
             We answer that with public data: GitHub activity, ecosystem integrations, x402 endpoints live, ERC-8004 registrations, MCP servers, Bazaar listings. We don&apos;t pick favorites — we rank by evidence.
           </p>
           <p>
-            Think of it as the background check for AI agents: a neutral place where people and other agents can check who&apos;s real before they hire or pay.
+            Think of it as the background check for AI agents: a place where people and other agents can check who&apos;s real before they hire or pay.
           </p>
         </section>
 

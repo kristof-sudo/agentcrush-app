@@ -12,8 +12,18 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { activityOf } from './activity.js'
 
-const ALIVE_WINDOW_DAYS = 30
+// Rows ranked in JS per query; nearly every search fits.
+const RANK_WINDOW = 300
+
+// Active first, then unknown, then inactive: an agent known to be idle must not outrank the others.
+const LIVENESS_ORDER = ['alive', 'unknown', 'ghost']
+function compareCandidates(a, b) {
+  const live = (x) => LIVENESS_ORDER.indexOf(livenessOf(x))
+  const tier = (x) => (x.tier === 'evidence_ranked' ? 0 : x.tier === 'archived' ? 2 : 1)
+  return live(a) - live(b) || tier(a) - tier(b) || (b.visibility_score ?? -1) - (a.visibility_score ?? -1)
+}
 
 export const FIND_RAILS = ['x402', 'mcp', 'erc8004', 'ap2', 'erc8183_acp', 'agentic_market_bazaar']
 
@@ -25,11 +35,8 @@ function db() {
 }
 
 function livenessOf(agent) {
-  if (agent.activity_status === 'active') return 'alive'
-  if (agent.last_event_at && Date.now() - new Date(agent.last_event_at).getTime() < ALIVE_WINDOW_DAYS * 86400000) {
-    return 'alive'
-  }
-  return 'ghost'
+  const { active } = activityOf(agent)
+  return active === null ? 'unknown' : active ? 'alive' : 'ghost'
 }
 
 function railsOf(agent) {
@@ -39,7 +46,7 @@ function railsOf(agent) {
 }
 
 const SELECT_COLS =
-  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, activity_status, last_event_at, visibility_score, reputation_score, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
+  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, github_pushed_at, github_checked_at, last_event_at, visibility_score, reputation_score, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
 
 /**
  * @param {object} opts
@@ -69,19 +76,18 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
   // PostgREST cannot AND a second or= param onto the text-match or= (returns
   // empty), so liveness is applied in JS over the top-ranked window below.
   const cappedLimit = Math.min(Math.max(limit, 1), 50)
-  const fetchLimit = alive ? 50 : cappedLimit
 
-  // evidence_ranked first, then by visibility
   query = query
-    .order('tier', { ascending: true }) // 'evidence_ranked' < 'indexed' alphabetically — intentional
     .order('visibility_score', { ascending: false, nullsFirst: false })
-    .limit(fetchLimit)
+    .limit(RANK_WINDOW)
 
   const { data, count, error } = await query
   if (error) return { error: `find unavailable: ${error.message}` }
 
-  let rows = data || []
-  if (alive) rows = rows.filter((a) => livenessOf(a) === 'alive').slice(0, cappedLimit)
+  const windowed = (count ?? 0) > RANK_WINDOW
+  let matches = data || []
+  if (alive) matches = matches.filter((a) => livenessOf(a) === 'alive')
+  const rows = [...matches].sort(compareCandidates).slice(0, cappedLimit)
 
   const candidates = rows.map((a, i) => ({
     rank: i + 1,
@@ -109,8 +115,8 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
   return {
     query: needle,
     filters: { category: category || null, rails: rails || null, alive: !!alive, min_tier: minTier || null },
-    total_matches: count ?? candidates.length,
-    ...(alive && { note: `liveness filter applied to the top ${fetchLimit} ranked matches` }),
+    total_matches: alive ? matches.length : (count ?? matches.length),
+    ...(windowed && { note: `ranked within the ${RANK_WINDOW} most visible matches` }),
     candidates,
     methodology_url: 'https://agentcrush.xyz/methodology',
   }

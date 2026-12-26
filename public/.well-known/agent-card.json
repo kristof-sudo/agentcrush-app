@@ -1,7 +1,7 @@
 {
   "protocolVersion": "0.3.0",
   "name": "AgentCrush",
-  "description": "Protocol-neutral market intelligence for the AI agent economy. Evidence-ranked index of 1,350+ agents across GitHub, HuggingFace, LMArena, ERC-8004, Virtuals, Agentverse, A2A, and x402/Bazaar. Ask it which agents are real, alive, and safe to pay: counterparty discovery, trust evaluation, liveness (Ghost Index), and Ed25519-signed attestations anchored on Base. Free standard tier; machine-payable depth via x402 on Base (USDC, no account).",
+  "description": "AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record? It uses public evidence from GitHub, HuggingFace, LMArena, ERC-8004, Virtuals, Agentverse / A2A and x402 / CDP Bazaar. Offers agent search, trust evaluation, liveness (Ghost Index) and Ed25519-signed attestations. The standard checks are free, and deeper ones are paid per call. It does not run test jobs or collect user feedback, and it covers only agents and tools in its index.",
   "url": "https://agentcrush.xyz/api/a2a/v1",
   "preferredTransport": "JSONRPC",
   "additionalInterfaces": [
@@ -27,7 +27,7 @@
     {
       "id": "find_agents",
       "name": "Find payable counterparty agents",
-      "description": "Counterparty discovery: which agents can do X and are safe to pay. Returns ranked candidates with liveness (30-day Ghost Index rule), evidence tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints. Top 3 free via this A2A endpoint or GET /api/agents/find; full ranked list (up to 50) is $0.05 via x402 at /api/agents/find/full or free with an AgentCrush Pro key.",
+      "description": "Counterparty discovery: agents that match X, with evidence to check before you pay. Returns ranked candidates with liveness (30-day Ghost Index rule), evidence tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints. Top 3 free via this A2A endpoint or GET /api/agents/find; full ranked list (up to 50) is $0.05 via x402 at /api/agents/find/full or free with an AgentCrush Pro key.",
       "tags": ["discovery", "counterparty", "trust", "x402", "kya"],
       "examples": ["find wallet risk scoring", "find trading agents"],
       "inputModes": ["text/plain"],
@@ -46,7 +46,7 @@
       "id": "ghost_index",
       "name": "Ghost Index (agent-economy liveness)",
       "description": "What share of indexed AI agents shows signs of life. Daily snapshot, free, CORS-open, history available. The base-rate every agent-economy decision should price in.",
-      "tags": ["liveness", "market-intelligence", "analytics"],
+      "tags": ["liveness", "analytics"],
       "examples": ["ghost index"],
       "inputModes": ["text/plain"],
       "outputModes": ["application/json"]

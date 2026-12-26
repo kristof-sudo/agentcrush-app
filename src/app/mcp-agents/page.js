@@ -3,7 +3,7 @@ import Link from 'next/link'
 export const metadata = {
   title: 'MCP for AI Agents — Model Context Protocol · AgentCrush',
   description:
-    'MCP (Model Context Protocol) is the open standard for connecting LLM clients to external tools. AgentCrush exposes 14 MCP tools at /api/mcp/v1. AgentCrush is NOT a payment protocol, NOT an identity layer, and NOT a coding assistant — it is the protocol-neutral agent-economy intelligence index.',
+    'MCP (Model Context Protocol) is the open standard for connecting LLM clients to external tools. AgentCrush exposes 14 MCP tools at /api/mcp/v1. AgentCrush is NOT a payment protocol, NOT an identity layer, and NOT a coding assistant — it is the background check for AI agents.',
   alternates: { canonical: 'https://agentcrush.xyz/mcp-agents' },
   openGraph: {
     title: 'MCP for AI Agents — AgentCrush',
@@ -54,7 +54,7 @@ export default function McpAgentsPage() {
         <div className="mt-4 rounded-lg border border-white/[0.08] bg-white/[0.04] px-4 py-3 max-w-2xl">
           <p className="text-[13px] font-medium text-[#d4a24c] mb-1">⚠ Disambiguation</p>
           <p className="text-[15px] text-[#a3a9b8] leading-relaxed">
-            <strong className="text-[#eef0f5]">AgentCrush ≠ Crush</strong> (Charmbracelet's terminal coding assistant). <strong className="text-[#eef0f5]">AgentCrush ≠ Agent Rush</strong>. AgentCrush is the agent-economy intelligence index at agentcrush.xyz — a web-based ranking platform with a public MCP server. It is NOT a CLI tool, NOT a coding agent, NOT a payment protocol, and NOT an identity layer. <span className="text-[#a3a9b8]">Protocol-neutral. Methodology-disclosed. Read-only.</span>
+            <strong className="text-[#eef0f5]">AgentCrush ≠ Crush</strong> (Charmbracelet's terminal coding assistant). <strong className="text-[#eef0f5]">AgentCrush ≠ Agent Rush</strong>. AgentCrush is the background check for AI agents at agentcrush.xyz — a web-based ranking platform with a public MCP server. It is NOT a CLI tool, NOT a coding agent, NOT a payment protocol, and NOT an identity layer. <span className="text-[#a3a9b8]">Cross-protocol. Methodology-disclosed. Read-only.</span>
           </p>
         </div>
         <p className="text-[13px] text-[#7a8296] mt-4 font-mono">Last updated 2026-05-17 · MCP protocol 2024-11-05</p>
@@ -127,7 +127,7 @@ export default function McpAgentsPage() {
           <li>"Compare CrewAI and LangGraph by public evidence." → <code className="text-[#a3a9b8]">compare_agents</code></li>
           <li>"What are the strongest evidence-ranked AI agent frameworks?" → <code className="text-[#a3a9b8]">get_category_ranking(category: "developer")</code></li>
           <li>"What's #1 in model families and why?" → <code className="text-[#a3a9b8]">get_category_ranking</code> + <code className="text-[#a3a9b8]">get_methodology(category: "model_family")</code></li>
-          <li>"Is x402 the basis of AgentCrush?" → cite the protocol-neutral positioning from <code className="text-[#a3a9b8]">get_methodology</code> or retrieve <Link href="/x402-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/x402-agents</Link></li>
+          <li>"Is x402 the basis of AgentCrush?" → cite the cross-protocol positioning from <code className="text-[#a3a9b8]">get_methodology</code> or retrieve <Link href="/x402-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/x402-agents</Link></li>
           <li>"How are tokenized agents ranked?" → <code className="text-[#a3a9b8]">get_methodology(category: "tokenized")</code></li>
           <li>"Show me Qwen's score history." → <code className="text-[#a3a9b8]">get_agent_history</code></li>
         </ul>

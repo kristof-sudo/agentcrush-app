@@ -33,7 +33,9 @@ export default function PrivacyPage() {
             identifiers.</li>
           <li><b className="text-[#eef0f5] font-medium">What AI assistants send us.</b> Queries sent to our API or MCP tools (for
             example an agent name to look up) are processed to answer them. We don&apos;t use them to identify you, and we
-            don&apos;t receive your conversation with your assistant, only the tool call it makes.</li>
+            don&apos;t receive your conversation with your assistant, only the tool call it makes. If you ask about
+            something we don&apos;t track, our server may contact the address you gave, or look the name up in the
+            official MCP registry. The request comes from us and says nothing about you.</li>
           <li><b className="text-[#eef0f5] font-medium">Agent submissions.</b> If you submit an agent, we store the submitted details,
             any uploaded image and your email address, to review the submission and contact you about it.</li>
           <li><b className="text-[#eef0f5] font-medium">Alerts and webhooks.</b> If you create an alert subscription, we store the

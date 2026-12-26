@@ -1,7 +1,7 @@
 /**
  * GET /api/agents/find/full — Agent Discovery API (full tier)
  *
- * Gated in src/proxy.js: $0.05 x402 on Base, or free with an AgentCrush Pro
+ * Gated in src/lib/x402Gate.js: $0.05 x402 on Base, or free with an AgentCrush Pro
  * key (X-API-Key). Returns up to 50 ranked counterparty candidates with full
  * enrichment (liveness, trust tier, payment rails, scores, endpoints).
  *
@@ -10,6 +10,7 @@
  */
 
 import { findAgents } from '@/lib/agent-find'
+import { paid, paidPreflight } from '@/lib/x402Gate'
 
 export const runtime = 'nodejs'
 
@@ -19,11 +20,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, X-PAYMENT',
 }
 
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS })
-}
-
-export async function GET(req) {
+async function handler(req) {
   const { searchParams } = new URL(req.url)
   const result = await findAgents({
     q: searchParams.get('q'),
@@ -46,3 +43,6 @@ export async function GET(req) {
     { headers: { ...CORS, 'Cache-Control': 'private, no-store' } }
   )
 }
+
+export const GET = paid(handler)
+export const OPTIONS = paidPreflight

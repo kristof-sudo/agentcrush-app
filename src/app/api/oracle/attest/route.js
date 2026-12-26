@@ -5,13 +5,14 @@
  * that need a citable, verifiable statement (prediction-market resolution,
  * counterparty checks, SLA monitors).
  *
- * Payment: $0.25 per attestation via x402 (gated in src/proxy.js), or free
+ * Payment: $0.25 per attestation via x402 (gated in src/lib/x402Gate.js), or free
  * with a Pro API key. Strictly a read-out of existing index data.
  *
  * CORS: open.
  */
 
 import { attest, SUPPORTED_METRICS } from '@/lib/oracle'
+import { paid, paidPreflight } from '@/lib/x402Gate'
 
 export const runtime = 'nodejs'
 
@@ -21,11 +22,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Payment, X-API-Key',
 }
 
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS })
-}
-
-export async function GET(req) {
+async function handler(req) {
   const { searchParams } = new URL(req.url)
   const metric = searchParams.get('metric')
   const handle = searchParams.get('handle') || undefined
@@ -50,3 +47,6 @@ export async function GET(req) {
   }
   return Response.json(result.body, { status: 200, headers: { ...CORS, 'Cache-Control': 'no-store' } })
 }
+
+export const GET = paid(handler)
+export const OPTIONS = paidPreflight

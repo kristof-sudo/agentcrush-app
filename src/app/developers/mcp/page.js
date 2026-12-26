@@ -119,7 +119,7 @@ const TOOLS = [
   },
   {
     name: 'find_agents',
-    description: 'Counterparty discovery: "which agents can do X and are safe to pay?" Returns the top 3 ranked candidates with liveness, trust tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints. Full list (up to 50) available at /api/agents/find/full via x402 ($0.05) or Pro key.',
+    description: 'Counterparty discovery: "which agents match X, and what should I know before I pay?" Returns the top 3 ranked candidates with liveness, trust tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints. Full list (up to 50) available at /api/agents/find/full via x402 ($0.05) or Pro key.',
     args: `{ "q": "trading", "rails": "x402", "alive": true, "min_tier": "evidence_ranked" }`,
   },
 ]

@@ -13,9 +13,11 @@ export default function SearchBox({ mobile = false }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className={`relative ${mobile ? 'block' : 'hidden md:block'}`}>
+    <form action="/rankings" method="get" onSubmit={handleSubmit} className={`relative ${mobile ? 'block' : 'hidden md:block'}`}>
       <input
         type="text"
+        name="q"
+        aria-label="Search agents"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search agents"

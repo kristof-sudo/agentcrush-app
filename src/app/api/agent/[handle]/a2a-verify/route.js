@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { trackHit } from '@/lib/telemetry'
 import { decide, decisionReason, reasonCodes } from '@/lib/verifyCounterparty'
 import { CORS_HEADERS, corsPreflight } from '@/lib/api-response'
+import { activityOf } from '@/lib/activity'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -48,7 +49,7 @@ export async function GET(req, context) {
 
   const { data: agent, error: agentErr } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier, verified, visibility_score, reputation_score, activity_status')
+    .select('id, handle, display_name, tier, verified, visibility_score, reputation_score, github_url, github_pushed_at, github_checked_at, last_event_at')
     .ilike('handle', handle.trim())
     .maybeSingle()
 
@@ -69,7 +70,7 @@ export async function GET(req, context) {
   const score    = ranking?.score_total ?? (agent.visibility_score ?? 0) + (agent.reputation_score ?? 0)
   const tier     = agent.tier ?? null
   const verified = agent.verified === true
-  const alive    = agent.activity_status === 'active'
+  const { active: alive } = activityOf(agent)
   // Shared liveness-aware decision core (also powers the verify_counterparty MCP tool)
   const decision = decide({ tier, verified, alive })
   const reason   = decisionReason({ decision, tier, verified, alive })

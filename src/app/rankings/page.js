@@ -1,3 +1,4 @@
+import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
 import { getMovementReason, formatRelativeTime } from '@/lib/why-moving'
@@ -68,7 +69,7 @@ const CATEGORIES = [
     ],
     scoreKey: 'model_family_score',
     rankKey:  'rank_in_model_family',
-    description: 'The model families agents run on, ranked on Hugging Face adoption, LMArena results and deployment.',
+    description: `The model families agents run on, ranked on Hugging Face adoption, LMArena results and deployment. ${MODEL_FAMILY_DATA_NOTE}`,
   },
   {
     id: 'tokenized',

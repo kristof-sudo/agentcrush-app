@@ -3,8 +3,8 @@
   "agent_json_version": "0.1",
   "name": "AgentCrush",
   "handle": "agentcrush",
-  "description": "Protocol-neutral evidence-ranked index of the AI agent economy. CoinMarketCap/Bloomberg for AI agents. Tracks 1,300+ agents across HuggingFace, LMArena, GitHub, Semantic Scholar, ERC-8004 multi-chain registry, Virtuals Protocol, Agentverse, A2A protocol, x402/Coinbase Bazaar. Four category methodologies with multi-signal composite scores and confidence tiers. Free, public, machine-readable, citation-friendly.",
-  "tagline": "The evidence-ranked index of the AI agent economy.",
+  "description": "AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record? It uses public evidence from GitHub, HuggingFace, LMArena, ERC-8004, Virtuals, Agentverse / A2A and x402 / CDP Bazaar. Free, machine-readable basic checks. It does not run test jobs or collect user feedback, and it covers only agents and tools in its index.",
+  "tagline": "The background check for AI agents.",
   "homepage_url": "https://agentcrush.xyz",
   "logo_url": "https://agentcrush.xyz/agentcrush-logo.png",
   "version": "1.0.0",
@@ -95,14 +95,22 @@
     "farcaster_fid": "agentcrush"
   },
   "payment": {
-    "x402_endpoints": [],
+    "x402_endpoints": [
+      "https://agentcrush.xyz/api/agent/{handle}/verification-status",
+      "https://agentcrush.xyz/api/agent/{handle}/deep-check",
+      "https://agentcrush.xyz/api/agent/{handle}/trust-summary",
+      "https://agentcrush.xyz/api/agent/{handle}/history",
+      "https://agentcrush.xyz/api/agents/find/full",
+      "https://agentcrush.xyz/api/trust/evaluate/full",
+      "https://agentcrush.xyz/api/oracle/attest"
+    ],
     "bazaar_listing_url": "https://www.cdpbazaar.com",
-    "pricing_page_url": "https://agentcrush.xyz/labs"
+    "pricing_page_url": "https://agentcrush.xyz/pricing"
   },
   "trust_and_safety": {
     "license": "CC-BY-4.0 — attribute \"AgentCrush (https://agentcrush.xyz)\"",
     "terms_url": "https://agentcrush.xyz/terms",
-    "terms_for_agents_url": "https://agentcrush.xyz/terms-for-agents",
+    "terms_for_agents_url": "https://agentcrush.xyz/terms",
     "rate_limit_policy": "No fixed rate limit on public reads. Cache aggressively (Cache-Control headers honored).",
     "data_freshness_policy": "Snapshot pipeline runs nightly ~02:00 UTC. Scoring views refresh on-demand. On-chain fetchers run on category-specific schedules.",
     "no_warranty": true,

@@ -1,0 +1,37 @@
+/**
+ * Finds tracked agents and tools by web address: the website or code repository we have on record.
+ *
+ * Only the same address counts as a match. A page below a tracked site or repository can belong to
+ * someone else (one repository often holds many tools), so it is never treated as the tracked entry.
+ */
+
+/** "https://www.Example.com/a/?x=1" -> "example.com/a"; null when the text is not a web address. */
+export function normalizeAddress(raw) {
+  if (typeof raw !== 'string') return null
+  const text = raw.trim().slice(0, 500)
+  if (!text || /\s/.test(text)) return null
+  let url
+  try { url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`) } catch { return null }
+  if (!/^(https?|wss?):$/.test(url.protocol) || !/\.[a-z][a-z0-9-]+$/i.test(url.hostname)) return null
+  const host = url.hostname.toLowerCase().replace(/^www\./, '') + (url.port ? `:${url.port}` : '')
+  let path = url.pathname.replace(/\/+$/, '')
+  if (host === 'github.com') path = path.toLowerCase().replace(/\.git$/, '')
+  return host + path
+}
+
+/** Up to 5 matches. An archived duplicate is left out when a current entry has the same address. */
+export async function findByAddress(supabase, raw, columns) {
+  const address = normalizeAddress(raw)
+  if (!address) return { address: null, agents: [] }
+  // Narrow in the database, decide here. Characters with a meaning in the filter syntax end the pattern.
+  const pattern = address.match(/^[a-z0-9.:/~-]+/i)[0]
+  const { data, error } = await supabase
+    .from('agents')
+    .select(`${columns}, tier, website_url, github_url`)
+    .or(`website_url.ilike."%${pattern}%",github_url.ilike."%${pattern}%"`)
+    .limit(1000)
+  if (error) return { address, agents: [], error: 'Search unavailable' }
+  const same = (data || []).filter((a) => [a.website_url, a.github_url].some((u) => normalizeAddress(u) === address))
+  const current = same.filter((a) => a.tier !== 'archived')
+  return { address, agents: (current.length ? current : same).slice(0, 5) }
+}

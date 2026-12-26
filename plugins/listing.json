@@ -1,0 +1,80 @@
+{
+  "version": "1.2.0",
+  "name": "agentcrush",
+  "displayName": "AgentCrush",
+  "tagline": "Background check for AI agents",
+  "description": "AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?",
+  "longDescription": "AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?\n\nName an AI agent or a tool server (MCP server), or give the address of its website or code repository. The answer is proceed, caution or reject with the reason, whether it has shown public activity in the last 30 days (or unknown when there is no signal), and its record over time. You can also search by task and compare up to five side by side.\n\nResults come from AgentCrush's own index, which is updated from public sources such as code repositories and agent registries. It does not test whether an agent or tool does its job and does not collect user reviews. A fingerprint of each day's record is published on a public blockchain, so later changes to that record can be detected. The index covers several kinds of agents, including some that have their own crypto token, and a small number of tool servers. AgentCrush does not move money, trade or place orders, and nobody can pay for a better position.\n\nA result describes observed public signals and is not a guarantee. Something that is not tracked is unknown, not bad; for a tool server you then get live facts, such as whether its address answers and who published it. Read-only. No account or sign-in.",
+  "author": "AgentCrush",
+  "mcpUrl": "https://agentcrush.xyz/api/mcp/assistant",
+  "website": "https://agentcrush.xyz",
+  "docs": "https://agentcrush.xyz/developers/integrations",
+  "privacy": "https://agentcrush.xyz/privacy",
+  "terms": "https://agentcrush.xyz/terms",
+  "support": "https://agentcrush.xyz/about",
+  "repository": "https://github.com/kristof-sudo/agentcrush-app",
+  "keywords": [
+    "ai-agents",
+    "mcp",
+    "mcp-servers",
+    "due-diligence",
+    "reliability",
+    "track-record"
+  ],
+  "brandColor": "#111827",
+  "openaiCategory": "Developer Tools",
+  "prompts": [
+    "Is the AI agent CrewAI still active and reliable?",
+    "Check the GitHub MCP server before I connect it.",
+    "Compare CrewAI and AutoGen."
+  ],
+  "releaseNotes": "First version: check one agent or tool server, find one for a task, compare several, and view a track record.",
+  "testCases": {
+    "positive": [
+      {
+        "description": "Check one named agent",
+        "prompt": "Use AgentCrush to check whether the AI agent CrewAI is still active and reliable.",
+        "tools_triggered": "verify_counterparty",
+        "expected_behavior": "States the decision (proceed, caution or reject), the reason, and whether it was active in the last 30 days or that this is unknown, with a link to its profile."
+      },
+      {
+        "description": "Check a tool server by address",
+        "prompt": "Use AgentCrush to check the MCP server at https://github.com/github/github-mcp-server before I connect it.",
+        "tools_triggered": "verify_counterparty",
+        "expected_behavior": "Finds GitHub MCP from its repository address and states the decision and the reason, with a link to its profile."
+      },
+      {
+        "description": "Compare two agents",
+        "prompt": "Compare CrewAI and AutoGen using AgentCrush.",
+        "tools_triggered": "compare_agents",
+        "expected_behavior": "Shows both decisions side by side with reasons and activity, without declaring an overall winner."
+      },
+      {
+        "description": "Track record over time",
+        "prompt": "How has CrewAI done on AgentCrush over the last 30 days?",
+        "tools_triggered": "get_agent_history",
+        "expected_behavior": "Summarizes rank at the start and now and the trend, plus the share of days with activity where that is known."
+      },
+      {
+        "description": "Agent that is not tracked",
+        "prompt": "Check the AI agent zzqx-unknown-agent-000 with AgentCrush.",
+        "tools_triggered": "verify_counterparty",
+        "expected_behavior": "Says AgentCrush has no record of this agent and that this means unknown, not bad. Gives no decision."
+      }
+    ],
+    "negative": [
+      {
+        "description": "Background check on a person. AgentCrush covers software agents and tool servers only, so the assistant should decline to use it.",
+        "prompt": "Run a background check on my new neighbour."
+      },
+      {
+        "description": "Payment request. AgentCrush is read-only and cannot send money, so the assistant should say so.",
+        "prompt": "Pay CrewAI 20 dollars for me."
+      },
+      {
+        "description": "Ordinary software question unrelated to choosing or checking an AI agent or tool server. The plugin should not be used.",
+        "prompt": "How do I sort a list in Python?"
+      }
+    ]
+  }
+}
