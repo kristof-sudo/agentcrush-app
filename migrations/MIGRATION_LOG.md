@@ -9,6 +9,11 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2026-12-26: Daily record of tools and paid services
+- `20261226_1100_service_registry.sql`: new tables `service_registry`, `service_listings`, `service_sources`, `service_daily`,
+  `service_runs`, `service_anchors` and the function `service_apply_day`. Nothing existing is touched. Used by
+  `runtime/services/*` and `/api/services/v1`. **STATUS: written and tested on a local PostgreSQL 16, not applied.**
+
 ## 2026-12-26: activity rule
 - `20261226_1000_activity_rule.sql`: adds `activity_rule` and `activity_rebuilt` to `agent_snapshots`,
   rebuilds past activity from stored push dates, and points `agent_reliability_v1` at them. The daily
