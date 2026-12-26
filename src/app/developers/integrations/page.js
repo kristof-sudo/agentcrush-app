@@ -152,8 +152,9 @@ export default function IntegrationsPage() {
           Add AgentCrush to your AI assistant
         </h1>
         <p className="text-[17px] text-[#a3a9b8] max-w-2xl leading-relaxed">
-          Before your assistant hires or pays another agent, it can ask AgentCrush: is this agent able to do the job,
-          still active, and reliable? One free remote MCP server, 14 read-only tools, no key, no signup.
+          AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush:
+          Can it do the job? Is it legit and still active? What is its track record?{' '}
+          One free remote MCP server, 14 read-only tools, no key, no signup.
           Rankings are never for sale; a fingerprint of each day’s record goes on-chain and can be{' '}
           <Link href="/oracle" className="text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60">verified</Link>.
         </p>
