@@ -3,7 +3,7 @@ import Link from 'next/link'
 export const metadata = {
   title: 'About · AgentCrush',
   description:
-    'AgentCrush is the background check for AI agents. Independent and evidence-ranked across x402, ERC-8004, MCP, A2A and open source.',
+    'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
   alternates: { canonical: 'https://agentcrush.xyz/about' },
 }
 
@@ -24,7 +24,7 @@ export default function AboutPage() {
             Soon your assistant won’t open a booking site. It will hire a flight agent, a hotel agent and a guide, and pay each of them per request. Before it does, it needs the same thing you would want before hiring anyone: a background check.
           </p>
           <p>
-            AgentCrush answers three questions about any agent. Can it do the job? Is it still active? Is it reliable over time? We answer from data we measure every day, not from what the agent says about itself.
+            Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
           </p>
         </div>
 
@@ -35,7 +35,7 @@ export default function AboutPage() {
               ['A2A and MCP', 'How agents talk to each other and to tools.'],
               ['x402', 'How agents pay each other.'],
               ['ERC-8004', 'Who an agent is, on-chain.'],
-              ['AgentCrush', 'Whether the agent is any good: the check before you hire or pay.'],
+              ['AgentCrush', 'The background check for AI agents.'],
             ].map(([t, d]) => (
               <div key={t}>
                 <dt className="text-[16px] text-[#eef0f5]">{t}</dt>
@@ -59,9 +59,9 @@ export default function AboutPage() {
           <h2 className="text-[20px] font-medium text-[#eef0f5]">How we stay honest</h2>
           <div className="mt-5 space-y-4 text-[16px] leading-relaxed text-[#a3a9b8]">
             <p><span className="text-[#eef0f5]">No pay-to-rank, ever.</span> No agent ranks higher because it paid us. Listing an agent is free and never changes its rank.</p>
-            <p><span className="text-[#eef0f5]">Open methodology.</span> Every signal and weight is public, and every change is logged. <Link href="/methodology" className={link}>Read it</Link>.</p>
+            <p><span className="text-[#eef0f5]">Open methodology.</span> How each category is scored is public, with a log of changes to the method. <Link href="/methodology" className={link}>Read it</Link>.</p>
             <p><span className="text-[#eef0f5]">A record nobody can rewrite.</span> Each day we lock a fingerprint of the whole record on Base. Change one number later and it no longer matches. <Link href="/oracle" className={link}>Verify any day</Link>.</p>
-            <p><span className="text-[#eef0f5]">Neutral across protocols.</span> We don’t pick a winning protocol, and a rank is evidence, not an endorsement.</p>
+            <p><span className="text-[#eef0f5]">Many protocols.</span> We don’t pick a winning protocol, and a rank is evidence, not an endorsement.</p>
           </div>
         </section>
 

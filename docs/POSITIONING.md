@@ -1,19 +1,24 @@
 # AgentCrush Positioning
 
-**Updated:** 2026-12-26 (replaces the 2026-05-13 "CoinMarketCap for AI agents" version)
+**Updated:** 2026-12-26
 **Owner:** Kris
 
 ---
 
 ## What we are
 
-**AgentCrush is the background check for AI agents.** Before your AI relies on another agent or tool, it asks AgentCrush three questions:
+**AgentCrush is the background check for AI agents.** Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
-1. Can it do the job?
-2. Is it legit and still active?
-3. What is its track record?
+This wording is fixed. Where space is short, use the first sentence only. Do not write variants, and do not explain AgentCrush through other companies.
 
-Independent and protocol-neutral. Nobody can pay for a better rank.
+## How we work
+
+True today, so we can say it publicly:
+
+- Nobody can pay for a better rank.
+- Anyone can check that a day's record was not changed later.
+
+Do not write "independent" or "neutral" about AgentCrush for now.
 
 ## Short form
 
@@ -52,7 +57,7 @@ These framings belong to protocols (ERC-8004, ERC-8126, Kite Passport, x402). Ag
 ## Language rules
 
 - Say "tracks across," never "built on"
-- Say "indexes signals from," "protocol-neutral," "evidence-ranked"
+- Say "indexes signals from," "cross-protocol," "evidence-ranked"
 - "Trust" is fine for product outputs (e.g. `trust-summary` endpoint, Trust Context panel). Not fine as a category claim.
 - Public voice on X, blog, and site: "we" (brand voice)
 - Farcaster: first-person founder-style ("I shipped," "I noticed")

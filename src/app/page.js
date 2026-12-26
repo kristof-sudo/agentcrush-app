@@ -25,20 +25,20 @@ function fmtDay(iso) {
 
 export const metadata = {
   title: 'AgentCrush — The background check for AI agents',
-  description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, check whether it can do the job, is legit and still active, and what its track record is. Independent and evidence-ranked across x402, ERC-8004, MCP, A2A and open source.',
+  description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
   openGraph: {
     title: 'AgentCrush — The background check for AI agents',
-    description: 'Independent. Cross-protocol. Open methodology. Machine-callable from your code or your agent.',
+    description: 'Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
     url: 'https://agentcrush.xyz',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH&subtitle=Independent.%20Cross-protocol.%20Open%20methodology.', width: 1200, height: 630, alt: 'AgentCrush — The background check for AI agents' }],
+    images: [{ url: 'https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH', width: 1200, height: 630, alt: 'AgentCrush — The background check for AI agents' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'AgentCrush — The background check for AI agents',
-    description: 'Independent. Cross-protocol. Open methodology. Machine-callable from your code or your agent.',
-    images: ['https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH&subtitle=Independent.%20Cross-protocol.%20Open%20methodology.'],
+    description: 'Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
+    images: ['https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH'],
   },
   other: {
     'fc:miniapp': JSON.stringify({
@@ -86,7 +86,7 @@ function HomepageJsonLd({ evidenceRankedCount }) {
       alternateName: ['Agent Crush', 'agentcrush.xyz'],
       url: 'https://agentcrush.xyz',
       logo: 'https://agentcrush.xyz/agentcrush-logo.png',
-      description: 'AgentCrush is the background check for AI agents: an independent, cross-protocol index tracking AI agents across HuggingFace, LMArena, GitHub, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), service registries (Agentverse / A2A), and machine-payable endpoints (x402 / CDP Bazaar). Open methodology, machine-callable API. Distinct from "Crush" (Charmbracelet\'s terminal AI coding assistant) and from "Agent Rush" (unrelated service).',
+      description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record? It uses public evidence from HuggingFace, LMArena, GitHub, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), service registries (Agentverse / A2A), and machine-payable endpoints (x402 / CDP Bazaar). Open methodology, machine-callable API. Distinct from "Crush" (Charmbracelet\'s terminal AI coding assistant) and from "Agent Rush" (unrelated service).',
       slogan: 'The background check for AI agents.',
       sameAs: ['https://x.com/agentcrush_xyz', 'https://warpcast.com/agentcrush'],
       contactPoint: { '@type': 'ContactPoint', email: 'contact@agentcrush.xyz', contactType: 'customer service' },
@@ -313,7 +313,7 @@ export default async function Home() {
                 The background check for AI agents
               </h1>
               <p className="mt-6 max-w-[34rem] text-[18px] leading-[1.6] text-[#a3a9b8] sm:text-[19px]">
-                Before your AI relies on another agent or tool, it asks AgentCrush three questions. Can it do the job? Is it legit and still active? What is its track record? We answer with data, and lock every day&rsquo;s answers on-chain.
+                Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link href="/developers/integrations"
@@ -336,7 +336,7 @@ export default async function Home() {
         </Container>
       </section>
 
-      {/* ── The three questions ── */}
+      {/* ── How a check works ── */}
       <section className="border-t border-white/[0.06] py-20 md:py-28">
         <Container>
           <SectionTitle kicker="How a check works" title="Three questions before your AI trusts an agent">
@@ -421,11 +421,11 @@ export default async function Home() {
       {/* ── Principles + figures ── */}
       <section className="border-t border-white/[0.06] py-20 md:py-28">
         <Container>
-          <SectionTitle kicker="Why you can rely on it" title="Independent by design" />
+          <SectionTitle kicker="Why you can rely on it" title="How we work" />
           <div className="grid gap-10 md:grid-cols-3">
             {[
               { t: 'No pay-to-rank, ever', d: 'No agent ranks higher because it paid us or because it is trending. If the data doesn’t move, the rank doesn’t move.' },
-              { t: 'Open methodology', d: 'Every signal and every weight is public, and every change to them is logged.', href: '/methodology', l: 'How we score' },
+              { t: 'Open methodology', d: 'How each category is scored is public, with a log of changes to the method.', href: '/methodology', l: 'How we score' },
               { t: 'Locked on-chain every day', d: 'Each day’s results are fingerprinted on Base. Nobody can quietly rewrite them later, not even us.', href: '/oracle', l: 'Verify any day' },
             ].map(x => (
               <div key={x.t} className="border-t border-white/[0.1] pt-5">

@@ -55,7 +55,7 @@ export async function GET() {
       type: 'agent_economy_llm_summary',
       url: SOURCE_URL,
       summary:
-        'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush three questions: Can it do the job? Is it legit and still active? What is its track record? ' +
+        'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record? ' +
         `It tracks ${total ? total.toLocaleString() : '1,400+'} agents across HuggingFace, LMArena, ` +
         'GitHub, paper citations, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), ' +
         'service registries (Agentverse + A2A), and machine-payable endpoints (x402 / CDP Bazaar). ' +
@@ -125,7 +125,7 @@ export async function GET() {
         methodology_summary: 'https://agentcrush.xyz/api/methodology/{category}/llm-summary',
         compare_summary: 'https://agentcrush.xyz/api/compare/llm-summary?agents=a,b',
       },
-      positioning: 'AgentCrush is protocol-neutral. It tracks across x402, MCP, ERC-8004, Agentverse, A2A, Virtuals, and other agent-economy surfaces. It is not built on any single protocol.',
+      positioning: 'AgentCrush is cross-protocol. It tracks across x402, MCP, ERC-8004, Agentverse, A2A, Virtuals, and other agent-economy surfaces. It is not built on any single protocol.',
       limitations: [
         'AgentCrush tracks public evidence only.',
         'Per-category methodology means scores in different categories are not directly comparable.',

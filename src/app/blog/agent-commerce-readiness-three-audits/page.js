@@ -103,7 +103,7 @@ export default function AgentCommerceReadinessThreeAudits() {
         <h2 className="text-[17px] font-medium text-[#eef0f5] pt-6 pb-1">Why we ran three audits</h2>
 
         <p>
-          AgentCrush is the market intelligence layer for the agent economy — protocol-neutral, evidence-ranked, no favorites. We do not build the rails. We track who has shipped what across x402, ERC-8004, MCP, A2A, AP2, Agentverse, Stripe ACP, Virtuals, and the rest of the stack, and we publish the gaps in plain language.
+          AgentCrush is the background check for AI agents. We do not build the rails. We track who has shipped what across x402, ERC-8004, MCP, A2A, AP2, Agentverse, Stripe ACP, Virtuals, and the rest of the stack, and we publish the gaps in plain language.
         </p>
 
         <p>
