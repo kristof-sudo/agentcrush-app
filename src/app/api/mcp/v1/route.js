@@ -1204,8 +1204,9 @@ async function tool_get_protocol_adoption() {
   // x402 endpoints in Coinbase's Bazaar at the latest collection
   let x402 = null
   try {
-    const { count } = await supabase.from('bazaar_resources').select('id', { count: 'exact', head: true })
-      .gte('last_seen_at', await currentOffersSince(supabase))
+    const sdb = snapshotDb() // the public key can't read this table: it gets a count of 0 and no error
+    const { count } = await sdb.from('bazaar_resources').select('id', { count: 'exact', head: true })
+      .gte('last_seen_at', await currentOffersSince(sdb))
     x402 = count ?? null
   } catch { /* table may not exist */ }
   return {

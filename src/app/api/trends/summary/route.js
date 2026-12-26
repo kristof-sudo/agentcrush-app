@@ -18,7 +18,8 @@ const SOURCE_URL = 'https://agentcrush.xyz/trends'
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  // The public key can't read agent_snapshots: it gets zero rows and no error, which reads as "no history".
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) throw new Error('Supabase not configured')
   return createClient(url, key)
 }
@@ -43,15 +44,14 @@ export async function GET() {
       categoryMix[c] = count || 0
     }
 
-    // Snapshots per day, last 30
-    const { data: snapshots } = await supabase
-      .from('agent_snapshots')
-      .select('snapshot_date')
-      .gte('snapshot_date', new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10))
+    // Snapshots per day, last 30. Counted day by day, because one query returns at most 1,000 rows.
+    const days = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - i * 86400_000).toISOString().slice(0, 10))
     const dailyCounts = {}
-    for (const r of (snapshots || [])) {
-      dailyCounts[r.snapshot_date] = (dailyCounts[r.snapshot_date] || 0) + 1
-    }
+    await Promise.all(days.map(async (day) => {
+      const { count, error } = await supabase.from('agent_snapshots').select('id', { count: 'exact', head: true }).eq('snapshot_date', day)
+      if (error) throw new Error(`snapshots for ${day} failed`)
+      if (count) dailyCounts[day] = count
+    }))
 
     // Movers
     const { data: topUp } = await supabase
