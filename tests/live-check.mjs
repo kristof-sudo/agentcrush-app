@@ -87,8 +87,8 @@ assert.equal((await probe(`${base}/mcp`, { allowIps: ['127.0.0.1'] })).reason, '
 // ── who publishes it ──
 assert.deepEqual(publisherOf('com.notion/mcp'), { type: 'domain', id: 'notion.com' })
 assert.deepEqual(publisherOf('io.github.someone/x'), { type: 'github_account', id: 'someone' })
-const ranked = rankMatches([{ server: { name: 'com.stranger/notion', title: 'Notion' } }, { server: { name: 'com.notion/mcp' } }, { server: { name: 'com.stranger.notion/z' } }], 'notion')
-assert.deepEqual(ranked.map((m) => [m.registry_name, m.publisher_domain_has_this_name]), [['com.notion/mcp', true], ['com.stranger/notion', false]])
+const ranked = rankMatches([{ server: { name: 'com.stranger/notion', title: 'Notion' } }, { server: { name: 'com.notion/mcp' } }, { server: { name: 'com.stranger.notion/z' } }, { server: { name: 'locker.notion/catalog' } }, { server: { name: 'io.github.notion/notion-mcp-server' } }], 'notion')
+assert.deepEqual(ranked.map((m) => [m.registry_name, m.publisher_has_this_name]), [['com.notion/mcp', true], ['io.github.notion/notion-mcp-server', true], ['com.stranger/notion', false]])
 assert.deepEqual([registeredDomain('www.booking.co.uk'), registeredDomain('mcp.notion.com')].map((d) => d[0]), ['booking', 'notion'])
 assert.equal(readRpc('not json', 1), null)
 assert.equal(readQuote({ headers: {}, body: '<html>' }), null)

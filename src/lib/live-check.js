@@ -196,19 +196,27 @@ async function entryByAddress(address, opts) {
 
 const plain = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
-/** Entries with exactly this name, those published from a domain of that name first. */
+/** "github-mcp-server" and "Stripe MCP" are really called "github" and "stripe". */
+const bareName = (s) => plain(String(s || '').replace(/([\s_-]+(mcp|server|connector|plugin))+$/i, ''))
+const GENERIC = new Set(['mcp', 'server', 'mcpserver', 'api'])
+
+/**
+ * Entries with this name, those whose publisher carries the name too first. That order helps to find the
+ * right one, but proves nothing: "github.locker" carries the name GitHub as well.
+ */
 export function rankMatches(servers, name) {
-  const wanted = plain(name)
+  const wanted = bareName(name)
   return servers
     .map((s) => {
       const entry = registryEntry(s)
-      // The name has to be the registered domain itself: "notion.example.com" does not make it Notion's.
-      const ownsName = entry.publisher?.type === 'domain' && plain(registeredDomain(entry.publisher.id)[0]) === wanted
-      const named = [s.server.title, s.server.name.split('/')[1]].some((n) => plain(n) === wanted)
-      return { ...entry, publisher_domain_has_this_name: ownsName, named }
+      const { type, id } = entry.publisher || {}
+      const publisherHasName = plain(type === 'domain' ? registeredDomain(id)[0] : id) === wanted
+      const own = s.server.name.split('/')[1]
+      const named = [s.server.title, own].some((n) => bareName(n) === wanted) || (publisherHasName && GENERIC.has(plain(own)))
+      return { ...entry, publisher_has_this_name: publisherHasName, named }
     })
-    .filter((m) => m.named || m.publisher_domain_has_this_name)
-    .sort((a, b) => b.publisher_domain_has_this_name - a.publisher_domain_has_this_name || b.named - a.named)
+    .filter((m) => m.named)
+    .sort((a, b) => b.publisher_has_this_name - a.publisher_has_this_name)
     .map(({ named, ...m }) => m)
 }
 
@@ -247,10 +255,8 @@ function publisherInWords(entry, failed) {
 
 function namesInWords(all, name, cut) {
   if (!all.length) return `The official MCP registry has no tool server called ${name}. That means unknown, not bad. If you have its address, check that.`
-  const own = all.filter((m) => m.publisher_domain_has_this_name).length
-  return `${cut ? 'At least ' : ''}${all.length === 1 ? '1 tool server' : `${all.length} tool servers`} in the official MCP registry ${all.length === 1 ? 'uses' : 'use'} this name. `
-    + (own ? 'Those published from a domain of that name come first.' : 'We found none published from a domain of that name, so it may be made by someone else.')
-    + ' Look at the publisher, then check the address you choose.'
+  const count = `${cut ? 'At least ' : ''}${all.length === 1 ? '1 tool server' : `${all.length} tool servers`}`
+  return `${count} in the official MCP registry ${all.length === 1 ? 'uses' : 'use'} this name. Anyone can pick a name, so compare the publisher with the official website of the one you mean, then check its address.`
 }
 
 // ── Limits ───────────────────────────────────────────────────────────────────
