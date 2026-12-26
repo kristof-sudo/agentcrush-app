@@ -15,14 +15,14 @@ export const CORRECTIONS = [
     change:
       'One rule now decides it. Active means a dated public signal in the last 30 days. Inactive means we checked the repository in the last 7 days and its last push is older than 30 days. Unknown means we have no current signal, and it leads to caution.',
     record:
-      'Past days keep the values we published, so their on-chain fingerprints still match. The fingerprint shows that a day was not changed later. It does not show that the value was right.',
+      'The values we published for past days are unchanged, so their on-chain fingerprints still match. Where we had stored push dates, the history now shows a status rebuilt from them, with a note that says so. The fingerprint shows that a day was not changed later. It does not show that the value was right.',
   },
   {
     id: 'charged-on-error-2026',
     title: 'Paid calls could be charged when they failed',
     from: null,
     found: '2026-12-26',
-    fixed: null,
+    fixed: '2026-12-26',
     wrong:
       'Our paid endpoints took the payment before they ran the request. A call for an unknown agent, or one with a missing parameter, could be charged and still return an error. Quotes also named the wrong web address.',
     affected: 'All seven paid x402 endpoints. We found this in a test with simulated payments.',
