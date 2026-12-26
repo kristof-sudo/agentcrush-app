@@ -59,6 +59,10 @@ function isMaterialChange(field, oldV, newV) {
 function summarize(field, oldV, newV) {
   if (typeof oldV === 'number' && typeof newV === 'number') {
     const delta = newV - oldV
+    if (field === 'rank') { // a smaller number is a better rank
+      const places = Math.abs(delta)
+      return `rank: ${oldV} → ${newV} (${places} ${places === 1 ? 'place' : 'places'} ${delta < 0 ? 'better' : 'worse'})`
+    }
     const direction = delta > 0 ? '↑' : '↓'
     return `${field}: ${oldV} → ${newV} (${direction}${Math.abs(delta)})`
   }
