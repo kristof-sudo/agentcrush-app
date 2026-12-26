@@ -11,10 +11,11 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## 2026-12-26: Daily record of tools and paid services
 - `20261226_1500_addresses_from_archived_copies.sql`: copies the website of nine archived duplicates (such as
-  CrewAI) to the current entry of the same repository. **STATUS: tested locally, not applied.**
+  CrewAI) to the current entry of the same repository. **STATUS: APPLIED 2026-12-26 17:20 UTC, 9 rows.**
 - `20261226_1100_service_registry.sql`: new tables `service_registry`, `service_listings`, `service_sources`, `service_daily`,
   `service_runs`, `service_anchors` and the function `service_apply_day`. Nothing existing is touched. Used by
-  `runtime/services/*` and `/api/services/v1`. **STATUS: written and tested on a local PostgreSQL 16, not applied.**
+  `runtime/services/*` and `/api/services/v1`. The public API roles have no rights on
+  any of it. **STATUS: APPLIED 2026-12-26 17:21 UTC, after a fresh full backup.**
 
 ## 2026-12-26 — Correct the outdated AutoGPT description
 - `20261226_1000_correct_autogpt_description.sql` — replaces the 2023 bio and fills the empty website URL for `autogpt`, from the project's public README. Text only, no scores or activity fields. **STATUS: APPLIED 2026-12-26** (checked on the live API at 15:47 UTC).
