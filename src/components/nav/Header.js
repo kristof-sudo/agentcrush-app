@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import Image from 'next/image'
 import Container from '@/components/ui/Container'
 import SearchBox from '@/components/nav/SearchBox'
 import MobileMenu from '@/components/nav/MobileMenu'
@@ -16,16 +15,8 @@ export default function Header() {
             href="/"
             className="flex shrink-0 items-center"
           >
-            <Image
-              src="/agentcrush-logo.png"
-              alt="AgentCrush"
-              width={0}
-              height={0}
-              sizes="200px"
-              className="h-8 w-auto"
-              style={{ maxWidth: '200px' }}
-              priority
-            />
+            {/* eslint-disable-next-line @next/next/no-img-element -- vector file, nothing to optimize */}
+            <img src="/brand/logo-on-dark.svg" alt="AgentCrush" width={190} height={32} className="h-8 w-auto" />
           </Link>
 
           {/* Desktop nav links + search */}

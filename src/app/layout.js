@@ -52,7 +52,7 @@ export const metadata = {
     description: 'The background check for AI agents. Check any agent before you hire or pay it.',
     url: 'https://agentcrush.xyz',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/og-default.png', width: 1200, height: 630, alt: 'AgentCrush — AI Agent Rankings' }],
+    images: [{ url: 'https://agentcrush.xyz/og-default.png', width: 1200, height: 630, alt: 'AgentCrush. The background check for AI agents.' }],
     type: 'website',
   },
   twitter: {
