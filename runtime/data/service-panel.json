@@ -1,0 +1,16 @@
+{
+  "panel_version": "2026-12-13.v1",
+  "frozen_at": "2026-12-13",
+  "rules": "Max 25 members. Only documented service interfaces with explicit permission for low-rate, read-only testing. Glama/A2A rows are leads only, never members. initialize + tools/list only; tools/call only for an operation listed in allowed_test_operation with a fixed, independently checked answer. No paid calls, no user credentials, no arbitrary URLs. Members are never dropped for failing (no survivor bias): mark status instead.",
+  "members": [
+    {
+      "member_id": "agentcrush-mcp",
+      "interface": "mcp",
+      "url": "https://agentcrush.xyz/api/mcp/v1",
+      "permission": "own service",
+      "permission_evidence": "operated by AgentCrush",
+      "allowed_test_operation": null,
+      "status": "active"
+    }
+  ]
+}

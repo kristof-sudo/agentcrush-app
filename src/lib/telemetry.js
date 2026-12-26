@@ -38,6 +38,15 @@ export function classifyUA(req) {
   }
 }
 
+/** Our own probes/tests (User-Agent starts with "AgentCrush-") — never external adoption. */
+export function isInternalRequest(req) {
+  try {
+    return (req.headers.get('user-agent') || '').toLowerCase().startsWith('agentcrush-')
+  } catch {
+    return false
+  }
+}
+
 function send(endpoint, uaClass, outcome) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -95,6 +104,27 @@ export function trackKeyUsage(keyPrefix, endpoint) {
   try {
     if (!keyPrefix?.startsWith('ac_live_')) return
     const task = sendKeyUsage(keyPrefix, endpoint)
+    try {
+      after(task)
+    } catch {
+      void task
+    }
+  } catch {
+    /* never break the request */
+  }
+}
+
+/**
+ * Post-dispatch outcome counter (2026-12-13). A SEPARATE series
+ * from trackHit's attempt counts, which stay unchanged:
+ *   endpoint  '/api/mcp/v1/outcome#<tool>' — tool from a fixed allowlist, else 'unknown_tool'
+ *   ua_class  'internal' for our own probes/tests, else the usual classifyUA() bucket
+ *   outcome   result_nonempty | result_empty | tool_error | protocol_error
+ * Counts only; no arguments, prompts, responses or identifiers are stored.
+ */
+export function trackOutcome(endpoint, req, outcome) {
+  try {
+    const task = send(endpoint, isInternalRequest(req) ? 'internal' : classifyUA(req), outcome)
     try {
       after(task)
     } catch {

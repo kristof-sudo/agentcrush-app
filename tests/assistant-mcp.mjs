@@ -189,10 +189,11 @@ try {
         await new Promise((r) => setTimeout(r, 300))
         return mock.counted.join()
       }
+      // Direct v1 calls also record how the call ended, under its own key, which the call totals leave out.
       const named = { 'io.modelcontextprotocol/clientInfo': { name: 'ChatGPT', version: '1' } }
       assert.equal(await count(ASSISTANT, 'claude-code/2.1 (jane-laptop)'), '/api/mcp/assistant#verify_counterparty:personal:claude-code')
-      assert.equal(await count('/api/mcp/v1', 'node', named), '/api/mcp/v1#verify_counterparty:personal:chatgpt')
-      assert.equal(await count('/api/mcp/v1', 'jane-script/1'), '/api/mcp/v1#verify_counterparty:other')
+      assert.equal(await count('/api/mcp/v1', 'node', named), '/api/mcp/v1#verify_counterparty:personal:chatgpt,/api/mcp/v1/outcome#verify_counterparty')
+      assert.equal(await count('/api/mcp/v1', 'jane-script/1'), '/api/mcp/v1#verify_counterparty:other,/api/mcp/v1/outcome#verify_counterparty')
       assert.equal(await count(ASSISTANT), '/api/mcp/assistant#verify_counterparty:self')
     })
     await test('v1: every tool returns structured content that fits its schema', async () => {
