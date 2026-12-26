@@ -20,6 +20,27 @@ export const PROJECTION_VERSION = 1;
 const SECRET_KEY_RE = /^(api[-_]?key|apikey|key|token|access[-_]?token|auth|authorization|secret|client[-_]?secret|password|passwd|pwd|sig|signature|session|jwt|bearer|x-api-key|private[-_]?key)$/i;
 const EPHEMERAL_ACCEPT_KEYS = new Set(['paymentId', 'expiresAt']);
 
+/**
+ * PostgreSQL can't store NUL characters or unpaired surrogates in jsonb, and one such offer used to stop a whole
+ * collection. Each is replaced by U+FFFD, so the text still shows that something was there.
+ */
+export function storableJson(value) {
+  if (typeof value === 'string') return value.toWellFormed().replaceAll('\u0000', '\uFFFD');
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(storableJson);
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [storableJson(k), storableJson(v)]));
+}
+
+/** Groups an iterable or async iterable into arrays of at most `size`, holding one group at a time. */
+export async function* inChunks(items, size) {
+  let chunk = [];
+  for await (const item of items) {
+    chunk.push(item);
+    if (chunk.length === size) { yield chunk; chunk = []; }
+  }
+  if (chunk.length) yield chunk;
+}
+
 export function sha256(s) {
   return crypto.createHash('sha256').update(s).digest('hex');
 }
@@ -134,22 +155,21 @@ export function scopeHash(scope) {
  * {ok, ingest, finalize, error}. The caller decides what to do on !ok (record a gap,
  * keep a retry batch, skip destructive steps) without breaking the public table update.
  *
+ * items may be an array or an async iterable; only one chunk is held at a time.
  * rpc(name, args) must return {data, error} (supabase-js shape).
  */
 export async function archiveRun({ rpc, run, items, meta, chunkSize = 2000 }) {
   const ingest = { new_resources: 0, new_versions: 0, new_observations: 0, chunks: 0 };
   try {
-    for (let i = 0; i < items.length; i += chunkSize) {
-      const { data, error } = await rpc('offer_history_ingest_batch', {
-        p_run: run, p_items: items.slice(i, i + chunkSize),
-      });
-      if (error) throw new Error(`ingest chunk ${i}: ${error.message || JSON.stringify(error)}`);
+    for await (const chunk of inChunks(items, chunkSize)) {
+      const { data, error } = await rpc('offer_history_ingest_batch', { p_run: run, p_items: chunk });
+      if (error) throw new Error(`ingest chunk ${ingest.chunks * chunkSize}: ${error.message || JSON.stringify(error)}`);
       ingest.new_resources += data.new_resources;
       ingest.new_versions += data.new_versions;
       ingest.new_observations += data.new_observations;
       ingest.chunks += 1;
     }
-    if (items.length === 0) {
+    if (ingest.chunks === 0) {
       // still register the run so an empty/failed enumeration is on record
       const { error } = await rpc('offer_history_ingest_batch', { p_run: run, p_items: [] });
       if (error) throw new Error(`register run: ${error.message || JSON.stringify(error)}`);
