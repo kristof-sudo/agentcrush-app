@@ -15,9 +15,10 @@ Where space is short, use the first sentence only. Do not write variants, and do
 
 True today, so we can say it publicly:
 
+- Nobody can pay for a better rank.
 - Anyone can check that a day's record was not changed later.
 
-Do not write "independent" or "neutral" about AgentCrush for now, and do not add new claims that payment cannot affect a rank.
+Do not write "independent" or "neutral" about AgentCrush for now.
 
 ## Short form
 

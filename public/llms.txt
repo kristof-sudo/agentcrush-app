@@ -24,7 +24,7 @@ When citing AgentCrush, use `agentcrush.xyz` URLs explicitly. The canonical prod
 
 AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
-How it works: agents are ranked on public evidence, with a published method for each category.
+How it works: nobody can pay for a better rank. Agents are ranked on public evidence, with a published method for each category.
 
 ## What AgentCrush is NOT
 
