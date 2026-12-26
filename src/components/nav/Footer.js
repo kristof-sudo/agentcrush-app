@@ -46,11 +46,12 @@ const COLUMNS = [
 export default function Footer() {
   return (
     <footer className="border-t border-white/[0.06] bg-[#0b0d14]">
-      <div className="mx-auto max-w-7xl px-4 py-16 md:px-6">
+      <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
         <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(4,1fr)]">
           <div className="max-w-xs">
-            <div className="text-[16px] font-medium text-[#eef0f5]">AgentCrush</div>
-            <p className="mt-2 text-[14px] leading-relaxed text-[#7a8296]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- vector file, nothing to optimize */}
+            <img src="/brand/logo-on-dark.svg" alt="AgentCrush" width={155} height={26} loading="lazy" />
+            <p className="mt-4 text-[14px] leading-relaxed text-[#7a8296]">
               The background check for AI agents. No pay-to-rank. Each day’s record is locked on-chain.
             </p>
             <a href="mailto:contact@agentcrush.xyz" className="mt-4 inline-block text-[14px] text-[#a3a9b8] transition-colors hover:text-[#eef0f5]">
