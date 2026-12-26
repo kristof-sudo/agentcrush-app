@@ -28,6 +28,7 @@ import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { FLOOR } from '@/lib/stats'
+import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -74,6 +75,7 @@ const METHODOLOGY = {
     ],
     evidence_ready_rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
     limitations: [
+      MODEL_FAMILY_DATA_NOTE,
       'Citations API (Semantic Scholar) free tier rate-limited; some papers may have 0 cites due to indexing delay.',
       'Deployment signal is volume-based; high counts can indicate generic model adoption rather than specific deployment.',
       'Currently 5 seeded model families (Qwen, Gemini, DeepSeek, Llama, Hermes). View covers all model_family agents but seed set is curated.',
@@ -413,6 +415,7 @@ const TOOLS = [
       properties: {
         category:             { type: 'string', enum: VALID_CATEGORIES },
         methodology_version:  { type: 'string' },
+        data_note:            { type: 'string', description: 'Only when the data is older than it looks: how old it is.' },
         count:                { type: 'integer' },
         ranking:              { type: 'array', items: { type: 'object', description: 'Per-agent ranking row with sub-scores.' } },
       },
@@ -1052,6 +1055,7 @@ async function tool_get_category_ranking(args) {
   return {
     category: cat,
     methodology_version: METHODOLOGY[cat].version,
+    ...(cat === 'model_family' && { data_note: MODEL_FAMILY_DATA_NOTE }),
     count: data?.length ?? 0,
     ranking: data || [],
   }
