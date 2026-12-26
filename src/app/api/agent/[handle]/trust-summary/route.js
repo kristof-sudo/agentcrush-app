@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { paid, paidPreflight } from '@/lib/x402Gate'
 
 export const runtime = 'nodejs'
 
@@ -21,7 +22,7 @@ function getSupabase() {
   return createClient(url, key)
 }
 
-export async function GET(_req, context) {
+async function handler(_req, context) {
   const { handle } = await context.params
 
   if (!handle || typeof handle !== 'string' || handle.trim() === '') {
@@ -110,3 +111,6 @@ export async function GET(_req, context) {
     source:       `https://agentcrush.xyz/agent/${agent.handle}`,
   })
 }
+
+export const GET = paid(handler)
+export const OPTIONS = paidPreflight
