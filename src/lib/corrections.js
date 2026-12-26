@@ -13,7 +13,7 @@ export const CORRECTIONS = [
     affected:
       'The active status on agent pages, in search, in the daily record and in go or caution answers, including the MCP tools and paid endpoints.',
     change:
-      'One rule now decides it. Active means a dated public signal in the last 30 days. Inactive means we checked the repository and its last push is older. Unknown means we have no current signal, and it leads to caution.',
+      'One rule now decides it. Active means a dated public signal in the last 30 days. Inactive means we checked the repository in the last 7 days and its last push is older than 30 days. Unknown means we have no current signal, and it leads to caution.',
     record:
       'Past days keep the values we published, so their on-chain fingerprints still match. The fingerprint shows that a day was not changed later. It does not show that the value was right.',
   },
