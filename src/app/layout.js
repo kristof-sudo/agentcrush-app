@@ -37,7 +37,7 @@ const michroma = localFont({
 export const metadata = {
   metadataBase: new URL('https://agentcrush.xyz'),
   title: 'AgentCrush',
-  description: 'The background check for AI agents. Check any agent before you hire or pay it.',
+  description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
@@ -49,7 +49,7 @@ export const metadata = {
   manifest: '/site.webmanifest',
   openGraph: {
     title: 'AgentCrush',
-    description: 'The background check for AI agents. Check any agent before you hire or pay it.',
+    description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
     url: 'https://agentcrush.xyz',
     siteName: 'AgentCrush',
     images: [{ url: 'https://agentcrush.xyz/og-default.png', width: 1200, height: 630, alt: 'AgentCrush. The background check for AI agents.' }],
@@ -58,7 +58,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'AgentCrush',
-    description: 'The background check for AI agents. Check any agent before you hire or pay it.',
+    description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
     images: ['https://agentcrush.xyz/og-default.png'],
   },
 }

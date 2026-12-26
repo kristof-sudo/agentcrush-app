@@ -27,7 +27,6 @@ import { trackHit } from '@/lib/telemetry'
 import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
-import { FLOOR } from '@/lib/stats'
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 
 export const dynamic = 'force-dynamic'
@@ -71,7 +70,7 @@ const METHODOLOGY = {
       { key: 'lmarena_score',    label: 'LMArena',         weight: 25, note: 'Bradley-Terry capability score from chat.lmarena.ai.' },
       { key: 'derivatives_score', label: 'HF Derivatives', weight: 20, note: 'Count of fine-tunes / downstream models per base. LOG10(SUM) × 25.' },
       { key: 'citations_score',  label: 'Paper Citations', weight: 15, note: 'Semantic Scholar citation counts on canonical lab papers.' },
-      { key: 'deployment_score', label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables. The moat signal — only AgentCrush has this view unified.' },
+      { key: 'deployment_score', label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables.' },
     ],
     evidence_ready_rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
     limitations: [
@@ -153,7 +152,7 @@ const METHODOLOGY = {
     evidence_ready_rule: 'Multi-signal coverage threshold OR top-100 ranked OR single signal ≥ 90 with ≥ 2 corroborating signals > 50.',
     limitations: [
       'Methodology weights computed dynamically per agent (active_weight_total) rather than fixed.',
-      `Universal ranking includes ${FLOOR.indexed}+ agents; evidence_ready subset is the public-rank list.`,
+      'The universal ranking includes every tracked agent; only the evidence_ready subset is ranked publicly.',
     ],
   },
 }
@@ -337,7 +336,7 @@ const TOOLS = [
         alive_days_pct:   { type: ['number', 'null'], description: 'Share of days with an activity reading on which the agent was active (0-100). Null when no day has a reading.' },
         history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive. Legacy rows (oldest days, from the earlier snapshot table) add source:"legacy", anchored:false and have alive:null.' },
         coverage_note:    { type: 'string', description: 'Present when legacy rows are included: what those rows can and cannot show, and the known gap in the record.' },
-        verify:           { type: 'string', description: 'How to get an on-chain proof for any day.' },
+        verify:           { type: 'string', description: 'How to get an on-chain proof for a day.' },
         summary:          { type: 'object', description: 'rank_start, rank_current, score_start, score_current, trend (rising/falling/flat); computed from current (non-legacy) rows only, unless there are none.' },
         on_date:          { type: 'object', description: 'Only when `date` is passed: date, observed, rank, score_total, alive, anchored, merkle_root, tx_hash, chain, proof_url, note.' },
       },

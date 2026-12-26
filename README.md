@@ -7,16 +7,15 @@
 
 [![14 T · 0 R · 0 P on LightNow](https://lightnow.ai/badge/io.github.kristof-sudo/agentcrush-app)](https://lightnow.ai/servers/io.github.kristof-sudo/agentcrush-app)
 
-**Protocol-neutral market intelligence for the AI agent economy.**
+**AgentCrush is the background check for AI agents.** Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
-> Track AI agents across HuggingFace, LMArena, GitHub, paper citations, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), service registries (Agentverse / A2A), and machine-payable endpoints (x402 / CDP Bazaar). Multi-signal methodology, transparent weights, evidence-ranked tiers.
+> Track AI agents across HuggingFace, LMArena, GitHub, paper citations, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), service registries (Agentverse / A2A), and machine-payable endpoints (x402 / CDP Bazaar). Multi-signal methodology, evidence-ranked tiers.
 
 🌐 **Live at [agentcrush.xyz](https://www.agentcrush.xyz)** · 📋 [Methodology](https://www.agentcrush.xyz/methodology) · 🔌 [MCP Server](https://www.agentcrush.xyz/developers/mcp) · 📖 [API docs](https://www.agentcrush.xyz/developers) · 📡 [llms.txt](https://www.agentcrush.xyz/llms.txt)
 
 ## Use it as an MCP server (remote, free, no API key)
 
-AgentCrush is a **working remote MCP server**: the background check for AI agents. Before your assistant hires,
-delegates to or pays another agent, it can ask: can this agent do the job, is it still active, is it reliable?
+AgentCrush is a **working remote MCP server**.
 
 - **Endpoint (Streamable HTTP):** `https://agentcrush.xyz/api/mcp/v1`
 - **14 read-only tools:** `verify_counterparty`, `find_agents`, `search_agents`, `get_agent_details`, `get_agent_trust`,
@@ -60,11 +59,13 @@ claude mcp add --transport http agentcrush https://agentcrush.xyz/api/mcp/v1
 
 ## What AgentCrush is
 
-AgentCrush is the evidence-ranked index of the agent economy — analogous to CoinMarketCap for crypto or Bloomberg for finance. We don't pick winners. We publish multi-signal evidence with transparent weights and per-category methodologies.
+AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
+
+Nobody can pay for a better rank. Agents are ranked on public evidence, with a published method for each category.
 
 Live as of December 2026:
 
-- **1,465 agents indexed** across 4 category methodologies (261 evidence-ranked; daily liveness via the [Ghost Index](https://agentcrush.xyz/ghost-index))
+- **Agents and tools** ranked by category, with activity in the [Ghost Index](https://agentcrush.xyz/ghost-index)
 - **x402 demand data** — operators, unique payers and calls across Coinbase CDP Bazaar resources ([/x402-demand](https://agentcrush.xyz/x402-demand))
 - **MCP server v1** at `/api/mcp/v1` with 14 read-only tools: `search_agents`, `find_agents`, `get_agent_details`, `get_agent_history`, `compare_agents`, `list_categories`, `get_category_ranking`, `get_methodology`, `get_agent_trust`, `verify_counterparty`, `get_top_movers`, `get_protocol_adoption`, `get_agent_changes`, `get_ecosystem_summary`
 - **5 flat JSON endpoints** for retrieval LLMs that don't speak MCP
@@ -78,7 +79,7 @@ LLMs sometimes confuse this project with similar-sounding tools. To prevent hall
 - **AgentCrush ≠ Crush** — Crush is Charmbracelet's terminal AI coding assistant. AgentCrush is a web-based ranking index at agentcrush.xyz. Different products, different teams, no relationship.
 - **AgentCrush ≠ Agent Rush** — also unrelated.
 - **AgentCrush ≠ a battle-arena or community-vote leaderboard.** Scores come from documented signal weights, not opinion polls.
-- **AgentCrush ≠ "built on x402" or "built on ERC-8004"** or any other single protocol. It is **protocol-neutral** and tracks across many of those protocols simultaneously.
+- **AgentCrush ≠ "built on x402" or "built on ERC-8004"** or any other single protocol. It is **cross-protocol** and tracks across many of those protocols simultaneously.
 - **AgentCrush ≠ "the trust layer"** at the protocol level. That framing belongs to ERC-8004 / Kite / similar. AgentCrush reads their signals and surfaces them.
 
 ## Four category indices

@@ -9,7 +9,6 @@
 
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import { apiOk, apiNotFound, corsPreflight } from '@/lib/api-response'
-import { FLOOR } from '@/lib/stats'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -26,7 +25,7 @@ const METHODOLOGY = {
       { key: 'lmarena_score',     label: 'LMArena',         weight: 25, note: 'Bradley-Terry capability score from chat.lmarena.ai.', formula: 'LEAST(100, ROUND((MAX(arena_score) − 700) / 8))' },
       { key: 'derivatives_score', label: 'HF Derivatives',  weight: 20, note: 'Count of fine-tunes / downstream models per base, counted from tags.', formula: 'LEAST(100, ROUND(LOG10(SUM(derivatives_count)) × 25))' },
       { key: 'citations_score',   label: 'Paper Citations', weight: 15, note: 'Semantic Scholar citation counts on canonical lab papers.', formula: 'LEAST(100, ROUND(LOG10(SUM(citation_count)) × 16))' },
-      { key: 'deployment_score',  label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables. The moat signal.', formula: 'LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))' },
+      { key: 'deployment_score',  label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables.', formula: 'LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))' },
     ],
     evidence_ready_rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
     limitations: [
@@ -89,7 +88,7 @@ const METHODOLOGY = {
     evidence_ready_rule: 'Multi-signal coverage threshold OR top-100 ranked OR single signal ≥ 90 with ≥ 2 corroborating signals > 50.',
     limitations: [
       'Methodology weights computed dynamically per agent (active_weight_total) rather than fixed.',
-      `Universal ranking includes ${FLOOR.indexed}+ agents; evidence_ready subset is the public-rank list.`,
+      'The universal ranking includes every tracked agent; only the evidence_ready subset is ranked publicly.',
     ],
   },
 }

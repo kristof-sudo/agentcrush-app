@@ -4,7 +4,7 @@
  * Ranked model families with composite score, sub-scores, and raw signals.
  * Methodology v1.4-with-deployment: HF (30%) + derivatives (20%) + LMArena
  * (25%) + citations (15%) + deployment (10%). Deployment is the cross-protocol
- * agent-economy moat signal — unique to AgentCrush.
+ * agent-economy signal.
  *
  * Query params:
  *   ?limit=N            — top N rows (default 25, max 100)

@@ -61,7 +61,7 @@ const SIGNAL_SOURCES = [
   { name: 'LMArena',         weight: 25, status: 'live', note: 'Bradley-Terry capability score from chat.lmarena.ai.' },
   { name: 'HF Derivatives',  weight: 20, status: 'live', note: 'Fine-tunes / downstream models per base. LOG10(sum) × 25.' },
   { name: 'Paper Citations', weight: 15, status: 'live', note: 'Semantic Scholar citation counts on canonical lab papers.' },
-  { name: 'Deployment',      weight: 10, status: 'live', note: 'Cross-protocol agent-economy mentions across 6 source tables. The moat signal.' },
+  { name: 'Deployment',      weight: 10, status: 'live', note: 'Cross-protocol agent-economy mentions across 6 source tables.' },
 ]
 
 async function fetchData() {

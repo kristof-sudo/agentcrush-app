@@ -98,9 +98,7 @@ export default async function MethodologyLaunchFindingsPage() {
     <main className="mx-auto max-w-3xl px-4 py-12 md:px-6 text-[#eef0f5]">
 
       <p className="text-[13px] font-mono text-[#7a8296] mb-6">
-        <Link href="/labs" className="hover:text-[#a3a9b8] transition-colors">Labs</Link>
-        <span className="mx-2 text-[#7a8296]">/</span>
-        <Link href="/labs" className="hover:text-[#a3a9b8] transition-colors">Findings</Link>
+        <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology</Link>
         <span className="mx-2 text-[#7a8296]">/</span>
         Methodology v1 Launch
       </p>
@@ -276,7 +274,6 @@ export default async function MethodologyLaunchFindingsPage() {
       </section>
 
       <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
-        <Link href="/labs" className="hover:text-[#a3a9b8] transition-colors">All Labs →</Link>
         <Link href="/methodology" className="hover:text-[#a3a9b8] transition-colors">Methodology →</Link>
         <Link href="/blog" className="hover:text-[#a3a9b8] transition-colors">Blog →</Link>
       </div>
