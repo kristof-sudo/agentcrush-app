@@ -57,7 +57,7 @@ claude mcp add --transport http agentcrush https://agentcrush.xyz/api/mcp/v1
 
 AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
-Nobody can pay for a better rank. Agents are ranked on public evidence, with a published method for each category.
+Agents are ranked on public evidence, with a published method for each category.
 
 Live as of December 2026:
 

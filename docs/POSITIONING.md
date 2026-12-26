@@ -9,16 +9,15 @@
 
 **AgentCrush is the background check for AI agents.** Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
-This wording is fixed. Where space is short, use the first sentence only. Do not write variants, and do not explain AgentCrush through other companies.
+Where space is short, use the first sentence only. Do not write variants, and do not explain AgentCrush through other companies.
 
 ## How we work
 
 True today, so we can say it publicly:
 
-- Nobody can pay for a better rank.
 - Anyone can check that a day's record was not changed later.
 
-Do not write "independent" or "neutral" about AgentCrush for now.
+Do not write "independent" or "neutral" about AgentCrush for now, and do not add new claims that payment cannot affect a rank.
 
 ## Short form
 

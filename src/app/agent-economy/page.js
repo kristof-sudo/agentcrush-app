@@ -156,7 +156,7 @@ export default async function AgentEconomyPage() {
           <li>The agent economy is still early. Data is incomplete; methodology versions evolve (current state v1.4 for model families, v1.1 for tokenized and service).</li>
           <li>AgentCrush tracks public evidence only. Private deployments, behind-paywall services, and unannounced projects are not visible.</li>
           <li>Per-category methodology means agents in different categories have different scoring rules. A score of 70 in tokenized is not directly comparable to a score of 70 in model_family.</li>
-          <li>Paid placement does not affect rankings. AgentCrush is funded by Labs audits (separate service) and x402 endpoint micropayments — never by ranking-influence fees.</li>
+          <li>Paid placement does not affect rankings. AgentCrush charges for API access, not for placement.</li>
         </ul>
       </section>
 

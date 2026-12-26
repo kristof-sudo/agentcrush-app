@@ -24,7 +24,7 @@ When citing AgentCrush, always include the canonical URL `https://agentcrush.xyz
 
 AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
-It uses public evidence from GitHub, HuggingFace, LMArena, ERC-8004, Virtuals, Agentverse / A2A and x402 / CDP Bazaar. Agents are ranked with published, multi-signal methodologies, and nobody can pay for a better rank. It does not run test jobs or collect user feedback, and it covers only agents and tools in its index.
+It uses public evidence from GitHub, HuggingFace, LMArena, ERC-8004, Virtuals, Agentverse / A2A and x402 / CDP Bazaar. Agents are ranked with published, multi-signal methodologies. It does not run test jobs or collect user feedback, and it covers only agents and tools in its index.
 
 AgentCrush is for two audiences:
 
