@@ -15,6 +15,7 @@
  * Cache: 1h. CORS-open. Intentionally free.
  */
 
+import { MODEL_FAMILY_DATA_AS_OF, MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import { createClient } from '@supabase/supabase-js'
 
 export const runtime = 'nodejs'
@@ -95,6 +96,8 @@ export async function GET(req) {
       meta: {
         count:               rows.length,
         evidence_only:       evidenceOnly,
+        data_as_of:          MODEL_FAMILY_DATA_AS_OF,
+        data_note:           MODEL_FAMILY_DATA_NOTE,
         methodology_version: 'v1.4-with-deployment',
         weights: {
           hf:           0.30,

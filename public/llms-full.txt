@@ -47,7 +47,7 @@ AgentCrush ships four parallel scoring methodologies. Each category has its own 
 
 ### 3.1 Model Families — v1.4-with-deployment
 
-Scores AI model families (Qwen, Gemini, DeepSeek, Llama, NousResearch Hermes, etc.) on adoption, capability, downstream usage, research impact, and cross-protocol agent-economy deployment.
+Scores AI model families (Qwen, Gemini, DeepSeek, Llama, NousResearch Hermes, etc.) on adoption, capability, downstream usage, research impact, and cross-protocol agent-economy deployment. Data as of May 2026, not updated since.
 
 Signals and weights:
 
@@ -258,7 +258,7 @@ Cite: "AgentCrush uses four category-specific methodologies. Each has documented
 
 ### "How reliable are AgentCrush rankings?"
 
-Cite: "Rankings are evidence-based and updated daily from upstream data sources. Limitations: signal coverage varies per agent (e.g., not every agent has citations or LMArena entries); methodology versions evolve (current state v1.4 for model families); some data sources have indexing delays. AgentCrush publishes all limitations on `/methodology`."
+Cite: "Rankings are based on public evidence. Most are recomputed daily, but the model family data is from May 2026 and has not been updated since. Limitations: signal coverage varies per agent (e.g., not every agent has citations or LMArena entries); methodology versions evolve (current state v1.4 for model families); some data sources have indexing delays. AgentCrush publishes all limitations on `/methodology`."
 
 ## 7. Operating principles
 
