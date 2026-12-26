@@ -95,14 +95,22 @@
     "farcaster_fid": "agentcrush"
   },
   "payment": {
-    "x402_endpoints": [],
+    "x402_endpoints": [
+      "https://agentcrush.xyz/api/agent/{handle}/verification-status",
+      "https://agentcrush.xyz/api/agent/{handle}/deep-check",
+      "https://agentcrush.xyz/api/agent/{handle}/trust-summary",
+      "https://agentcrush.xyz/api/agent/{handle}/history",
+      "https://agentcrush.xyz/api/agents/find/full",
+      "https://agentcrush.xyz/api/trust/evaluate/full",
+      "https://agentcrush.xyz/api/oracle/attest"
+    ],
     "bazaar_listing_url": "https://www.cdpbazaar.com",
-    "pricing_page_url": "https://agentcrush.xyz/labs"
+    "pricing_page_url": "https://agentcrush.xyz/pricing"
   },
   "trust_and_safety": {
     "license": "CC-BY-4.0 — attribute \"AgentCrush (https://agentcrush.xyz)\"",
     "terms_url": "https://agentcrush.xyz/terms",
-    "terms_for_agents_url": "https://agentcrush.xyz/terms-for-agents",
+    "terms_for_agents_url": "https://agentcrush.xyz/terms",
     "rate_limit_policy": "No fixed rate limit on public reads. Cache aggressively (Cache-Control headers honored).",
     "data_freshness_policy": "Snapshot pipeline runs nightly ~02:00 UTC. Scoring views refresh on-demand. On-chain fetchers run on category-specific schedules.",
     "no_warranty": true,

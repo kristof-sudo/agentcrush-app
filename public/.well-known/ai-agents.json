@@ -73,7 +73,7 @@
   "standards_pending": [
     {
       "name": "A2A (Agent-to-Agent) protocol",
-      "status": "endpoint planned",
+      "status": "live at https://agentcrush.xyz/api/a2a/v1, card at /.well-known/agent-card.json",
       "reference": "https://google-a2a.github.io/A2A/"
     },
     {
@@ -156,11 +156,19 @@
       "auth": "none",
       "tools": [
         "search_agents",
-        "get_agent",
-        "get_ranking",
-        "get_methodology",
+        "get_agent_details",
+        "get_agent_history",
         "compare_agents",
-        "get_agent_economy_summary"
+        "list_categories",
+        "get_category_ranking",
+        "get_methodology",
+        "get_agent_trust",
+        "verify_counterparty",
+        "get_top_movers",
+        "get_protocol_adoption",
+        "get_agent_changes",
+        "get_ecosystem_summary",
+        "find_agents"
       ]
     },
     "openapi": "https://agentcrush.xyz/api/openapi.json",
@@ -226,7 +234,7 @@
     "data_freshness": "Snapshot pipeline runs nightly (~02:00 UTC). Live signal endpoints reflect latest scoring view; on-chain fetchers run on category-specific schedules.",
     "data_provenance": "Every JSON response and every page carries source URLs to the upstream signal (HuggingFace, LMArena, on-chain registries, etc.)",
     "license": "CC-BY-4.0 — attribute \"AgentCrush (https://agentcrush.xyz)\". Cite the source_url returned in _attribution when passing data downstream.",
-    "terms_for_agents": "https://agentcrush.xyz/terms-for-agents",
+    "terms_for_agents": "https://agentcrush.xyz/terms",
     "no_paid_placement": "Paid placement does not affect rankings. Methodology and weights are publicly disclosed.",
     "limitations": [
       "Tracks public evidence only.",
