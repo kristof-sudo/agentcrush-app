@@ -24,6 +24,7 @@ import { createClient } from '@supabase/supabase-js'
 import { findAgents } from '@/lib/agent-find'
 import { trackHit } from '@/lib/telemetry'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
+import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { FLOOR } from '@/lib/stats'
 
 export const dynamic = 'force-dynamic'
@@ -329,7 +330,7 @@ const TOOLS = [
         days_requested:   { type: 'integer' },
         snapshot_count:   { type: 'integer' },
         tracked_since:    { type: 'string', description: 'First day in the returned window (YYYY-MM-DD).' },
-        alive_days_pct:   { type: 'integer', description: 'Share of returned days the agent was active (0-100).' },
+        alive_days_pct:   { type: ['number', 'null'], description: 'Share of days with an activity reading on which the agent was active (0-100). Null when no day has a reading.' },
         history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive. Legacy rows (oldest days, from the earlier snapshot table) add source:"legacy", anchored:false and have alive:null.' },
         coverage_note:    { type: 'string', description: 'Present when legacy rows are included: what those rows can and cannot show, and the known gap in the record.' },
         verify:           { type: 'string', description: 'How to get an on-chain proof for any day.' },
@@ -817,7 +818,7 @@ async function tool_get_agent_history(args) {
   since.setDate(since.getDate() - days)
   const { data: rows } = await snapshotDb()
     .from('agent_snapshots')
-    .select('snapshot_date, rank, score, is_alive')
+    .select('snapshot_date, rank, score, is_alive, activity_rule, activity_rebuilt')
     .eq('agent_id', agent.id)
     .gte('snapshot_date', since.toISOString().slice(0, 10))
     .order('snapshot_date', { ascending: true })
@@ -827,7 +828,7 @@ async function tool_get_agent_history(args) {
     date: r.snapshot_date,
     rank: r.rank,
     score_total: r.score ?? 0,
-    alive: r.is_alive,
+    alive: recordedActivity(r),
   }))
 
   // G-23 (a): days before agent_snapshots began live in the legacy table agent_daily_snapshots.
@@ -846,8 +847,7 @@ async function tool_get_agent_history(args) {
     legacy = legacyHistoryRows(lrows, modern)
   }
   const history = [...legacy, ...modern]
-  const observed = history.filter((h) => h.alive !== null && h.alive !== undefined)
-  const aliveDays = observed.filter((h) => h.alive).length
+  const activity = summarizeActivity(rows)
 
   // Summary/trend from the current snapshot series only: legacy global_rank/score_total come from a
   // different table and may not be on the same scale (not verified), so they are never mixed into the trend.
@@ -867,10 +867,13 @@ async function tool_get_agent_history(args) {
     days_requested: days,
     snapshot_count: history.length,
     tracked_since: history[0]?.date ?? null,
-    alive_days_pct: observed.length ? Math.round((aliveDays / observed.length) * 100) : null,
+    alive_days_pct: activity.pct,
     history,
     verify: `Days from ${MODERN_SNAPSHOTS_START} on are part of that day's Merkle root; proof for one day: https://agentcrush.xyz/api/verify/agent/${agent.handle}?date=YYYY-MM-DD (days without a stored anchor have no proof).`,
-    ...(legacy.length ? { coverage_note: LEGACY_COVERAGE_NOTE } : {}),
+    ...(legacy.length || activity.rebuilt
+      ? { coverage_note: [legacy.length ? LEGACY_COVERAGE_NOTE : null, activity.rebuilt ? REBUILT_ACTIVITY_NOTE : null].filter(Boolean).join(' ') }
+      : {}),
+    activity_days_observed: activity.observed,
     summary: {
       rank_start: series[0]?.rank ?? null,
       rank_current: series[series.length - 1]?.rank ?? null,
@@ -891,7 +894,7 @@ async function agentOnDate(agent, date) {
   const sdb = snapshotDb()
   const [{ data: rows, error: rowErr }, { data: anchors, error: anchorErr }] = await Promise.all([
     sdb.from('agent_snapshots')
-      .select('snapshot_date, rank, score, is_alive')
+      .select('snapshot_date, rank, score, is_alive, activity_rule, activity_rebuilt')
       .eq('agent_id', agent.id)
       .eq('snapshot_date', date)
       .limit(1),
@@ -930,7 +933,8 @@ async function agentOnDate(agent, date) {
     observed: true,
     rank: row.rank,
     score_total: row.score ?? 0,
-    alive: row.is_alive,
+    alive: recordedActivity(row),
+    ...(row.activity_rule == null ? { recorded_flag: row.is_alive, activity_note: REBUILT_ACTIVITY_NOTE } : {}),
     anchored: Boolean(anchor),
     merkle_root: anchor?.merkle_root ?? null,
     tx_hash: anchor?.tx_hash ?? null,
@@ -1099,7 +1103,7 @@ async function trackRecord(handle) {
     if (!agent) return null
     const [{ data: rows }, { data: firstAnchor }] = await Promise.all([
       sdb.from('agent_snapshots')
-        .select('snapshot_date, rank, is_alive')
+        .select('snapshot_date, rank, is_alive, activity_rule, activity_rebuilt')
         .eq('agent_id', agent.id)
         .order('snapshot_date', { ascending: true })
         .limit(2000),
@@ -1110,6 +1114,7 @@ async function trackRecord(handle) {
     ])
     if (!rows?.length) return { days_observed: 0, note: 'No daily snapshots recorded for this agent yet.' }
     const ranks = rows.map((r) => r.rank).filter((r) => Number.isFinite(r))
+    const activity = summarizeActivity(rows)
     const first = rows[0].snapshot_date
     const last = rows[rows.length - 1].snapshot_date
     const spanDays = Math.round((Date.parse(last) - Date.parse(first)) / 86400000) + 1
@@ -1119,7 +1124,9 @@ async function trackRecord(handle) {
       last_snapshot_date: last,
       days_observed: rows.length,
       days_missing_in_span: Math.max(0, spanDays - rows.length),
-      alive_days_pct: Math.round((rows.filter((r) => r.is_alive).length / rows.length) * 100),
+      alive_days_pct: activity.pct,
+      activity_days_observed: activity.observed,
+      ...(activity.rebuilt ? { activity_note: REBUILT_ACTIVITY_NOTE } : {}),
       best_rank: ranks.length ? Math.min(...ranks) : null,
       worst_rank: ranks.length ? Math.max(...ranks) : null,
       anchored_on_base_since: anchorStart ? (anchorStart > first ? anchorStart : first) : null,

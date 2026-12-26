@@ -1,3 +1,5 @@
+import { activityOf } from './activity.js'
+
 /**
  * verifyCounterparty — the pre-transaction question, answered in one call:
  * "should my agent deal with this counterparty right now?"
@@ -44,7 +46,8 @@ export function decide({ tier, alive, walletBinding = null }) {
 export function reasonCodes({ tier, verified, alive, walletBinding = null }) {
   const codes = []
   if (tier === 'archived') codes.push('archived')
-  if (!alive) codes.push('not_alive')
+  if (alive === false) codes.push('not_alive')
+  if (alive === null) codes.push('activity_unknown')
   if (!verified) codes.push('unverified')
   if (tier !== 'evidence_ranked' && tier !== 'archived') codes.push('awaiting_evidence')
   if (walletBinding === 'mismatch') codes.push('wallet_address_mismatch')
@@ -67,7 +70,8 @@ export function decisionReason({ decision, tier, verified, alive, walletBinding 
   }
   const parts = []
   if (walletBinding === 'mismatch') parts.push('advertised payment address differs from the on-chain ERC-8004 registered owner — confirm the payTo address via the agent’s official channels before sending funds')
-  if (!alive) parts.push('no public activity signal in 30+ days — verify the endpoint responds before sending funds')
+  if (alive === null) parts.push('we hold no current activity signal for it, so we cannot say whether it is active')
+  if (alive === false) parts.push('no public activity signal in 30+ days — verify the endpoint responds before sending funds')
   if (tier !== 'evidence_ranked') parts.push('not yet evidence-ranked (awaiting sufficient verifiable signals)')
   if (!verified) parts.push('identity unverified on AgentCrush')
   return `Proceed with caution: ${parts.join('; ')}.`
@@ -84,7 +88,7 @@ export async function verifyCounterparty(supabase, rawHandle) {
 
   const { data: agent, error: agentErr } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier, verified, visibility_score, reputation_score, activity_status, last_event_at, github_pushed_at')
+    .select('id, handle, display_name, tier, verified, visibility_score, reputation_score, github_url, github_pushed_at, github_checked_at, last_event_at')
     .ilike('handle', handle)
     .maybeSingle()
   if (agentErr) return { error: 'Database error.', status: 500 }
@@ -101,8 +105,7 @@ export async function verifyCounterparty(supabase, rawHandle) {
   const score = ranking?.score_total ?? (agent.visibility_score ?? 0) + (agent.reputation_score ?? 0)
   const tier = agent.tier ?? null
   const verified = agent.verified === true
-  const alive = agent.activity_status === 'active'
-  const sig = [agent.last_event_at, agent.github_pushed_at].filter(Boolean).sort()
+  const { active: alive, last_signal_at: lastSignalAt } = activityOf(agent)
 
   // Guard v1 wallet-binding (SR-H2): 'match' | 'mismatch' | null (no data).
   // View is empty until the migration applies / registrations grow — the
@@ -132,7 +135,7 @@ export async function verifyCounterparty(supabase, rawHandle) {
     reason_codes: reasonCodes({ tier, verified, alive, walletBinding }),
     wallet_binding: walletBinding,
     trust: { score, tier, verified, rank: ranking?.global_rank ?? null },
-    liveness: { alive, last_code_or_event_signal_at: sig[sig.length - 1] || null },
+    liveness: { alive, last_code_or_event_signal_at: lastSignalAt },
     checked_at: new Date().toISOString(),
     profile_url: `https://agentcrush.xyz/agent/${encodeURIComponent(agent.handle)}`,
     deeper: Object.fromEntries(

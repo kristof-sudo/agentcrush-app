@@ -26,7 +26,7 @@ const CHECK_OUTPUT = {
   reason: { type: 'string' },
   reason_codes: { type: 'array', items: { type: 'string' } },
   rank: nullable('number', 'Position in the AgentCrush index.'),
-  active_last_30_days: nullable('boolean', 'A public activity signal was seen in the last 30 days.'),
+  active_last_30_days: nullable('boolean', 'A public activity signal was seen in the last 30 days. null = no current signal held, so unknown.'),
   last_activity_at: nullable('string'),
   days_observed: nullable('number'),
   active_days_pct: nullable('number', 'Share of observed days with an activity signal (0-100).'),
@@ -70,7 +70,7 @@ export const ASSISTANT_TOOLS = [
             type: 'object',
             properties: {
               handle: { type: 'string' }, name: { type: 'string' }, tagline: nullable('string'), category: nullable('string'),
-              enough_evidence_to_rank: { type: 'boolean' }, active_last_30_days: { type: 'boolean' },
+              enough_evidence_to_rank: { type: 'boolean' }, active_last_30_days: nullable('boolean', 'null = no current activity signal held, so unknown.'),
               website_url: nullable('string'), profile_url: { type: 'string' },
             },
           },
@@ -222,7 +222,7 @@ async function find(core, { q, alive }) {
       tagline: c.tagline ?? null,
       category: c.primary_category ?? null,
       enough_evidence_to_rank: c.tier === 'evidence_ranked',
-      active_last_30_days: c.liveness === 'alive',
+      active_last_30_days: c.liveness === 'unknown' ? null : c.liveness === 'alive',
       website_url: c.website_url ?? null,
       profile_url: c.profile_url,
     })),
@@ -237,7 +237,7 @@ async function history(core, { handle, days, date }) {
   const base = { tracked: true, handle: r.handle, name: r.name ?? null, profile_url: r.profile_url ?? null }
   if (date) {
     const d = r.on_date
-    return { ...base, on_date: { date: d.date, observed: d.observed, rank: d.rank ?? null, active: d.alive ?? null, verify_url: d.proof_url ?? null }, note: d.note ?? null }
+    return { ...base, on_date: { date: d.date, observed: d.observed, rank: d.rank ?? null, active: d.alive ?? null, verify_url: d.proof_url ?? null }, note: [d.note, d.activity_note].filter(Boolean).join(' ') || null }
   }
   return {
     ...base,

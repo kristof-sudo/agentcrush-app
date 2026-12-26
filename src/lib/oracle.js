@@ -15,6 +15,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { createPrivateKey, createPublicKey, sign } from 'crypto'
+import { activityOf } from './activity.js'
 
 export const ORACLE_VERSION = 'agentcrush.attestation.v1'
 export const SUPPORTED_METRICS = ['liveness', 'tier', 'ghost_index']
@@ -117,22 +118,21 @@ export async function buildStatement({ metric, handle }) {
   if (!handle) return { status: 400, error: `metric '${metric}' requires ?handle=` }
   const { data: agent } = await supabase
     .from('agents')
-    .select('handle, display_name, tier, verified, claim_status, activity_status, last_event_at')
+    .select('handle, display_name, tier, verified, claim_status, github_url, github_pushed_at, github_checked_at, last_event_at')
     .eq('handle', handle)
     .maybeSingle()
   if (!agent) return { status: 404, error: `Agent '${handle}' not found in AgentCrush index` }
 
   if (metric === 'liveness') {
-    const isAlive = agent.activity_status === 'active' ||
-      (agent.last_event_at && new Date(agent.last_event_at) > new Date(Date.now() - 30 * 86400000))
+    const activity = activityOf(agent)
     return {
       status: 200,
       statement: {
         ...base,
         subject: agent.handle,
         value: {
-          liveness: isAlive ? 'alive' : 'ghost',
-          last_activity: agent.last_event_at ?? null,
+          liveness: activity.active === null ? 'unknown' : activity.active ? 'alive' : 'ghost',
+          last_activity: activity.last_signal_at,
           window_days: 30,
         },
         source: `https://agentcrush.xyz/agent/${agent.handle}`,

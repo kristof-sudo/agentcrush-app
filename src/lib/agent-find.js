@@ -12,8 +12,8 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { activityOf } from './activity.js'
 
-const ALIVE_WINDOW_DAYS = 30
 
 export const FIND_RAILS = ['x402', 'mcp', 'erc8004', 'ap2', 'erc8183_acp', 'agentic_market_bazaar']
 
@@ -25,11 +25,8 @@ function db() {
 }
 
 function livenessOf(agent) {
-  if (agent.activity_status === 'active') return 'alive'
-  if (agent.last_event_at && Date.now() - new Date(agent.last_event_at).getTime() < ALIVE_WINDOW_DAYS * 86400000) {
-    return 'alive'
-  }
-  return 'ghost'
+  const { active } = activityOf(agent)
+  return active === null ? 'unknown' : active ? 'alive' : 'ghost'
 }
 
 function railsOf(agent) {
@@ -39,7 +36,7 @@ function railsOf(agent) {
 }
 
 const SELECT_COLS =
-  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, activity_status, last_event_at, visibility_score, reputation_score, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
+  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, github_pushed_at, github_checked_at, last_event_at, visibility_score, reputation_score, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
 
 /**
  * @param {object} opts
