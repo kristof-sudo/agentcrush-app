@@ -38,6 +38,12 @@ export async function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS })
 }
 
+// Shares only: this endpoint does not publish how many agents are tracked.
+const pct = (part, whole) => (whole > 0 && part != null ? Math.round((part / whole) * 1000) / 10 : null)
+const shares = (breakdown) => Object.fromEntries(
+  Object.entries(breakdown ?? {}).map(([category, c]) => [category, { liveness: c.liveness }])
+)
+
 export async function GET(req) {
   trackHit('/api/ghost-index/v1', req, 'free_200')
   const { searchParams } = new URL(req.url)
@@ -72,7 +78,7 @@ export async function GET(req) {
     // History
     const { data: history } = await supabase
       .from('ghost_index_daily')
-      .select('snapshot_date, liveness_score, total_agents, alive_agents')
+      .select('snapshot_date, liveness_score')
       .order('snapshot_date', { ascending: false })
       .limit(historyDays)
 
@@ -94,15 +100,9 @@ export async function GET(req) {
       ghost_index: {
         liveness_score:       liveness,
         sentiment,
-        total_agents:         current.total_agents,
-        alive_agents:         current.alive_agents,
-        ghost_agents:         current.ghost_agents,
         delta_7d:             delta7d,
-        category_breakdown:   current.category_breakdown ?? {},
-        tier_breakdown: {
-          evidence_ranked: current.evidence_ranked,
-          indexed_only:    current.indexed_only,
-        },
+        category_breakdown:   shares(current.category_breakdown),
+        evidence_ranked_pct:  pct(current.evidence_ranked, current.total_agents),
         computed_at:          current.computed_at ?? current.snapshot_date,
         methodology_version:  current.methodology_version ?? 'v1.0',
       },
@@ -114,8 +114,6 @@ export async function GET(req) {
       history: (history || []).map(r => ({
         date:            r.snapshot_date,
         liveness_score:  Number(r.liveness_score),
-        total_agents:    r.total_agents,
-        alive_agents:    r.alive_agents,
       })),
       methodology_url: 'https://agentcrush.xyz/methodology#ghost-index',
       source_url:      'https://agentcrush.xyz/ghost-index',

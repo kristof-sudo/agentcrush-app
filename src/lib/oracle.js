@@ -93,7 +93,7 @@ export async function buildStatement({ metric, handle }) {
   if (metric === 'ghost_index') {
     const { data: gi } = await supabase
       .from('ghost_index_daily')
-      .select('snapshot_date, liveness_score, total_agents, alive_agents')
+      .select('snapshot_date, liveness_score')
       .order('snapshot_date', { ascending: false })
       .limit(1)
       .maybeSingle()
@@ -105,8 +105,6 @@ export async function buildStatement({ metric, handle }) {
         subject: 'agentcrush-index',
         value: {
           liveness_score: Number(gi.liveness_score),
-          alive_agents: gi.alive_agents,
-          total_agents: gi.total_agents,
           as_of: gi.snapshot_date,
         },
         source: 'https://agentcrush.xyz/api/ghost-index/v1',
