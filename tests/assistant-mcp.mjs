@@ -136,6 +136,12 @@ try {
         assert.equal(r.handle, 'tool-server', handle)
       }
     })
+    await test('an address on an archived copy points to the current entry; a closed agent is still rejected', async () => {
+      const twin = (await call('verify_counterparty', { handle: 'https://twin.example.org' })).structuredContent
+      assert.equal(twin.decision, null)
+      assert.deepEqual(twin.suggestions.map((s) => s.handle), ['twin'])
+      assert.equal((await call('verify_counterparty', { handle: 'https://closed.example.org' })).structuredContent.decision, 'reject')
+    })
     await test('lookalike, deeper and shared addresses never get a verdict', async () => {
       for (const handle of ['https://tool.example.org.evil.com', 'https://tool.example.org@evil.com/', 'https://github.com/acme/tool-server/tree/main/other', 'https://eviltool.example.org']) {
         assert.equal((await call('verify_counterparty', { handle })).structuredContent.decision, null, handle)
