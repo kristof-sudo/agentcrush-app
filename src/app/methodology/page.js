@@ -1,3 +1,4 @@
+import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
 
@@ -44,6 +45,7 @@ const METHODOLOGY = [
     ],
     rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
     limitations: [
+      `${MODEL_FAMILY_DATA_NOTE} The sources stopped updating.`,
       'Covers the big-10 model families (OpenAI, Claude, Gemini, Llama, Qwen, DeepSeek, Mistral, Grok, Cohere, Hermes). New families enter the view as soon as they leave public signals.',
       'Paper citations follow Semantic Scholar indexing — recently published papers can take weeks to register.',
       'Deployment counts measure family-level adoption breadth, not deployment of one specific variant. Read them as reach, not precision.',
@@ -410,7 +412,7 @@ export default async function MethodologyHubPage() {
                 <div key={s.label} className="grid grid-cols-[auto_1fr] md:grid-cols-[200px_64px_1fr] gap-3 rounded-lg border border-white/[0.08] bg-white/[0.015] px-4 py-3">
                   <span className="text-[15px] font-medium text-[#eef0f5]">{s.label}</span>
                   <span className="text-[13px] font-mono tabular-nums text-[#a3a9b8] hidden md:inline">{s.weight != null ? `${s.weight}%` : 'dynamic'}</span>
-                  <div className="text-[13px] text-[#a3a9b8] leading-relaxed">
+                  <div className="min-w-0 break-words text-[13px] text-[#a3a9b8] leading-relaxed">
                     <span className="block md:hidden text-[12px] font-mono text-[#a3a9b8] mb-1">{s.weight != null ? `${s.weight}% weight` : 'dynamic weight'}</span>
                     <span>{s.note}</span>
                     <code className="block mt-1.5 px-2 py-1 bg-[#11141c] text-[#7a8296] rounded font-mono text-[12px] overflow-x-auto">{s.formula}</code>

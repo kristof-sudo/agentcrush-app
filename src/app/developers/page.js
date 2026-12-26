@@ -86,11 +86,11 @@ export default function DevelopersPage() {
             Works in Claude, ChatGPT, Codex, Cursor and any app that supports MCP. Read-only, 14 tools.
           </p>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <div className="mb-2 text-[13px] text-[#7a8296]">Claude Code</div>
               <Code>{'claude mcp add --transport http agentcrush \\\n  https://agentcrush.xyz/api/mcp/v1'}</Code>
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="mb-2 text-[13px] text-[#7a8296]">Any MCP config</div>
               <Code>{'{\n  "mcpServers": {\n    "agentcrush": { "url": "https://agentcrush.xyz/api/mcp/v1" }\n  }\n}'}</Code>
             </div>
