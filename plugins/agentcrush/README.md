@@ -33,7 +33,8 @@ The plugin runs no code on your machine and has no hooks.
 ## What it sends
 
 Only the tool call: the name, web address, search keyword or date you asked about. Anything after `?` or `#` in an
-address is ignored. It does not receive your
+address is ignored. For something AgentCrush does not track, its server contacts the address you gave,
+or looks up the name in the official MCP registry. It never calls a tool there. It does not receive your
 conversation or files. The server keeps standard request logs for 14 days. See the
 [privacy policy](https://agentcrush.xyz/privacy).
 
@@ -42,7 +43,8 @@ conversation or files. The server keeps standard request logs for 14 days. See t
 - A result describes public signals AgentCrush observed. It is not a guarantee.
 - AgentCrush does not test agents or tools itself and does not collect user reviews.
 - Something that is not tracked is unknown, not bad. Tool servers are few so far.
-- An address matches only the website or code repository on record, not a server's connection address.
+- An address matches only the website or code repository on record, not a server's connection address. For
+  other addresses you get live facts instead of a verdict.
 - The index includes some agents that have their own crypto token. The plugin cannot pay, trade or
   move money. A fingerprint of each day's record is published on a public blockchain, so
   later changes to that record can be detected.

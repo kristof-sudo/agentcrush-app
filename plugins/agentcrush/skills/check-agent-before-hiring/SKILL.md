@@ -27,7 +27,9 @@ Do not use it for people, companies, ordinary libraries or ordinary websites.
 - `caution`: tell the user the reason in one sentence and continue only if they agree.
 - `reject`: advise against it, say why, and offer alternatives from `find_agents`.
 - **Not tracked / not found:** say "AgentCrush has no record of it". That means unknown, not bad.
-  If similar names come back, ask whether the user meant one of them.
+  If similar names come back, ask whether the user meant one of them. If `live_check` is filled, pass on its
+  `summary`: whether the address answers and who published it. It is not a verdict, and a working server
+  can still be the wrong one, so name the publisher.
 
 - **Activity unknown** (`active_last_30_days` is null): say it is unknown. Do not call it inactive.
 

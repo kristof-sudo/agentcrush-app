@@ -1,24 +1,14 @@
 /**
  * Shared index stats — single source of truth for headline numbers.
  *
- * Two tiers:
- *  - getIndexStats(): live counts from Supabase, for server components that
- *    render exact numbers (glossary, agent-economy). Cached per-request via
- *    React cache(); pages should set `revalidate` for ISR.
- *  - FLOOR: conservative floors for static copy (metadata descriptions,
- *    API methodology strings) that cannot await a query. Floors are safe to
- *    under-state and stay true as the index grows — phrase as "over X" / "X+".
+ * getIndexStats(): live counts from Supabase, for server components. Cached per-request
+ * via React cache(); pages should set `revalidate` for ISR.
  *
- * Update FALLBACK/FLOOR only when the live index crosses a new threshold.
+ * Don't publish the number of agents we track. Show a share or nothing.
  */
 
 import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
-
-export const FLOOR = {
-  indexed: '1,400',
-  evidenceRanked: '240',
-}
 
 // Used when Supabase is unreachable (build without env, outage).
 // Updated 2026-11-02: live-verified 2026-11-02 — 1,457 indexed / 245 evidence-ranked / 53.9% Ghost Index.

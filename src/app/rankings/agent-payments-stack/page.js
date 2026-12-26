@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'Agent Payments Stack · AgentCrush',
   description:
-    'Neutral, evidence-ranked map of the 6-layer agent payments stack — settlement, wallets, routing, protocol, governance, application. Tracks Coinbase, Stripe, Circle, Tempo, x402, MPP, AP2, Visa, Mastercard, ERC-8004, Virtuals, Fetch Agent Launch and more.',
+    'Evidence-ranked map of the 6-layer agent payments stack — settlement, wallets, routing, protocol, governance, application. Tracks Coinbase, Stripe, Circle, Tempo, x402, MPP, AP2, Visa, Mastercard, ERC-8004, Virtuals, Fetch Agent Launch and more.',
   alternates: { canonical: 'https://agentcrush.xyz/rankings/agent-payments-stack' },
   openGraph: {
     title: 'Agent Payments Stack · AgentCrush',

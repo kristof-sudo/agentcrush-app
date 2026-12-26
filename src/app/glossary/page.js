@@ -7,7 +7,7 @@
  */
 
 import Link from 'next/link'
-import { getIndexStats, fmt } from '@/lib/stats'
+import { getIndexStats } from '@/lib/stats'
 
 export const revalidate = 3600
 
@@ -49,7 +49,7 @@ const buildTerms = (s) => [
   {
     term: 'Ghost Index',
     anchor: 'ghost-index',
-    definition: `The AgentCrush daily liveness score: what % of indexed agents show observable activity. Computed nightly from the full ${fmt(s.indexed)}-agent index. "The agent economy is ${s.ghostPct}% alive." The score is not a verdict — it reflects the accurate state of a category where many projects announce and few keep shipping. Published free at /api/ghost-index/v1.`,
+    definition: `The AgentCrush daily liveness score: what % of indexed agents show observable activity. Computed nightly from the full index. "The agent economy is ${s.ghostPct}% alive." The score is not a verdict — it reflects the accurate state of a category where many projects announce and few keep shipping. Published free at /api/ghost-index/v1.`,
     seeAlso: [{ label: 'Ghost Index page', href: '/ghost-index' }, { label: 'API', href: '/api/ghost-index/v1' }],
   },
   {
@@ -61,13 +61,13 @@ const buildTerms = (s) => [
   {
     term: 'Evidence-Ranked',
     anchor: 'evidence-ranked',
-    definition: `An agent tier in the AgentCrush index. An agent reaches evidence-ranked when it has enough verifiable signals across multiple dimensions (GitHub, social, on-chain, registry) to receive a computed composite score with a confidence tier of medium or higher. Currently ${s.evidenceRanked} of ${fmt(s.indexed)} indexed agents are evidence-ranked.`,
+    definition: `An agent tier in the AgentCrush index. An agent reaches evidence-ranked when it has enough verifiable signals across multiple dimensions (GitHub, social, on-chain, registry) to receive a computed composite score with a confidence tier of medium or higher. Currently about ${Math.round((s.evidenceRanked / s.indexed) * 100)}% of indexed agents are evidence-ranked.`,
     seeAlso: [{ label: 'Methodology', href: '/methodology' }],
   },
   {
     term: 'Indexed',
     anchor: 'indexed',
-    definition: `The base tier for agents in the AgentCrush index. An indexed agent has been discovered and profiled but lacks sufficient signals to be evidence-ranked. Profile exists; score may be zero or provisional. ~${fmt(s.baseTier)} agents are currently in this base tier.`,
+    definition: `The base tier for agents in the AgentCrush index. An indexed agent has been discovered and profiled but lacks sufficient signals to be evidence-ranked. Profile exists; score may be zero or provisional. Most agents we track are in this base tier.`,
     seeAlso: [{ label: 'Rankings', href: '/rankings' }],
   },
   {

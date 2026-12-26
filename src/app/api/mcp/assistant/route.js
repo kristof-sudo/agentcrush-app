@@ -7,6 +7,7 @@
  */
 import { GET as coreGet, POST as corePost, OPTIONS as coreOptions } from '../v1/route'
 import { ASSISTANT_INSTRUCTIONS, ASSISTANT_TOOLS, runAssistantTool } from '@/lib/mcp/assistant'
+import { liveCheck } from '@/lib/live-check'
 import { mcpCaller } from '@/lib/mcp/client'
 import { trackHit } from '@/lib/telemetry'
 
@@ -73,9 +74,13 @@ async function callTool(request, id, params) {
     if (body.error) throw new CoreError(last)
     return body.result.structuredContent
   }
+  // nginx sets x-real-ip itself; x-forwarded-for can start with anything the caller made up.
+  const caller = request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()
+  // LIVE_CHECK_OFF=1 stops all outside requests made here (used by the tests, and as an off switch).
+  const live = async (text) => (process.env.LIVE_CHECK_OFF === '1' ? null : liveCheck(text, { caller }))
   let result
   try {
-    result = await runAssistantTool(core, params.name, params.arguments || {})
+    result = await runAssistantTool(core, params.name, params.arguments || {}, live)
   } catch (e) {
     if (e instanceof CoreError) return e.response // rate limit or server error, already worded by the core
     console.error('[mcp/assistant]', params.name, e.message)
