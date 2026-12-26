@@ -7,7 +7,7 @@
  *
  * FREE. Facts only, nothing is stored. Rules and limits: src/lib/live-check.js.
  */
-import { findByAddress } from '@/lib/agent-address'
+import { trackedAt } from '@/lib/agent-address'
 import { apiBadRequest, apiError, apiOk, corsPreflight } from '@/lib/api-response'
 import { liveCheck, readInput } from '@/lib/live-check'
 import { lookupOwnRecord } from '@/lib/service-db'
@@ -19,13 +19,6 @@ export const dynamic = 'force-dynamic'
 
 const PATH = '/api/check/v1'
 const ENDPOINT = `https://agentcrush.xyz${PATH}`
-
-/** Agents we already track at this address: for those, the full record says more than a live check. null = could not look. */
-async function trackedAt(target) {
-  if (!readInput(target).url) return []
-  const { agents, error } = await findByAddress(getSupabase(), target, 'handle, name')
-  return error ? null : agents.map((a) => ({ handle: a.handle, name: a.name, profile_url: `https://agentcrush.xyz/agent/${a.handle}` }))
-}
 
 export async function OPTIONS() { return corsPreflight() }
 
@@ -43,7 +36,7 @@ export async function GET(req) {
   }
   // nginx sets x-real-ip itself; x-forwarded-for can start with anything the caller made up.
   const caller = req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()
-  const [result, tracked_agents] = await Promise.all([liveCheck(target, { caller, lookup: lookupOwnRecord }), trackedAt(target).catch(() => null)])
+  const [result, tracked_agents] = await Promise.all([liveCheck(target, { caller, lookup: lookupOwnRecord }), readInput(target).url ? trackedAt(getSupabase(), target).catch(() => null) : []])
   if (!result) {
     trackHit(PATH, req, 'free_4xx')
     const res = apiError({ status: 503, code: 'no_check_made', message: 'No check was made: too many checks at the moment, or the registry did not answer. This says nothing about the target. Try again in a minute.', endpointUrl: ENDPOINT })

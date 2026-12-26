@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import { trackedAt } from '../src/lib/agent-address.js'
 import { liveCheck, probe, publisherOf, rankMatches, readInput, registeredDomain, readQuote, readRpc } from '../src/lib/live-check.js'
 
 // ── what may be asked ──
@@ -141,6 +142,17 @@ for (const broken of [async () => { throw new Error('down') }, () => new Promise
   const r = await liveCheck(`https://mcp.notion.com/mcp/${'/'.repeat(++n)}`, { caller: `r${n}`, lookup: broken }, elsewhere)
   assert.deepEqual([r.publisher.registry_name, r.record], ['com.notion/mcp', null], 'our database is down: the registry is asked instead')
 }
+
+// ── agents we track at the address; like the database, this table refuses columns it does not have ──
+const agentsTable = (rows) => ({ from: () => {
+  let wrong
+  const q = { select(c) { wrong = c.split(',').map((x) => x.trim()).find((x) => !['handle', 'display_name', 'tier', 'website_url', 'github_url', 'status'].includes(x)); return q }, eq: () => q, or: () => q, limit: async () => (wrong ? { data: null, error: { message: `column agents.${wrong} does not exist` } } : { data: rows, error: null }) }
+  return q
+} })
+const crew = { handle: 'crew', display_name: 'Crew', tier: 'evidence_ranked', website_url: 'https://www.crew.example/', github_url: null }
+assert.deepEqual(await trackedAt(agentsTable([crew]), 'https://crew.example'), [{ handle: 'crew', name: 'Crew', archived: false, profile_url: 'https://agentcrush.xyz/agent/crew' }])
+assert.equal((await trackedAt(agentsTable([{ ...crew, tier: 'archived' }]), 'https://crew.example'))[0].archived, true)
+assert.deepEqual(await trackedAt(agentsTable([crew]), 'https://other.example'), [])
 
 // ── limits, and no answer instead of an error ──
 assert.equal(await liveCheck('http://10.0.0.1/', {}, opts), null)
