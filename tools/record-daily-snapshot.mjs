@@ -253,20 +253,19 @@ if (crossesRuleChange(SEVEN_DAYS_AGO, TODAY)) {
     console.log(`[snapshot] weekly_delta computable for ${agentUpdates.length} agents`)
 
     if (agentUpdates.length > 0) {
+      // UPDATE, not upsert: an upsert is checked as an insert first and fails on the required columns.
       let deltaWritten = 0
-      for (let i = 0; i < agentUpdates.length; i += BATCH) {
-        const batch = agentUpdates.slice(i, i + BATCH)
-        const { error: deltaErr } = await db
-          .from('agents')
-          .upsert(batch, { onConflict: 'id' })
-
-        if (deltaErr) {
-          console.error(`[snapshot] weekly_delta upsert error (batch ${i / BATCH + 1}):`, deltaErr.message)
-          // Non-fatal — partial writes are acceptable; retry next run
-        } else {
-          deltaWritten += batch.length
+      let firstError = null
+      for (let i = 0; i < agentUpdates.length; i += 20) {
+        const results = await Promise.all(agentUpdates.slice(i, i + 20).map(({ id, weekly_delta }) =>
+          db.from('agents').update({ weekly_delta }).eq('id', id)))
+        for (const { error } of results) {
+          if (error) firstError ??= error.message
+          else deltaWritten += 1
         }
       }
+      // Non-fatal: the next run writes them again
+      if (firstError) console.error(`[snapshot] weekly_delta failed for ${agentUpdates.length - deltaWritten} agents:`, firstError)
       console.log(`[snapshot] weekly_delta written for ${deltaWritten} agents`)
     } else {
       console.log('[snapshot] weekly_delta: no agents with 7-day history yet (normal for first week)')
