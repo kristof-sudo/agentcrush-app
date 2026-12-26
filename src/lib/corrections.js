@@ -7,7 +7,7 @@ export const CORRECTIONS = [
     title: 'The activity status stopped updating',
     from: '2026-06-26',
     found: '2026-12-26',
-    fixed: null,
+    fixed: '2026-12-26',
     wrong:
       'The daily "active" status did not change for any agent. It came from a label that nothing updated. Some agents were shown as active without a recent public signal, and hundreds that had pushed code in the last 30 days were recorded as not active.',
     affected:
