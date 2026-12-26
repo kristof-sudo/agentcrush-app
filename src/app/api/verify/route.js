@@ -20,6 +20,25 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 function db() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
 }
+// G-26 step 1 (Playbook/07): a past, anchored day's answer does not change, but every
+// ?date= call re-reads ~1,470 rows and re-hashes them. Keep the finished answer in memory
+// for up to 1 h (bounded), so a burst of verify calls costs one recompute. Only days before
+// today (UTC) that have an on-chain tx are cached; errors and unanchored days never are.
+// `computed_at` says when the recompute ran, so callers can see the age of the check.
+const DAY_CACHE = new Map()
+const DAY_TTL_MS = 60 * 60 * 1000
+const DAY_CACHE_MAX = 400
+function cacheGet(date) {
+  const hit = DAY_CACHE.get(date)
+  if (!hit) return null
+  if (Date.now() - hit.at > DAY_TTL_MS) { DAY_CACHE.delete(date); return null }
+  return hit.body
+}
+function cachePut(date, body) {
+  if (DAY_CACHE.size >= DAY_CACHE_MAX) DAY_CACHE.delete(DAY_CACHE.keys().next().value)
+  DAY_CACHE.set(date, { at: Date.now(), body })
+}
+
 export async function OPTIONS() { return new Response(null, { status: 204, headers: CORS }) }
 
 async function snapshotRows(supabase, date) {
@@ -52,6 +71,9 @@ export async function GET(req) {
       })
     }
 
+    const cached = cacheGet(date)
+    if (cached) return ok(cached)
+
     const { data: anchorRows } = await supabase.from('snapshot_anchors').select('*').eq('snapshot_date', date).limit(1)
     const anchor = anchorRows?.[0]
     const rows = await snapshotRows(supabase, date)
@@ -66,7 +88,7 @@ export async function GET(req) {
       return ok({ date, anchored: false, note: 'No stored anchor for this date yet; showing the root computed from live data.', computed: recomputed })
     }
     const verified = anchor.merkle_root === recomputed.merkle_root
-    return ok({
+    const body = {
       date,
       verified,
       stored_root: anchor.merkle_root,
@@ -78,7 +100,11 @@ export async function GET(req) {
       ...(anchor.archive_sha256 ? { archive_sha256: anchor.archive_sha256 } : {}),
       algo: anchor.algo,
       example_leaf: rows[0] ? { row: canonicalRow([...rows].sort((a, b) => String(a.agent_id).localeCompare(String(b.agent_id)))[0]) } : null,
-    })
+      computed_at: new Date().toISOString(),
+    }
+    const todayUtc = new Date().toISOString().slice(0, 10)
+    if (anchor.tx_hash && date < todayUtc) cachePut(date, body)
+    return ok(body)
   } catch (e) {
     return Response.json({ error: 'verify_failed', detail: String(e?.message || e) }, { status: 500, headers: CORS })
   }

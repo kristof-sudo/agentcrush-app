@@ -3,11 +3,14 @@ import Link from 'next/link'
 export const metadata = {
   title: 'Add AgentCrush to your AI assistant | AgentCrush Developers',
   description:
-    'Copy-paste setup for Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Grok, Cursor, VS Code and Goose. One free remote MCP server: check an agent before your assistant hires or pays it.',
+    'Copy-paste setup for Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Grok, Cursor, VS Code, Hermes, OpenClaw and Goose. One free remote MCP server: check an agent before your assistant hires or pays it.',
   alternates: { canonical: 'https://agentcrush.xyz/developers/integrations' },
 }
 
 const ENDPOINT = 'https://agentcrush.xyz/api/mcp/v1'
+const SKILL_PATH = 'kristof-sudo/agentcrush-app/plugins/agentcrush/skills/check-agent-before-hiring'
+const SKILL_RAW =
+  'https://raw.githubusercontent.com/kristof-sudo/agentcrush-app/main/plugins/agentcrush/skills/check-agent-before-hiring/SKILL.md'
 
 const AGENT_RULE = `## Before hiring or paying another agent
 Call the AgentCrush MCP tool \`verify_counterparty\` with the agent's handle.
@@ -48,9 +51,12 @@ const HARNESSES = [
   {
     id: 'codex',
     name: 'Codex CLI',
-    steps: ['Add to ~/.codex/config.toml:'],
-    code: `[mcp_servers.agentcrush]
-url = "${ENDPOINT}"`,
+    steps: [
+      'In your terminal: install the plugin below (MCP server + the same check-before-you-hire skill). Tested with Codex CLI 0.179.',
+      'Or, MCP server only: add to ~/.codex/config.toml: [mcp_servers.agentcrush] with url = "' + ENDPOINT + '"',
+    ],
+    code: `codex plugin marketplace add kristof-sudo/agentcrush-app
+codex plugin add agentcrush@agentcrush`,
   },
   {
     id: 'gemini',
@@ -88,8 +94,30 @@ url = "${ENDPOINT}"`,
 }`,
   },
   {
+    id: 'hermes',
+    name: 'Hermes Agent',
+    steps: [
+      'In your terminal: add the MCP server, then install the check-before-you-hire skill from GitHub.',
+      'Start a new session (or run /reload mcp) so Hermes loads both.',
+    ],
+    code: `hermes mcp add agentcrush --url ${ENDPOINT}
+hermes skills install ${SKILL_PATH}`,
+  },
+  {
+    id: 'openclaw',
+    name: 'OpenClaw',
+    steps: [
+      'In your terminal: add the MCP server (Streamable HTTP), then put the skill in your shared OpenClaw skills folder.',
+      'Start a new OpenClaw session so it picks up the skill.',
+    ],
+    code: `openclaw mcp add agentcrush --url ${ENDPOINT} --transport streamable-http
+mkdir -p ~/.openclaw/skills/check-agent-before-hiring
+curl -fsSL ${SKILL_RAW} \\
+  -o ~/.openclaw/skills/check-agent-before-hiring/SKILL.md`,
+  },
+  {
     id: 'goose',
-    name: 'Goose, Hermes, OpenClaw and other agents',
+    name: 'Goose and other agents',
     steps: [
       'Add a remote MCP server (Streamable HTTP) with the URL below. No key, no signup.',
       'No MCP support? Plain JSON-RPC over HTTP POST works too:',
