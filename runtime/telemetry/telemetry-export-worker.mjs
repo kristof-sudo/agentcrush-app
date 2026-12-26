@@ -122,6 +122,28 @@ try {
   keyUsage = Object.values(byKey).sort((a, b) => b.total - a.total);
 } catch { /* migration not applied yet */ }
 
+// Agent submissions waiting for review. null = could not be read (never a false zero).
+let submissions = null;
+{
+  const pendingDate = (ascending) => sb
+    .from('submissions')
+    .select('created_at', { count: 'exact' })
+    .eq('status', 'pending')
+    .order('created_at', { ascending })
+    .limit(1);
+  const [oldest, newest] = await Promise.all([pendingDate(true), pendingDate(false)]);
+  const readError = oldest.error || newest.error;
+  if (readError || !Number.isInteger(oldest.count)) {
+    console.error('[telemetry-export] submissions not readable:', readError?.message || 'no count');
+  } else {
+    submissions = {
+      pending: oldest.count,
+      oldest_at: oldest.data?.[0]?.created_at ?? null,
+      newest_at: newest.data?.[0]?.created_at ?? null,
+    };
+  }
+}
+
 const payload = {
   date: day,
   generated_at: new Date().toISOString(),
@@ -129,6 +151,7 @@ const payload = {
   totals,
   by_endpoint: byEndpoint,
   pro_key_usage: keyUsage,
+  submissions,
   // Post-dispatch MCP outcomes: {tool: {ua_class: {outcome: count}}}. 'internal' = our own probes.
   mcp_outcomes: outcomeRows.reduce((acc, r) => {
     const tool = r.endpoint.slice(OUTCOME_PREFIX.length);

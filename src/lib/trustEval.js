@@ -33,6 +33,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
       identity_type, payment_rails_supported, website_url, github_url,
       x_handle, created_at, weekly_delta
     `)
+    .eq('status', 'active')
 
   // Exact match first, then ignore case ("CrewAI" finds "crewai").
   let { data: agent } = await agentQuery().eq('handle', handle).maybeSingle()

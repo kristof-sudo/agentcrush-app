@@ -65,7 +65,7 @@
     },
     {
       "name": "get_ecosystem_summary",
-      "description": "One-call ecosystem-level summary: counts, category mix, top movers, snapshot volume."
+      "description": "One-call ecosystem-level summary: category mix in percent, top movers, days covered by the daily record."
     },
     {
       "name": "find_agents",

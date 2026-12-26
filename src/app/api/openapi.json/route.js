@@ -407,7 +407,6 @@ export async function GET() {
             url: { type: 'string', format: 'uri' },
             summary: { type: 'string' },
             metrics: { type: 'object', properties: {
-              indexed_agents: { type: 'integer' },
               evidence_ranked_total: { type: 'integer' },
               historical_snapshots: { type: 'integer' },
               x402_endpoints_in_bazaar: { type: 'integer' },

@@ -80,7 +80,7 @@ BEGIN
     SELECT a.id, a.github_stars_live, a.github_pushed_at, a.github_checked_at,
            lower(regexp_replace(a.github_url, '(\.git)?/*$', '')) AS address
       FROM agents a
-     WHERE a.tier IS DISTINCT FROM 'archived'
+     WHERE a.status = 'active' AND a.tier IS DISTINCT FROM 'archived'
   ),
   live AS (
     -- GitHub keeps the old address of a renamed repository alive. So entries share a repository if they have the same

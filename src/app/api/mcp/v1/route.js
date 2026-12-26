@@ -27,6 +27,7 @@ import { trackHit, trackOutcome } from '@/lib/telemetry'
 import { classifyToolResult } from '@/lib/mcp-outcome'
 import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
 import { currentOffersSince } from '@/lib/bazaar-current'
+import { snapshotDb } from '@/lib/snapshot-db'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
@@ -36,13 +37,6 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 // ── DB ────────────────────────────────────────────────────────────────────────
-
-function snapshotDb() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) throw new Error('Supabase not configured')
-  return createClient(url, key)
-}
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -381,7 +375,6 @@ const TOOLS = [
               display_name:         { type: 'string' },
               description:          { type: 'string' },
               methodology_version:  { type: 'string', description: 'e.g. v1.4-with-deployment for model_family.' },
-              total_tracked:        { type: 'integer' },
               evidence_ranked:      { type: 'integer' },
               ranking_url:          { type: 'string', format: 'uri' },
             },
@@ -519,14 +512,13 @@ const TOOLS = [
     outputSchema: {
       type: 'object',
       properties: {
-        total_agents:  { type: 'integer' },
         adoption: {
           type: 'object',
           properties: {
-            erc_8004_verified:    { type: 'integer' },
+            erc_8004_verified:    { type: ['integer', 'null'] },
             virtuals_token:       { type: 'integer' },
             agentverse_listed:    { type: 'integer' },
-            github_mapped:        { type: 'integer' },
+            github_mapped_pct:    { type: ['number', 'null'], description: 'Share of tracked agents with a GitHub project, in percent.' },
             x402_bazaar_endpoint: { type: 'integer' },
           },
         },
@@ -561,17 +553,17 @@ const TOOLS = [
   {
     name: 'get_ecosystem_summary',
     title: 'Get Ecosystem Summary',
-    description: 'One-call ecosystem-level summary: counts (total, evidence-ranked, archived), category mix (model_family/tokenized/service/developer/mcp_server), category leaders, snapshot volume last 30 days. Mirror of GET /api/trends/summary.',
+    description: 'One-call ecosystem-level summary: share of tracked agents that are evidence-ranked, category mix in percent (model_family/tokenized/service/developer/mcp_server), top weekly movers, and how many of the last 30 days the daily record covers. Mirror of GET /api/trends/summary.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: { type: 'object', properties: {} },
     outputSchema: {
       type: 'object',
       properties: {
         summary:       { type: 'string' },
-        totals:        { type: 'object' },
-        category_mix:  { type: 'object' },
-        leaders:       { type: 'object' },
-        snapshot_window: { type: 'object' },
+        evidence_ranked_pct: { type: 'number' },
+        category_mix_pct:    { type: 'object' },
+        daily_snapshots:     { type: 'object' },
+        top_weekly_movers:   { type: 'object' },
       },
     },
   },
@@ -973,27 +965,19 @@ async function tool_list_categories() {
   const out = []
   for (const cat of VALID_CATEGORIES) {
     const meta = METHODOLOGY[cat]
-    let totalCount = 0
     let evidenceCount = 0
 
     if (cat === 'developer') {
-      const { count: tot } = await supabase
-        .from('agents')
-        .select('id', { count: 'exact', head: true })
-        .eq('primary_category', cat)
       const { count: er } = await supabase
         .from('agent_score_v2_top50_public_candidate')
         .select('handle', { count: 'exact', head: true })
         .eq('evidence_ready_for_public_rank', true)
-      totalCount = tot ?? 0
       evidenceCount = er ?? 0
     } else {
       const view = CATEGORY_VIEW[cat]
-      const { count: tot } = await supabase.from(view).select('handle', { count: 'exact', head: true })
       // The mcp_server view has no evidence_ready_for_public_rank column; the tier on the entry says the same.
       const ranked = supabase.from(view).select('handle', { count: 'exact', head: true })
       const { count: er } = await (cat === 'mcp_server' ? ranked.eq('tier', 'evidence_ranked') : ranked.eq('evidence_ready_for_public_rank', true))
-      totalCount = tot ?? 0
       evidenceCount = er ?? 0
     }
 
@@ -1002,7 +986,6 @@ async function tool_list_categories() {
       display_name: meta.name,
       description: meta.description,
       methodology_version: meta.version,
-      total_tracked: totalCount,
       evidence_ranked: evidenceCount,
       ranking_url: `https://agentcrush.xyz/rankings/${cat === 'model_family' ? 'model-families' : cat === 'tokenized' ? 'tokenized-agents' : cat === 'service' ? 'service-agents' : cat === 'mcp_server' ? 'mcp-servers' : 'developer'}`,
     })
@@ -1110,7 +1093,7 @@ async function tool_verify_counterparty(args) {
 async function trackRecord(handle) {
   try {
     const sdb = snapshotDb()
-    const { data: agent } = await sdb.from('agents').select('id').ilike('handle', handle).maybeSingle()
+    const { data: agent } = await db().from('agents').select('id').ilike('handle', handle).maybeSingle()
     if (!agent) return null
     const [{ data: rows }, { data: firstAnchor }] = await Promise.all([
       sdb.from('agent_snapshots')
@@ -1188,7 +1171,8 @@ async function tool_get_protocol_adoption() {
     { count: github },
   ] = await Promise.all([
     count(),
-    count().eq('identity_status', 'verified'),
+    // Same rule as /api/pcs/v1: a registration matched with enough confidence, not a name match.
+    supabase.from('agent_protocol_compatibility_v1').select('handle', { count: 'exact', head: true }).eq('erc8004', 1),
     count().not('virtuals_id', 'is', null),
     count().not('agentverse_id', 'is', null),
     count().not('github_url', 'is', null),
@@ -1196,17 +1180,17 @@ async function tool_get_protocol_adoption() {
   // x402 endpoints in Coinbase's Bazaar at the latest collection
   let x402 = null
   try {
-    const { count } = await supabase.from('bazaar_resources').select('id', { count: 'exact', head: true })
-      .gte('last_seen_at', await currentOffersSince(supabase))
+    const sdb = snapshotDb() // the public key can't read this table: it gets a count of 0 and no error
+    const { count } = await sdb.from('bazaar_resources').select('id', { count: 'exact', head: true })
+      .gte('last_seen_at', await currentOffersSince(sdb))
     x402 = count ?? null
   } catch { /* table may not exist */ }
   return {
-    total_agents: total || 0,
     adoption: {
-      erc_8004_verified: erc8004 || 0,
+      erc_8004_verified: erc8004 ?? null,
       virtuals_token: virtuals || 0,
       agentverse_listed: agentverse || 0,
-      github_mapped: github || 0,
+      github_mapped_pct: total ? Math.round((github / total) * 1000) / 10 : null,
       x402_bazaar_endpoint: x402,
     },
     last_updated: new Date().toISOString(),

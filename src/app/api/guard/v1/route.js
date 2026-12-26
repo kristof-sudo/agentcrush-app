@@ -135,6 +135,7 @@ export async function GET(req) {
     const { data: agent } = await supabase
       .from('agents')
       .select('handle, website_url')
+      .eq('status', 'active')
       .ilike('website_url', `%${resHost}%`)
       .limit(1)
       .maybeSingle()

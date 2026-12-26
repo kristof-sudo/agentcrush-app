@@ -11,7 +11,7 @@ const iso = (ms) => new Date(ms).toISOString()
 const day = (n) => iso(today - n * DAY).slice(0, 10)
 
 const agent = (id, handle, display_name, tier, active, extra = {}) => ({
-  id, handle, display_name, tier, verified: false, claim_status: null, identity_status: null,
+  id, handle, display_name, tier, status: 'active', verified: false, claim_status: null, identity_status: null,
   archetype: null, bio: null, tagline: `${display_name} test agent`, primary_category: 'developer', secondary_categories: null,
   ecosystem_layer: null, github_stars_live: 1000 - id, weekly_delta: 1,
   activity_status: active ? 'active' : 'inactive', last_event_at: null,
@@ -30,6 +30,8 @@ const agents = [
   agent(8, 'twin_old', 'twin-agent', 'archived', false, { website_url: 'https://twin.example.org' }),
   agent(9, 'closed', 'Closed Agent', 'archived', false, { website_url: 'https://closed.example.org' }),
   agent(6, 'old-tool-server', 'Old Tool Server', 'archived', false, { website_url: null, github_url: 'https://github.com/acme/tool-server' }),
+  // Taken off the site as a duplicate: no public answer may use it.
+  agent(11, 'removed-copy', 'Removed Copy', 'archived', true, { status: 'duplicate', website_url: 'https://removed.example.org' }),
   // Labelled active long ago, but we hold no dated signal for it.
   agent(10, 'silent-agent', 'Silent Agent', 'evidence_ranked', true, { github_url: null, github_pushed_at: null, github_checked_at: null }),
 ]

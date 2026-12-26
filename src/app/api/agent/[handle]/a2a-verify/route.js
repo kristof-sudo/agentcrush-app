@@ -50,6 +50,7 @@ export async function GET(req, context) {
   const { data: agent, error: agentErr } = await supabase
     .from('agents')
     .select('id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, last_event_at')
+    .eq('status', 'active')
     .ilike('handle', handle.trim())
     .maybeSingle()
 

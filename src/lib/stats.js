@@ -38,8 +38,8 @@ export const getIndexStats = cache(async function getIndexStats() {
     // inflated count on /agent-economy. The tier count matches the Ghost
     // Index daily snapshot — one number everywhere.
     const [{ count: indexed }, { count: er }] = await Promise.all([
-      sb.from('agents').select('id', { count: 'exact', head: true }),
-      sb.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'evidence_ranked'),
+      sb.from('agents').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+      sb.from('agents').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('tier', 'evidence_ranked'),
     ])
     if (indexed) s.indexed = indexed
     if (er) s.evidenceRanked = er
