@@ -17,8 +17,8 @@ const abiString = (text) => {
 };
 
 /** mints: [token, block]. `archive` answers old logs, 1,000 blocks at a time, and refuses every few calls as too fast. */
-async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [], uri = (id) => `data:application/json,${encodeURIComponent(JSON.stringify({ name: `Agent ${id}` }))}`, archiveDownFrom = Infinity, stateDown = false, lag = 0, slowMs = 0, badRow = null, limitText = null, owner = `0x${word(0xabc)}` }) {
-  const db = { rows: new Map(), state: { last_scanned_block: checkpoint }, checkpoints: [], calls: { recent: 0, archive: 0, refused: 0 }, widest: 0 };
+async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [], uri = (id) => `data:application/json,${encodeURIComponent(JSON.stringify({ name: `Agent ${id}` }))}`, archiveDownFrom = Infinity, stateDown = false, lag = 0, badRow = null, registryDown = false, limitText = null, owner = `0x${word(0xabc)}` }) {
+  const db = { rows: new Map(), state: { last_scanned_block: checkpoint }, checkpoints: [], calls: { recent: 0, archive: 0, refused: 0 }, widest: 0, detailReads: 0 };
   const server = http.createServer(async (req, res) => {
     let raw = '';
     for await (const c of req) raw += c;
@@ -33,7 +33,6 @@ async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [],
       const no = (code, message) => reply(code, { error: { code: -32000, message } });
       if (who === 'archive' && db.calls.archive % 4 === 0) { db.calls.refused += 1; return no(429, 'too many requests'); }
       if (method === 'eth_blockNumber') return ok(hex(head));
-      if (slowMs && method === 'eth_call') await new Promise((r) => setTimeout(r, slowMs));
       if (method === 'eth_getLogs') {
         const [from, to] = [Number(params[0].fromBlock), Number(params[0].toBlock)];
         if (who === 'recent') return no(403, 'Archive requests require a personal token');
@@ -41,8 +40,9 @@ async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [],
         if (from >= archiveDownFrom) return no(500, 'down');
         if (to - from + 1 > 1000) return no(400, 'Block range too large: maximum 1000 blocks without an access key');
         db.widest = Math.max(db.widest, to - from + 1);
-        return ok(mints.filter(([, b]) => b >= from && b <= to).map(([id, b]) => ({ topics: ['', '', '', hex(id)], blockNumber: hex(b) })));
+        return ok(mints.filter(([, b]) => b >= from && b <= to).map(([id, b]) => ({ topics: ['', '', `0x${word(0xf00)}`, hex(id)], blockNumber: hex(b) })));
       }
+      db.detailReads += 1;
       const id = Number(BigInt(`0x${params[0].data.slice(10)}`));
       const mintedAt = mints.find(([m]) => m === id)?.[1];
       if (burned.includes(id) || mintedAt > head - lag) return no(200, 'execution reverted: ERC721NonexistentToken');
@@ -54,9 +54,20 @@ async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [],
       db.state = row; db.checkpoints.push(row);
       return reply(201, null);
     }
-    if (req.method === 'GET') return reply(200, [...db.rows.values()]);
-    if (badRow && body.some((row) => row.token_id === badRow.id)) return reply(badRow.code[0] === '2' ? 400 : 500, { code: badRow.code, message: 'refused' });
-    for (const row of body) db.rows.set(row.token_id, row);
+    if (registryDown) return reply(500, { code: '57P03', message: 'down' });
+    // The registry: the queue of unread agents, plain inserts that skip known ones, and updates.
+    if (req.method === 'GET') {
+      const unread = [...db.rows.values()].filter((r) => r.metadata_uri == null).sort((a, b) => b.mint_block - a.mint_block);
+      return reply(200, unread.slice(0, Number(url.searchParams.get('limit'))));
+    }
+    if (req.method === 'PATCH') { Object.assign(db.rows.get(Number(url.searchParams.get('token_id').slice(3))), body); return reply(200, null); }
+    if (badRow && body.some((row) => row.token_id === badRow.id && 'metadata_uri' in row)) return reply(badRow.code[0] === '2' ? 400 : 500, { code: badRow.code, message: 'refused' });
+    if (req.headers.prefer.includes('ignore-duplicates')) {
+      const added = body.filter((row) => !db.rows.has(row.token_id));
+      for (const row of added) db.rows.set(row.token_id, row);
+      return reply(201, added.map(({ token_id }) => ({ token_id })));
+    }
+    for (const row of body) db.rows.set(row.token_id, { ...db.rows.get(row.token_id), ...row });
     return reply(201, null);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -79,13 +90,15 @@ test('catches up in steps, waits when refused as too fast, and saves every agent
   const { db, run } = await setup(t, { mints, burned: [7] });
   const { code, log } = await run('--write');
   assert.equal(code, 0, log);
-  assert.equal(db.rows.size, 299);
+  assert.equal(db.rows.size, 300);
+  assert.equal(db.rows.get(7).owner_address, `0x${'0'.repeat(40)}`, 'burned');
+  assert.equal(db.rows.get(12).owner_address, `0x${'0'.repeat(37)}abc`, 'the owner today, not the first one');
   assert.equal(db.rows.get(12).agent_name, 'Agent 12');
   assert.equal(db.rows.get(12).mint_block, 1001 + 11 * 300);
   assert.ok(db.calls.refused > 5, 'the archive service did refuse');
   assert.equal(db.widest, 1000);
   assert.deepEqual(db.checkpoints.map((c) => c.last_scanned_block), [20994, 40994, 60994, 80994, 99700]);
-  assert.match(log, /299 read, 299 new, 1 burned/);
+  assert.match(log, /300 registrations, 300 new; details of 300 read, 1 burned/);
 });
 
 test('a failure keeps the finished steps and exits with an error', async (t) => {
@@ -97,13 +110,14 @@ test('a failure keeps the finished steps and exits with an error', async (t) => 
   assert.equal(db.rows.size, 1);
 });
 
-test('known agents keep their first registration date; odd characters are repaired', async (t) => {
-  const { db, run } = await setup(t, { mints: [[1, 5000]], uri: () => `data:application/json,${encodeURIComponent('{"name":"a\\u0000b"}')}` });
-  db.rows.set(1, { token_id: 1, registered_at: '2026-05-13T00:00:00Z' });
+test('agents we already have are left as they are, also in a repeated scan', async (t) => {
+  const { db, run } = await setup(t, { mints: [[1, 5000], [2, 5001]], uri: () => `data:application/json,${encodeURIComponent('{"name":"a\\u0000b"}')}` });
+  const known = { token_id: 1, mint_block: 5000, registered_at: '2026-05-13T00:00:00Z', metadata_uri: 'https://agent.invalid/card.json', agent_name: 'Known' };
+  db.rows.set(1, { ...known });
   const { code, log } = await run('--write');
   assert.equal(code, 0, log);
-  assert.equal(db.rows.get(1).registered_at, '2026-05-13T00:00:00Z');
-  assert.equal(db.rows.get(1).agent_name, 'a\uFFFDb');
+  assert.deepEqual(db.rows.get(1), known);
+  assert.equal(db.rows.get(2).agent_name, 'a\uFFFDb', 'odd characters are repaired');
 });
 
 test('a dry run starts at the checkpoint and writes nothing; a partial run does not move it', async (t) => {
@@ -112,9 +126,10 @@ test('a dry run starts at the checkpoint and writes nothing; a partial run does 
   assert.equal(dry.code, 0, dry.log);
   assert.match(dry.log, /scanning 995\.\.8994/);
   assert.equal(db.rows.size, 0);
-  const partial = await run('--write', '--max', '1');
+  assert.equal(db.checkpoints.length, 0);
+  const partial = await run('--write', '--from-block', '5500');
   assert.equal(partial.code, 0, partial.log);
-  assert.equal(db.rows.size, 1);
+  assert.deepEqual([...db.rows.keys()], [2]);
   assert.equal(db.checkpoints.length, 0);
 });
 
@@ -128,6 +143,7 @@ test('metadata on a private address is never requested', async (t) => {
   assert.equal(code, 0, log);
   assert.equal(asked, false);
   assert.equal(db.rows.get(1).agent_name, null);
+  assert.match(db.rows.get(1).metadata_uri, /secret/);
 });
 
 test('an unreadable checkpoint stops the chain and moves nothing', async (t) => {
@@ -145,7 +161,6 @@ test('agents close to the chain head wait for the next run', async (t) => {
   assert.equal(code, 0, log);
   assert.deepEqual([...db.rows.keys()], [1]);
   assert.equal(db.state.last_scanned_block, 99_700);
-  assert.match(log, /0 burned/);
 });
 
 test('reads the current ERC-8004 fields: services and x402Support', async (t) => {
@@ -157,42 +172,33 @@ test('reads the current ERC-8004 fields: services and x402Support', async (t) =>
   assert.equal(db.rows.get(1).x402_supported, true);
 });
 
-test('a run stopped inside a step keeps its agents, and the next one skips them', async (t) => {
-  const mints = Array.from({ length: 450 }, (_, i) => [i + 1, 2000 + i]);
-  const { db, run } = await setup(t, { mints, slowMs: 20 });
-  const stopped = await run('--write', '--max-minutes', '0.01');
-  assert.equal(stopped.code, 0, stopped.log);
-  assert.equal(db.rows.size, 200);
-  assert.equal(db.checkpoints.length, 0);
-  const next = await run('--write');
-  assert.equal(next.code, 0, next.log);
-  assert.equal(db.rows.size, 450);
-  assert.match(next.log, /250 read, 250 new, 0 burned, 200 already saved/);
+test('a mass registration is saved without reading each agent; details follow, newest first', async (t) => {
+  const mints = Array.from({ length: 2500 }, (_, i) => [i + 1, 2000 + Math.floor(i / 10)]);
+  const { db, run } = await setup(t, { mints });
+  const plain = await run('--write', '--skip-metadata');
+  assert.equal(plain.code, 0, plain.log);
+  assert.equal(db.rows.size, 2500);
+  assert.equal(db.detailReads, 0);
+  assert.equal(db.rows.get(1).owner_address, `0x${'0'.repeat(37)}f00`);
   assert.equal(db.state.last_scanned_block, 99_700);
+  const next = await run('--write', '--max', '250');
+  assert.equal(next.code, 0, next.log);
+  const read = [...db.rows.values()].filter((r) => r.metadata_uri != null);
+  assert.equal(read.length, 250);
+  assert.equal(Math.min(...read.map((r) => r.mint_block)), 2225);
 });
 
-test('a known agent keeps its metadata when the host is down', async (t) => {
-  const old = { token_id: 1, registered_at: '2026-05-13T00:00:00Z', agent_name: 'Known', endpoints: ['https://example.com'], x402_supported: true, metadata_hash: 'abc' };
-  const { db, run } = await setup(t, { mints: [[1, 5000]], uri: () => 'https://agent.invalid/card.json' });
-  db.rows.set(1, old);
-  const { code, log } = await run('--write');
-  assert.equal(code, 0, log);
-  const row = db.rows.get(1);
-  assert.equal(row.metadata_uri, 'https://agent.invalid/card.json');
-  assert.deepEqual([row.agent_name, row.endpoints, row.x402_supported, row.metadata_hash], ['Known', ['https://example.com'], true, 'abc']);
-  assert.equal('metadataUnread' in row, false);
-});
-
-test('one row with bad data is skipped, but a database failure stops the chain', async (t) => {
+test('unstorable details are skipped, but a database failure stops the chain', async (t) => {
   const mints = [[1, 5000], [2, 5001], [3, 5002]];
   const data = await setup(t, { mints, badRow: { id: 2, code: '22001' } });
   const skipped = await data.run('--write');
   assert.equal(skipped.code, 0, skipped.log);
-  assert.deepEqual([...data.db.rows.keys()].sort(), [1, 3]);
+  assert.deepEqual([1, 2, 3].map((id) => data.db.rows.get(id).agent_name), ['Agent 1', undefined, 'Agent 3']);
+  assert.equal(data.db.rows.get(2).metadata_uri, '', 'not tried again');
   const outage = await setup(t, { mints, badRow: { id: 2, code: '57014' } });
   const stopped = await outage.run('--write');
   assert.equal(stopped.code, 1, stopped.log);
-  assert.equal(outage.db.state.last_scanned_block, 1000);
+  assert.equal(outage.db.state.last_run_status, 'error');
 });
 
 test('"rate limit exceeded" changes the service instead of narrowing the range', async (t) => {
@@ -207,5 +213,12 @@ test('an empty ownerOf answer stops the chain instead of storing the zero addres
   const { db, run } = await setup(t, { mints: [[1, 5000]], owner: '0x' });
   const { code, log } = await run('--write');
   assert.equal(code, 1, log);
-  assert.equal(db.rows.size, 0);
+  assert.equal(db.rows.get(1).owner_address, `0x${'0'.repeat(37)}f00`);
+});
+
+test('registrations that cannot be saved stop the chain before the checkpoint moves', async (t) => {
+  const { db, run } = await setup(t, { mints: [[1, 5000]], registryDown: true });
+  const { code, log } = await run('--write');
+  assert.equal(code, 1, log);
+  assert.equal(db.state.last_scanned_block, 1000);
 });

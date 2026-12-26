@@ -10,10 +10,12 @@
  * Discovery strategy:
  *   The deployed contract is an EIP-1967 proxy over IdentityRegistryUpgradeable.
  *   It does NOT implement ERC-721 Enumerable — there is no totalSupply() or
- *   tokenByIndex(uint256). Token IDs are non-sequential. To enumerate, we
- *   query Transfer(from=address(0)) mint logs in block-range windows, dedupe
- *   token IDs, then for each ID call ownerOf(uint256) + tokenURI(uint256)
- *   and fetch the off-chain metadata JSON.
+ *   tokenByIndex(uint256). Token IDs are non-sequential. So a run has two parts:
+ *   1. Registrations: every Transfer(from=address(0)) mint log gives token, first owner and block. They are
+ *      saved without any further read. One mass campaign alone registered about 1.1 million agents.
+ *   2. Details: with the time that is left, ownerOf(uint256) + tokenURI(uint256) and the off-chain metadata
+ *      JSON of agents not read yet, newest first. metadata_uri is null until then, '' when there is none.
+ *      A burned agent keeps its row, with the zero address as owner.
  *
  * Read-only on-chain (eth_call / eth_getLogs only). No private keys.
  *
@@ -25,16 +27,15 @@
  *   --from-block N   Lower bound for log scan (default: contract creation
  *                    or, in write mode, the lowest registered_at-mapped block)
  *   --window N       Block window per eth_getLogs call (default: 50000)
- *   --skip-metadata  Skip off-chain tokenURI fetch (faster, leaves metadata
- *                    fields null; used for the cron's quick "new tokens" pass)
+ *   --max N          Read the details of at most N agents per chain
+ *   --skip-metadata  Registrations only, no details
  *
  *   --max-blocks N   Blocks to scan per chain and run (default 10,000,000)
  *   --max-minutes N  Stop a chain at the next step after this long (default 40)
  *
- * A run works in steps of --step blocks (default 20,000). Each step reads its agents, saves them in
- * batches of 200 and then moves the checkpoint. A run that stops inside a step skips the saved agents next time.
- * It stays some blocks behind the chain head: a service that is a little behind reports a new agent like a
- * burned one, and leaves out its mint event.
+ * Registrations are scanned in steps of --step blocks (default 20,000). Each step saves its agents and then
+ * moves the checkpoint. Agents we already have are left as they are. The scan stays some blocks behind the
+ * chain head: a service that is a little behind leaves out new mint events without an error.
  *
  * registered_at is the time we first saved an agent. For "new agents this week", use mint_block.
  *
@@ -68,8 +69,6 @@ const CHAINS = {
       // Serves archive (older) logs without a key, max 1000 blocks per eth_getLogs.
       // publicnode refuses archive ranges with 403 "Archive requests require a personal token".
       'https://gateway.tenderly.co/public/base',
-      'https://base.llamarpc.com',
-      'https://1rpc.io/base',
       'https://mainnet.base.org',
     ],
     defaultFromBlock: 26000000,
@@ -80,8 +79,6 @@ const CHAINS = {
     rpcs: [
       'https://ethereum-rpc.publicnode.com',
       'https://gateway.tenderly.co/public/mainnet',
-      'https://eth.llamarpc.com',
-      'https://1rpc.io/eth',
       'https://eth.drpc.org',
     ],
     defaultFromBlock: 21500000,
@@ -91,7 +88,8 @@ const CHAINS = {
 
 const MIN_INTERVAL_MS = Number(process.env.ERC8004_MIN_INTERVAL_MS || 250); // per RPC service
 const RETRY_WAIT_MS = Number(process.env.ERC8004_RETRY_WAIT_MS || 2000);
-const SAVE_EVERY = 200; // agents
+const SAVE_EVERY = 200; // agents with details
+const REGISTER_EVERY = 1000; // plain registrations
 const READERS = 4; // agents read at once; slow metadata hosts then don't hold up the rest
 const DEFAULT_WINDOW = 10000; // publicnode caps eth_getLogs around 10k blocks; can grow via flag
 
@@ -104,6 +102,7 @@ let RPC_AT = { logs: 0, call: 0 };
 
 const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const ZERO_TOPIC     = '0x0000000000000000000000000000000000000000000000000000000000000000';
+const ZERO_ADDRESS   = '0x0000000000000000000000000000000000000000';
 
 // Standard ERC-721 selectors used by IdentityRegistryUpgradeable
 const SELECTOR_OWNER_OF  = '0x6352211e';                  // ownerOf(uint256)
@@ -172,8 +171,8 @@ console.log(`[erc8004-sync] Mode: ${MODE}`);
 console.log(`[erc8004-sync] Contract: ${CONTRACT_ADDRESS}`);
 console.log(`[erc8004-sync] Chains: ${CHAINS_TO_RUN.map(c => c.name).join(', ')}`);
 console.log(`[erc8004-sync] window: ${BLOCK_WINDOW}`);
-if (MAX_TOKENS !== Infinity) console.log(`[erc8004-sync] Capping at ${MAX_TOKENS} tokens per chain`);
-if (skipMetadata) console.log(`[erc8004-sync] --skip-metadata: tokenURI/metadata fetch disabled`);
+if (MAX_TOKENS !== Infinity) console.log(`[erc8004-sync] Details of at most ${MAX_TOKENS} agents per chain`);
+if (skipMetadata) console.log(`[erc8004-sync] --skip-metadata: registrations only`);
 
 // ── Env loading ─────────────────────────────────────────────
 
@@ -267,7 +266,7 @@ function encodeUint256(n) {
 }
 
 function decodeAddress(hex) {
-  if (!/^0x[0-9a-f]{64}$/i.test(hex || '')) throw new Error(`unusable ownerOf answer: ${String(hex).slice(0, 20)}`);
+  if (!/^0x[0-9a-f]{64}$/i.test(hex || '')) throw new Error(`not an address: ${String(hex).slice(0, 20)}`);
   const h = hex.replace(/^0x/, '').padStart(64, '0');
   return '0x' + h.slice(24).toLowerCase();
 }
@@ -453,102 +452,100 @@ async function writeCheckpoint(chainName, contract, rpc, lastScannedBlock, total
   }
 }
 
-/** Reads one agent. Returns null when the token no longer exists (burned). */
-async function readAgent(id, mintBlock) {
+/** Reads one saved agent. Returns the columns that change. */
+async function readDetails(id) {
   let owner;
   try { owner = await readOwnerOf(id); } catch (err) {
-    if (/execution reverted/i.test(err.message)) return null;
+    if (/execution reverted/i.test(err.message)) return { owner_address: ZERO_ADDRESS, metadata_uri: '' }; // burned
     throw err;
   }
   let uri = null;
-  let meta = null;
-  if (!skipMetadata) {
-    try { uri = await readTokenURI(id); } catch (err) {
-      if (!/execution reverted/i.test(err.message)) throw err;
-    }
-    meta = await fetchMetadata(uri);
+  try { uri = await readTokenURI(id); } catch (err) {
+    if (!/execution reverted/i.test(err.message)) throw err;
   }
+  const meta = await fetchMetadata(uri);
   const endpoints = extractEndpoints(meta);
   return {
-    token_id: Number(id),
     owner_address: owner,
-    metadata_uri: uri || null,
+    metadata_uri: uri || '',
     agent_name: extractAgentName(meta),
     endpoints,
     x402_supported: extractX402Supported(meta, endpoints),
     metadata_hash: meta ? hashJson(meta) : null,
-    chain: CHAIN_NAME,
-    mint_block: mintBlock,
-    // Nothing was learned about the metadata: saveAgents keeps what a known agent already has.
-    metadataUnread: skipMetadata || (Boolean(uri) && !meta),
   };
 }
 
-async function readAgents(mints) {
-  const queue = [...mints];
+async function readAll(agents) {
+  const queue = [...agents];
   const rows = [];
-  let burned = 0;
   await Promise.all(Array.from({ length: READERS }, async () => {
     while (queue.length) {
-      const [id, block] = queue.shift();
-      const row = await readAgent(id, block);
-      if (row) rows.push(row); else burned += 1;
+      const agent = queue.shift();
+      rows.push({ ...agent, ...await readDetails(agent.token_id) });
     }
   }));
-  return { rows, burned };
+  return rows;
 }
 
-/** Leaves out agents that an interrupted run already saved from the same mint event. */
-async function withoutSaved(mints) {
-  const left = [];
-  for (let i = 0; i < mints.length; i += SAVE_EVERY) {
-    const batch = mints.slice(i, i + SAVE_EVERY);
-    const { data, error } = await supabase.from('erc8004_registry').select('token_id,mint_block')
-      .eq('chain', CHAIN_NAME).in('token_id', batch.map(([id]) => Number(id)));
-    if (error) throw new Error(`Supabase select failed: ${error.message}`);
-    const saved = new Map(data.map((r) => [r.token_id, r.mint_block]));
-    left.push(...batch.filter(([id, block]) => saved.get(Number(id)) !== block));
+/** Tries a write again after a short database outage. Returns { data, error } of the last try. */
+async function persist(write) {
+  let result = await write();
+  for (let attempt = 0; result.error && !isDataError(result.error) && attempt < 3; attempt++) {
+    await sleep(RETRY_WAIT_MS * 2 ** attempt);
+    result = await write();
   }
-  return left;
+  return result;
 }
+// Class 22 or 23 is about the content of a row. Anything else is the database itself.
+const isDataError = (error) => /^2[23]/.test(error.code || '');
 
-/** Saves one batch. Returns how many agents were new. */
-async function saveAgents(rows) {
+/** Adds the agents we don't have yet. Known ones stay untouched. Returns how many were new. */
+async function saveRegistrations(mints) {
   let added = 0;
-  for (let i = 0; i < rows.length; i += SAVE_EVERY) {
-    const batch = rows.slice(i, i + SAVE_EVERY);
-    const { data, error } = await supabase.from('erc8004_registry').select('token_id,registered_at,metadata_uri,agent_name,endpoints,x402_supported,metadata_hash')
-      .eq('chain', CHAIN_NAME).in('token_id', batch.map((r) => r.token_id));
-    if (error) throw new Error(`Supabase select failed: ${error.message}`);
-    const known = new Map(data.map((r) => [r.token_id, r]));
+  for (let i = 0; i < mints.length; i += REGISTER_EVERY) {
     const now = new Date().toISOString();
-    // registered_at has to be sent for known rows too, or the upsert would set it to null.
-    const upserts = batch.map(({ metadataUnread, ...row }) => {
-      const old = known.get(row.token_id);
-      if (metadataUnread && old) {
-        for (const field of ['agent_name', 'endpoints', 'x402_supported', 'metadata_hash']) row[field] = old[field];
-        row.metadata_uri ??= old.metadata_uri;
-      }
-      return storableJson({ ...row, last_seen_at: now, registered_at: old?.registered_at || now });
-    });
-    added += upserts.filter((r) => !known.has(r.token_id)).length;
-    const save = (list) => supabase.from('erc8004_registry').upsert(list, { onConflict: 'token_id,chain' });
-    let failed = (await save(upserts)).error;
-    for (let attempt = 0; failed && attempt < 3; attempt++) {
-      await sleep(RETRY_WAIT_MS * 2 ** attempt);
-      failed = (await save(upserts)).error;
-    }
-    if (!failed) continue;
-    // One bad row must not sink the rest. Only a data error (class 22 or 23) is about the row; anything else is
-    // the database, and then the position must not move past agents that weren't saved.
-    for (const row of upserts) {
-      const { error: rowError } = await save([row]);
-      if (!rowError) continue;
-      if (!/^2[23]/.test(rowError.code || '')) throw new Error(`Supabase upsert failed: ${rowError.message}`);
-      console.warn(`  skip token ${row.token_id} (${row.chain}): ${rowError.message.slice(0, 80)}`);
-    }
+    const rows = mints.slice(i, i + REGISTER_EVERY).map(({ id, block, owner }) => (
+      { token_id: id, chain: CHAIN_NAME, owner_address: owner, mint_block: block, registered_at: now, last_seen_at: now }));
+    const { data, error } = await persist(() => supabase.from('erc8004_registry')
+      .upsert(rows, { onConflict: 'token_id,chain', ignoreDuplicates: true }).select('token_id'));
+    if (error) throw new Error(`Supabase insert failed: ${error.message}`);
+    added += data.length;
   }
   return added;
+}
+
+async function saveDetails(rows) {
+  const now = new Date().toISOString();
+  const updates = rows.map((row) => storableJson({ ...row, last_seen_at: now }));
+  const save = (list) => persist(() => supabase.from('erc8004_registry').upsert(list, { onConflict: 'token_id,chain' }));
+  const { error } = await save(updates);
+  if (!error) return;
+  if (!isDataError(error)) throw new Error(`Supabase upsert failed: ${error.message}`);
+  // One bad row must not sink the rest. It is marked as read, or every run would try it again.
+  for (const row of updates) {
+    const { error: rowError } = await save([row]);
+    if (!rowError) continue;
+    if (!isDataError(rowError)) throw new Error(`Supabase upsert failed: ${rowError.message}`);
+    console.warn(`  details of token ${row.token_id} (${row.chain}) not storable: ${rowError.message.slice(0, 80)}`);
+    const { error: markError } = await persist(() => supabase.from('erc8004_registry').update({ metadata_uri: '' })
+      .eq('chain', row.chain).eq('token_id', row.token_id));
+    if (markError) throw new Error(`Supabase update failed: ${markError.message}`);
+  }
+}
+
+/** Reads details of agents that have none yet, newest first, until the time or --max is used up. */
+async function fillDetails(total, outOfTime) {
+  while (total.detailed < MAX_TOKENS && !outOfTime()) {
+    const { data, error } = await supabase.from('erc8004_registry').select('token_id,chain,owner_address,mint_block,registered_at')
+      .eq('chain', CHAIN_NAME).is('metadata_uri', null).order('mint_block', { ascending: false })
+      .limit(Math.min(SAVE_EVERY, MAX_TOKENS - total.detailed));
+    if (error) throw new Error(`Supabase select failed: ${error.message}`);
+    if (!data.length) return;
+    const rows = await readAll(data);
+    await saveDetails(rows);
+    total.detailed += rows.length;
+    total.burned += rows.filter((r) => r.owner_address === ZERO_ADDRESS).length;
+  }
 }
 
 async function runChain(chainConfig) {
@@ -558,57 +555,54 @@ async function runChain(chainConfig) {
   RPC_LIST = RPC_OVERRIDE ? [RPC_OVERRIDE] : process.env.ERC8004_RPCS?.split(',') || chainConfig.rpcs;
   RPC_AT = { logs: 0, call: 0 };
   logWindow = BLOCK_WINDOW;
+  windowCap = BLOCK_WINDOW;
   smallLimits = 0;
   const log = (text) => console.log(`[erc8004-sync][${CHAIN_NAME}] ${text}`);
 
   const checkpoint = await readCheckpoint(CHAIN_NAME);
   // A few blocks again, in case the chain reorganised around the checkpoint.
   const first = FROM_BLOCK_OVERRIDE ?? (checkpoint != null ? Math.max(0, checkpoint - 5) : chainConfig.defaultFromBlock);
-  // --from-block and --max leave gaps, so such a run must not move the checkpoint.
-  const moves = isWrite && FROM_BLOCK_OVERRIDE == null && MAX_TOKENS === Infinity;
-  const total = { chain: CHAIN_NAME, status: 'ok', scanned: 0, burned: 0, added: 0, skipped: 0 };
+  // --from-block leaves a gap, so such a run must not move the checkpoint.
+  const moves = isWrite && FROM_BLOCK_OVERRIDE == null;
+  const total = { chain: CHAIN_NAME, status: 'ok', found: 0, added: 0, detailed: 0, burned: 0 };
   const outOfTime = () => Date.now() - startedAt > MAX_MINUTES * 60_000;
   let done = checkpoint;
   try {
     const head = await getBlockNumber();
     const last = Math.min(head - chainConfig.settleBlocks, first + MAX_BLOCKS_PER_RUN - 1);
     log(`checkpoint ${checkpoint ?? 'none'}, chain head ${head}; scanning ${first}..${last}`);
-    steps: for (let from = first; from <= last; from += STEP_BLOCKS) {
-      if (outOfTime()) { log(`time limit of ${MAX_MINUTES} minutes reached`); break; }
+    let sample = [];
+    for (let from = first; from <= last; from += STEP_BLOCKS) {
+      if (outOfTime()) break;
       const to = Math.min(from + STEP_BLOCKS - 1, last);
-      let mints = (await findMints(from, to)).slice(0, MAX_TOKENS - total.scanned);
-      if (moves) {
-        const all = mints.length;
-        mints = await withoutSaved(mints);
-        total.skipped += all - mints.length;
-      }
-      for (let i = 0; i < mints.length; i += SAVE_EVERY) {
-        if (i > 0 && outOfTime()) { log(`time limit of ${MAX_MINUTES} minutes reached inside ${from}..${to}`); break steps; }
-        const { rows, burned } = await readAgents(mints.slice(i, i + SAVE_EVERY));
-        if (isWrite) total.added += await saveAgents(rows);
-        else if (rows.length && total.scanned === 0) log(`sample: ${JSON.stringify(rows.slice(0, 3))}`);
-        total.scanned += rows.length;
-        total.burned += burned;
-      }
+      const mints = await findMints(from, to);
+      total.found += mints.length;
+      if (isWrite) total.added += await saveRegistrations(mints);
+      else if (!sample.length) sample = mints.slice(0, 3);
       done = to;
-      if (moves) await writeCheckpoint(CHAIN_NAME, CONTRACT_ADDRESS, rpcUrl('logs'), done, total.scanned, 'ok', null, Date.now() - startedAt);
-      log(`${from}..${to}: ${mints.length} agents (${total.scanned} so far), ${head - to} blocks left`);
-      if (total.scanned + total.burned >= MAX_TOKENS) break;
+      if (moves) await writeCheckpoint(CHAIN_NAME, CONTRACT_ADDRESS, rpcUrl('logs'), done, total.found, 'ok', null, Date.now() - startedAt);
+      log(`${from}..${to}: ${mints.length} agents (${total.found} so far), ${head - to} blocks left`);
     }
-    if (moves && done == null && total.scanned === 0) throw new Error('nothing was scanned');
+    if (moves && done == null) throw new Error('nothing was scanned');
+    if (!skipMetadata) {
+      if (isWrite) await fillDetails(total, outOfTime);
+      else log(`sample: ${JSON.stringify(await readAll(sample.map((m) => ({ token_id: m.id, mint_block: m.block }))))}`);
+    }
+    if (outOfTime()) log(`time limit of ${MAX_MINUTES} minutes reached`);
   } catch (err) {
     total.status = 'error';
     total.error = err.message;
     console.error(`[erc8004-sync][${CHAIN_NAME}] stopped: ${err.message}`);
     // The checkpoint stays at the last finished step.
-    if (isWrite && done != null) await writeCheckpoint(CHAIN_NAME, CONTRACT_ADDRESS, rpcUrl('logs'), moves ? done : checkpoint, total.scanned, 'error', err.message, Date.now() - startedAt);
+    if (isWrite && done != null) await writeCheckpoint(CHAIN_NAME, CONTRACT_ADDRESS, rpcUrl('logs'), moves ? done : checkpoint, total.found, 'error', err.message, Date.now() - startedAt);
   }
   return total;
 }
 
 let logWindow = BLOCK_WINDOW;
 let smallLimits = 0;
-/** Mint events between two blocks, as [token id, mint block], oldest first. */
+let windowCap = Infinity; // a limit the current services have declared
+/** Mint events between two blocks, oldest first. */
 async function findMints(fromBlock, toBlock) {
   const mints = new Map();
   for (let from = fromBlock; from <= toBlock; ) {
@@ -622,14 +616,18 @@ async function findMints(fromBlock, toBlock) {
       if (!/range|too large|limited to|exceed/i.test(err.message) || logWindow <= 25) throw err;
       if (declared < 1000 && RPC_LIST.length > 1) { nextRpc('logs', rpcUrl('logs'), `limit of ${declared} blocks`); if (++smallLimits > RPC_LIST.length) throw err; continue; }
       logWindow = Math.max(25, declared < logWindow ? declared : smaller);
+      if (declared < windowCap) windowCap = Math.max(25, declared);
       continue;
     }
     for (const entry of logs) {
-      if (entry.topics?.[3] && !mints.has(BigInt(entry.topics[3]))) mints.set(BigInt(entry.topics[3]), parseInt(entry.blockNumber, 16));
+      if (!entry.topics?.[3]) continue;
+      const id = Number(BigInt(entry.topics[3]));
+      if (!mints.has(id)) mints.set(id, { id, block: parseInt(entry.blockNumber, 16), owner: decodeAddress(entry.topics[2]) });
     }
     from = to + 1;
+    logWindow = Math.min(logWindow * 2, windowCap); // a crowded stretch must not slow down the rest
   }
-  return [...mints];
+  return [...mints.values()];
 }
 
 async function main() {
@@ -646,7 +644,7 @@ async function main() {
 
   console.log(`\n[erc8004-sync] ── done ── ${results.length} chain(s)`);
   for (const r of results) {
-    console.log(`  ${r.chain}: ${r.status}${r.scanned != null ? ` (${r.scanned} read, ${r.added} new, ${r.burned} burned, ${r.skipped} already saved)` : ''}${r.error ? ' — ' + r.error : ''}`);
+    console.log(`  ${r.chain}: ${r.status}${r.found != null ? ` (${r.found} registrations, ${r.added} new; details of ${r.detailed} read, ${r.burned} burned)` : ''}${r.error ? ' — ' + r.error : ''}`);
   }
   if (results.some((r) => r.status === 'error')) process.exitCode = 1; // so the watchdog notices
 }
