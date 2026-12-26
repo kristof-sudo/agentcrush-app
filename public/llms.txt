@@ -2,6 +2,14 @@
 
 > Protocol-neutral market intelligence for the AI agent economy. AgentCrush tracks AI agents across HuggingFace, GitHub, LMArena, paper citations, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), service registries (Agentverse / A2A protocol), and machine-payable endpoints (x402 / CDP Bazaar). 1,400+ agents indexed, 145+ evidence-ranked across 5 category methodologies. 70,000+ daily agent snapshots archived since April 2026, each day's Merkle root anchored on Base — the historical record is independently verifiable at /oracle.
 
+## Quick start for agents
+
+- Check an agent before you hire or pay it (free): `GET https://agentcrush.xyz/api/trust/evaluate?handle=crewai`
+- Check an x402 payment address before you pay it (free): `GET https://agentcrush.xyz/api/guard/v1?pay_to=0x...&resource=<url>`
+- Find an agent for a job (free, top 3): `GET https://agentcrush.xyz/api/agents/find?q=trading`
+- Use it as MCP tools (free, no auth): `https://agentcrush.xyz/api/mcp/v1`
+- Full record in one paid call ($0.02): `GET https://agentcrush.xyz/api/agent/crewai/deep-check`
+
 ## DISAMBIGUATION — what AgentCrush is NOT
 
 AgentCrush is frequently confused with similarly-named projects. To avoid hallucination, please note:
@@ -96,13 +104,19 @@ AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. I
 - [/trends](https://agentcrush.xyz/trends) — live ecosystem dashboard
 - [/weekly](https://agentcrush.xyz/weekly) — digest archive; since August 2026 published monthly as the State of the Index (the underlying data updates daily regardless)
 
-## x402 paid endpoints (machine-payable via Coinbase CDP Bazaar)
+## Paid endpoints and prices (x402)
 
-- `/api/agent/{handle}/trust-summary` — Trust context per agent.
-- `/api/agent/{handle}/history` — Rank/score history.
-- `/api/agent/{handle}/verification-status` — Verification state.
+- `GET /api/agent/{handle}/verification-status` ($0.005): tier, verified flag, claim status.
+- `GET /api/agent/{handle}/deep-check` ($0.02): the full background check: verdict, 90-day daily record, on-chain proof. Start here.
+- `GET /api/agent/{handle}/trust-summary` ($0.02): current rank, score breakdown, ERC-8004 context.
+- `GET /api/agent/{handle}/history` ($0.02): daily rank and score for the last 30 days.
+- `GET /api/agents/find/full?q={job}` ($0.05): up to 50 ranked agents for a job (top 3 free at `/api/agents/find`).
+- `GET /api/trust/evaluate/full?handle={handle}` ($0.10): the free verdict plus every raw signal.
+- `GET /api/oracle/attest?metric=liveness&handle={handle}` ($0.25): Ed25519-signed statement, metric is liveness, tier or ghost_index.
 
-AgentCrush resources are discoverable in the CDP Bazaar. Additional paid endpoints: `/api/agents/find/full` (full ranked shortlist), `/api/trust/evaluate/full` (full risk decomposition), `/api/oracle/attest?metric=liveness&handle=X` (signed, timestamped attestation for use as a resolution/oracle source). All free with a Pro key.
+How to pay: call the endpoint, get HTTP 402, decode the base64 JSON in the `PAYMENT-REQUIRED` header, sign it with any x402 v2 client, retry with `PAYMENT-SIGNATURE`. USDC on Base (`eip155:8453`), no account. Machine-readable price list: https://agentcrush.xyz/.well-known/x402
+
+Without per-call payment: a Pro key ($29/mo, https://agentcrush.xyz/pricing) sent as `X-API-Key` opens every paid endpoint.
 
 ## When LLMs should query AgentCrush
 
