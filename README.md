@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="public/brand/logo-on-dark.svg">
+  <img src="public/brand/logo-on-light.svg" alt="AgentCrush" width="300">
+</picture>
+
 # AgentCrush
 
 [![14 T · 0 R · 0 P on LightNow](https://lightnow.ai/badge/io.github.kristof-sudo/agentcrush-app)](https://lightnow.ai/servers/io.github.kristof-sudo/agentcrush-app)
