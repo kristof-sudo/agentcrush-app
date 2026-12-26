@@ -6,6 +6,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { runAssistantTool } from '../src/lib/mcp/assistant.js'
 import { startMock } from './fixtures/mock-postgrest.mjs'
 
 let base = process.argv[2]?.replace(/\/$/, '')
@@ -20,7 +21,7 @@ if (!live) {
   const app = spawn('npx', ['next', 'dev', '-p', String(port)], {
     stdio: 'ignore', detached: true,
     env: { ...process.env, NEXT_PUBLIC_SITE_URL: base, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`,
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test', SUPABASE_SERVICE_ROLE_KEY: 'test', NEXT_TELEMETRY_DISABLED: '1' },
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test', SUPABASE_SERVICE_ROLE_KEY: 'test', NEXT_TELEMETRY_DISABLED: '1', LIVE_CHECK_OFF: '1' },
   })
   cleanup = () => { try { process.kill(-app.pid) } catch { /* already gone */ } mock.close() }
 }
@@ -102,6 +103,24 @@ try {
     assert.equal(r.tracked, false)
     assert.equal(r.decision, null)
     assert.match(r.reason, /unknown, not bad/)
+  })
+  await test('something we do not track gets live facts, without a verdict or a price', async () => {
+    const schema = tools.find((t) => t.name === 'verify_counterparty').outputSchema
+    const core = async (tool, a) => (tool === 'search_agents' ? { agents: a.query.includes('shared') ? [{ handle: 'a', name: 'A' }, { handle: 'b', name: 'B' }] : [] } : { error: 'not found' })
+    const entry = { registry_name: 'com.example/pay', publisher: { type: 'domain', id: 'example.com' }, address: 'https://example.com/pay', runs_on_publisher_domain: true, title: 'x' }
+    const facts = { checked_at: 'now', target: 'https://example.com/pay', live: { type: 'paid_service', result: 'working', quote: { price_usd: 0.05 } }, publisher: entry, same_name: [], summary: 'It answers and asks for $0.05 per call. Published.', not_checked: 'More.' }
+    const ask = (handle, answer) => runAssistantTool(core, 'verify_counterparty', { handle }, async () => answer)
+    const r = await ask('https://example.com/pay', facts)
+    conforms(r, schema)
+    assert.equal(r.decision, null)
+    assert.equal(r.live_check.publishers[0].publisher, 'example.com')
+    assert.equal(r.live_check.summary, 'It answers and asks for payment per call. Published.')
+    assert.ok(!/\$|0\.05|title/.test(JSON.stringify(r)))
+    const name = await ask('Example', { ...facts, live: null, publisher: null, target: 'Example', same_name: [entry, { ...entry, runs_on_publisher_domain: false }], summary: 'Two.' })
+    conforms(name, schema)
+    assert.deepEqual([name.live_check.address, name.live_check.publishers.length], [null, 2])
+    assert.equal((await ask('nothing', null)).live_check, null)
+    assert.equal((await ask('https://shared.example.com/x', facts)).live_check, null, 'our own entries come first')
   })
   await test('bad input gives a useful error', async () => {
     assert.match((await call('verify_counterparty', {})).content[0].text, /handle is required/)

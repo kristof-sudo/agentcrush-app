@@ -9,6 +9,7 @@
  *   ?limit=50  (1-100, default 50)
  */
 
+import { MODEL_FAMILY_DATA_AS_OF, MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import { createClient } from '@supabase/supabase-js'
 
 export const dynamic = 'force-dynamic'
@@ -134,11 +135,12 @@ export async function GET(req, { params }) {
       count: ranking.length,
       ranking,
       limitations: [
+        ...(category === 'model_family' ? [MODEL_FAMILY_DATA_NOTE] : []),
         'Per-category methodology. Scores in different categories are not directly comparable.',
         'Signal coverage varies per agent.',
         'Methodology version may evolve. Scores valid for the methodology version shown.',
       ],
-      last_updated: new Date().toISOString(),
+      last_updated: category === 'model_family' ? MODEL_FAMILY_DATA_AS_OF : new Date().toISOString(),
       source_urls: [
         `https://agentcrush.xyz${meta.page}`,
         `https://agentcrush.xyz/methodology#${category}`,

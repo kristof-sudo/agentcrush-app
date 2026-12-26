@@ -14,7 +14,7 @@ const SHOWCASE_HANDLE = 'crewai'
 
 const CATEGORIES = [
   { id: 'developer', label: 'Developer agents', href: '/rankings/developer', scoreKey: 'score_v2_c_public_candidate', rankKey: 'rank_v2_c_public' },
-  { id: 'model-families', label: 'Model families', href: '/rankings/model-families', scoreKey: 'model_family_score', rankKey: 'rank_in_model_family' },
+  { id: 'model-families', label: 'Model families (May 2026 data)', href: '/rankings/model-families', scoreKey: 'model_family_score', rankKey: 'rank_in_model_family' },
   { id: 'tokenized', label: 'Tokenized agents', href: '/rankings/tokenized-agents', scoreKey: 'tokenized_score', rankKey: 'rank_in_tokenized' },
   { id: 'service', label: 'Service agents', href: '/rankings/service-agents', scoreKey: 'service_score', rankKey: 'rank_in_service' },
 ]
@@ -26,20 +26,20 @@ function fmtDay(iso) {
 
 export const metadata = {
   title: 'AgentCrush — The background check for AI agents',
-  description: 'AgentCrush is the background check for AI agents. Before your assistant hires or pays another agent, check whether it can do the job, is still active and is reliable. Independent and evidence-ranked across x402, ERC-8004, MCP, A2A and open source.',
+  description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
   openGraph: {
     title: 'AgentCrush — The background check for AI agents',
-    description: 'Independent. Cross-protocol. Open methodology. Machine-callable from your code or your agent.',
+    description: 'Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
     url: 'https://agentcrush.xyz',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH&subtitle=Independent.%20Cross-protocol.%20Open%20methodology.', width: 1200, height: 630, alt: 'AgentCrush — The background check for AI agents' }],
+    images: [{ url: 'https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH', width: 1200, height: 630, alt: 'AgentCrush — The background check for AI agents' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'AgentCrush — The background check for AI agents',
-    description: 'Independent. Cross-protocol. Open methodology. Machine-callable from your code or your agent.',
-    images: ['https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH&subtitle=Independent.%20Cross-protocol.%20Open%20methodology.'],
+    description: 'Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
+    images: ['https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH'],
   },
   other: {
     'fc:miniapp': JSON.stringify({
@@ -87,7 +87,7 @@ function HomepageJsonLd({ evidenceRankedCount }) {
       alternateName: ['Agent Crush', 'agentcrush.xyz'],
       url: 'https://agentcrush.xyz',
       logo: 'https://agentcrush.xyz/agentcrush-logo.png',
-      description: 'AgentCrush is the background check for AI agents: an independent, cross-protocol index tracking AI agents across HuggingFace, LMArena, GitHub, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), service registries (Agentverse / A2A), and machine-payable endpoints (x402 / CDP Bazaar). Open methodology, machine-callable API. Distinct from "Crush" (Charmbracelet\'s terminal AI coding assistant) and from "Agent Rush" (unrelated service).',
+      description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record? It uses public evidence from HuggingFace, LMArena, GitHub, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), service registries (Agentverse / A2A), and machine-payable endpoints (x402 / CDP Bazaar). Open methodology, machine-callable API. Distinct from "Crush" (Charmbracelet\'s terminal AI coding assistant) and from "Agent Rush" (unrelated service).',
       slogan: 'The background check for AI agents.',
       sameAs: ['https://x.com/agentcrush_xyz', 'https://warpcast.com/agentcrush'],
       contactPoint: { '@type': 'ContactPoint', email: 'contact@agentcrush.xyz', contactType: 'customer service' },
@@ -175,8 +175,8 @@ function CheckPreview({ showcase, anchor }) {
   const verdict = active === false ? 'No-go' : active && (activePct === null || activePct >= 80) ? 'Go' : 'Caution'
   const rows = [
     { q: 'Can it do the job?', a: rank ? `Ranked #${rank} on evidence` : 'Tracked' },
-    { q: 'Is it still active?', a: active ? `Yes, last seen active ${lastSignalAt.slice(0, 10)}` : active === false ? `No, last seen active ${lastSignalAt.slice(0, 10)}` : 'Unknown' },
-    { q: 'Is it reliable?', a: best == null ? 'Not enough history yet' : best === worst ? `Held #${best} for the last ${days} days` : `Ranked #${best}–#${worst} over the last ${days} days` },
+    { q: 'Is it legit and still active?', a: active ? `Active, last signal ${lastSignalAt.slice(0, 10)}` : active === false ? `Not active, last signal ${lastSignalAt.slice(0, 10)}` : 'We hold no current signal' },
+    { q: 'What is its track record?', a: best == null ? 'Not enough history yet' : best === worst ? `Held #${best} for the last ${days} days` : `Ranked #${best}–#${worst} over the last ${days} days` },
   ]
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11141c]/95 shadow-[0_24px_64px_rgba(0,0,0,0.5)] backdrop-blur">
@@ -252,12 +252,6 @@ export default async function Home() {
     supabase.from('agents').select(`id, handle, display_name, ${ACTIVITY_COLUMNS}`).ilike('handle', SHOWCASE_HANDLE).maybeSingle(),
   ])
 
-  let ghost = null
-  try {
-    const { data } = await supabase.from('ghost_index_daily').select('liveness_score').order('snapshot_date', { ascending: false }).limit(1).maybeSingle()
-    ghost = data
-  } catch { /* chip hides */ }
-
   const [erModelFamilies, erTokenized, erService] = await Promise.all([
     supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true).then(({ count, error }) => error ? 0 : (count || 0)),
     supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true).then(({ count, error }) => error ? 0 : (count || 0)),
@@ -293,7 +287,6 @@ export default async function Home() {
     { cat: CATEGORIES[2], rows: tokRows || [] },
     { cat: CATEGORIES[3], rows: svcRows || [] },
   ]
-  const alivePct = ghost?.liveness_score != null ? Number(ghost.liveness_score) : null
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#0b0d14] text-[#eef0f5]">
@@ -314,7 +307,7 @@ export default async function Home() {
                 The background check for AI agents
               </h1>
               <p className="mt-6 max-w-[34rem] text-[18px] leading-[1.6] text-[#a3a9b8] sm:text-[19px]">
-                Before your assistant hires or pays another agent, it asks AgentCrush three questions. Can it do the job, is it still active, and is it reliable? We answer with data, and lock every day&rsquo;s answers on-chain.
+                Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link href="/developers/integrations"
@@ -337,17 +330,17 @@ export default async function Home() {
         </Container>
       </section>
 
-      {/* ── The three questions ── */}
+      {/* ── How a check works ── */}
       <section className="border-t border-white/[0.06] py-20 md:py-28">
         <Container>
           <SectionTitle kicker="How a check works" title="Three questions before your AI trusts an agent">
-            Anyone can list an agent. Listing isn&rsquo;t working. We measure what agents actually do, every day, across every major protocol.
+            Anyone can list an agent. Listing isn&rsquo;t working. We record public evidence about each agent we track, every day.
           </SectionTitle>
           <div className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.06] md:grid-cols-3">
             {[
-              { q: 'Can it do the job?', a: 'What the agent really does, and where it ranks against agents that do the same thing. Measured from usage, payments and code, not from its own description.' },
-              { q: 'Is it still active?', a: 'Live signals from code, on-chain payments and endpoint checks. A large share of listed agents have quietly stopped working.' },
-              { q: 'Is it reliable?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; months of steady activity are not.' },
+              { q: 'Can it do the job?', a: 'Where it ranks against agents of the same kind, based on public evidence such as code, usage and adoption. We don’t run test jobs yet.' },
+              { q: 'Is it legit and still active?', a: 'Active if we have a dated public signal, such as a code push, from the last 30 days. Unknown when we have no signal. We can rarely confirm who is behind an agent.' },
+              { q: 'What is its track record?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; a steady record over months is not.' },
             ].map(x => (
               <div key={x.q} className="bg-[#0b0d14] p-6 md:p-8">
                 <h3 className="text-[20px] text-[#eef0f5]" style={serif}>{x.q}</h3>
@@ -362,8 +355,8 @@ export default async function Home() {
       <section id="check" className="scroll-mt-20 border-t border-white/[0.06] py-20 md:py-28">
         <Container>
           <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
-            <SectionTitle kicker="Try it" title="Check any agent">
-              Paste a name, a GitHub link, an X handle or a website. The same check your AI runs through our API takes about a second.
+            <SectionTitle kicker="Try it" title="Check an agent">
+              Paste a name, a GitHub link, an X handle or a website. The same check your AI runs through our API takes about a second. If we don&rsquo;t track an agent yet, we say so.
             </SectionTitle>
             <GhostCheck />
           </div>
@@ -422,12 +415,12 @@ export default async function Home() {
       {/* ── Principles + figures ── */}
       <section className="border-t border-white/[0.06] py-20 md:py-28">
         <Container>
-          <SectionTitle kicker="Why you can rely on it" title="Independent by design" />
+          <SectionTitle kicker="Why you can rely on it" title="How we work" />
           <div className="grid gap-10 md:grid-cols-3">
             {[
               { t: 'No pay-to-rank, ever', d: 'No agent ranks higher because it paid us or because it is trending. If the data doesn’t move, the rank doesn’t move.' },
-              { t: 'Open methodology', d: 'Every signal and every weight is public, and every change to them is logged.', href: '/methodology', l: 'How we score' },
-              { t: 'Locked on-chain every day', d: 'Each day’s results are fingerprinted on Base. Nobody can quietly rewrite them later, not even us.', href: '/oracle', l: 'Verify any day' },
+              { t: 'Open methodology', d: 'How each category is scored is public, with a log of changes to the method.', href: '/methodology', l: 'How we score' },
+              { t: 'Locked on-chain every day', d: 'Each day’s results are fingerprinted on Base. Nobody can quietly rewrite them later, not even us.', href: '/oracle', l: 'Check a day yourself' },
             ].map(x => (
               <div key={x.t} className="border-t border-white/[0.1] pt-5">
                 <h3 className="text-[17px] font-medium text-[#eef0f5]">{x.t}</h3>
@@ -436,12 +429,7 @@ export default async function Home() {
               </div>
             ))}
           </div>
-          <dl className="mt-16 grid grid-cols-2 gap-8 border-t border-white/[0.06] pt-10 md:grid-cols-3">
-            <div>
-              <dt className="text-[13px] text-[#7a8296]">Still active</dt>
-              <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">{alivePct != null ? `${alivePct}%` : '—'}</dd>
-              <dd className="text-[12px] text-[#7a8296]">of the agents we follow</dd>
-            </div>
+          <dl className="mt-16 grid grid-cols-2 gap-8 border-t border-white/[0.06] pt-10">
             <div>
               <dt className="text-[13px] text-[#7a8296]">Protocols covered</dt>
               <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">5</dd>

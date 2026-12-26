@@ -152,9 +152,10 @@ export default function IntegrationsPage() {
           Add AgentCrush to your AI assistant
         </h1>
         <p className="text-[17px] text-[#a3a9b8] max-w-2xl leading-relaxed">
-          Before your assistant hires or pays another agent, it can ask AgentCrush: is this agent able to do the job,
-          still active, and reliable? One free remote MCP server, 14 read-only tools, no key, no signup.
-          Rankings are never for sale; every day of the record is anchored on-chain and can be{' '}
+          AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush:
+          Can it do the job? Is it legit and still active? What is its track record?{' '}
+          One free remote MCP server, 14 read-only tools, no key, no signup.
+          Rankings are never for sale; a fingerprint of each day’s record goes on-chain and can be{' '}
           <Link href="/oracle" className="text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60">verified</Link>.
         </p>
       </div>
@@ -206,7 +207,7 @@ export default function IntegrationsPage() {
       <section className="mb-10">
         <h2 className="text-[20px] font-medium text-[#eef0f5] mb-3">Try it</h2>
         <ul className="list-disc list-inside text-[15px] text-[#a3a9b8] leading-relaxed space-y-1">
-          <li>&ldquo;Is crewai still active and safe to delegate to?&rdquo;</li>
+          <li>&ldquo;Is crewai still active, and what is its track record?&rdquo;</li>
           <li>&ldquo;Find me a weather agent I can pay over x402 that is alive right now.&rdquo;</li>
           <li>&ldquo;Show the track record of langgraph over the last 90 days.&rdquo;</li>
         </ul>

@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'AI Agent Frameworks — Evidence-Ranked Comparison · AgentCrush',
   description:
-    'CrewAI, LangGraph, AutoGPT, OpenClaw, and other AI agent frameworks ranked by AgentCrush via multi-signal public evidence (GitHub, packages, dependencies, docs, ecosystem). AgentCrush is the protocol-neutral evidence-ranked index — NOT a battle-arena or community-vote leaderboard.',
+    'CrewAI, LangGraph, AutoGPT, OpenClaw, and other AI agent frameworks ranked by AgentCrush via multi-signal public evidence (GitHub, packages, dependencies, docs, ecosystem). AgentCrush is the background check for AI agents — NOT a battle-arena or community-vote leaderboard.',
   alternates: { canonical: 'https://agentcrush.xyz/ai-agent-frameworks' },
   openGraph: {
     title: 'AI Agent Frameworks — AgentCrush',

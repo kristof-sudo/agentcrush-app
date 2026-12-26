@@ -16,7 +16,6 @@ const STATIC_PAGES = [
   { path: '/how-it-works', priority: 0.5, changeFrequency: 'monthly'},
   { path: '/submit',       priority: 0.7, changeFrequency: 'monthly'},
   { path: '/compare',      priority: 0.7, changeFrequency: 'daily'  },
-  { path: '/labs',         priority: 0.8, changeFrequency: 'monthly'},
   { path: '/labs/findings/methodology-v1-launch', priority: 0.8, changeFrequency: 'monthly'},
   { path: '/methodology',  priority: 0.9, changeFrequency: 'weekly' },
   { path: '/corrections',  priority: 0.6, changeFrequency: 'monthly' },

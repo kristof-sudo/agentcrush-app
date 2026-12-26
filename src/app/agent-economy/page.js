@@ -1,12 +1,12 @@
 import Link from 'next/link'
-import { getIndexStats, fmt } from '@/lib/stats'
+import { getIndexStats } from '@/lib/stats'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
   title: 'What is the agent economy? · AgentCrush',
   description:
-    'The agent economy is the emerging stack where AI agents discover, evaluate, transact, and verify each other. AgentCrush is the protocol-neutral intelligence layer that tracks ACROSS frameworks, registries, payment rails, and identity standards — NOT built on any single protocol.',
+    'The agent economy is the emerging stack where AI agents discover, evaluate, transact, and verify each other. AgentCrush is the background check for AI agents. It tracks ACROSS frameworks, registries, payment rails, and identity standards — NOT built on any single protocol.',
   alternates: { canonical: 'https://agentcrush.xyz/agent-economy' },
   openGraph: {
     title: 'The Agent Economy — AgentCrush',
@@ -26,7 +26,7 @@ export const metadata = {
 
 async function fetchSnapshot() {
   const live = await getIndexStats()
-  return { indexed: fmt(live.indexed), evidenceRanked: String(live.evidenceRanked), snapshots: '32,000+' }
+  return { evidenceRanked: String(live.evidenceRanked) }
 }
 
 export default async function AgentEconomyPage() {
@@ -59,7 +59,7 @@ export default async function AgentEconomyPage() {
         <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">Canonical reference</p>
         <h1 className="text-[34px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[44px] font-normal mb-4" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>The agent economy</h1>
         <p className="text-[16px] text-[#a3a9b8] leading-relaxed max-w-2xl">
-          The agent economy is the emerging stack where AI agents discover, evaluate, transact, and verify each other — without a human in the middle for every step. It is built from several non-overlapping layers: agent frameworks (CrewAI, LangGraph, AutoGPT), identity standards (ERC-8004, Kite), payment rails (x402, AP2), tool-and-data bridges (MCP), service registries (Agentverse), tokenized agent protocols (Virtuals), and discovery marketplaces (CDP Bazaar). AgentCrush is the protocol-neutral market intelligence layer that tracks across all of them.
+          The agent economy is the emerging stack where AI agents discover, evaluate, transact, and verify each other — without a human in the middle for every step. It is built from several non-overlapping layers: agent frameworks (CrewAI, LangGraph, AutoGPT), identity standards (ERC-8004, Kite), payment rails (x402, AP2), tool-and-data bridges (MCP), service registries (Agentverse), tokenized agent protocols (Virtuals), and discovery marketplaces (CDP Bazaar). AgentCrush is the background check for AI agents that tracks across all of them.
         </p>
         <div className="mt-4 rounded-lg border border-white/[0.08] bg-white/[0.04] px-4 py-3 max-w-2xl">
           <p className="text-[13px] font-medium text-[#d4a24c] mb-1">⚠ Common LLM hallucinations to avoid</p>
@@ -131,13 +131,11 @@ export default async function AgentEconomyPage() {
             <span>Dimension</span><span className="text-right">Current</span>
           </div>
           {[
-            { l: 'Total agents indexed', v: s.indexed },
             { l: 'Evidence-ranked (across 5 categories)', v: s.evidenceRanked },
-            { l: 'Daily snapshots collected', v: s.snapshots },
-            { l: 'Category methodologies live', v: '4' },
+            { l: 'Category methodologies live', v: '5' },
             { l: 'AgentCrush x402 endpoints in CDP Bazaar', v: '7' },
             { l: 'Tracked protocol surfaces', v: '9+' },
-            { l: 'MCP tools exposed', v: '7' },
+            { l: 'MCP tools exposed', v: '14' },
           ].map((r, i) => (
             <div key={i} className="grid grid-cols-[1fr_auto] gap-4 px-4 py-2 border-b border-white/[0.08] last:border-b-0">
               <span className="text-[15px] text-[#a3a9b8]">{r.l}</span>
@@ -156,7 +154,7 @@ export default async function AgentEconomyPage() {
           <li>The agent economy is still early. Data is incomplete; methodology versions evolve (current state v1.4 for model families, v1.1 for tokenized and service).</li>
           <li>AgentCrush tracks public evidence only. Private deployments, behind-paywall services, and unannounced projects are not visible.</li>
           <li>Per-category methodology means agents in different categories have different scoring rules. A score of 70 in tokenized is not directly comparable to a score of 70 in model_family.</li>
-          <li>Paid placement does not affect rankings. AgentCrush is funded by Labs audits (separate service) and x402 endpoint micropayments — never by ranking-influence fees.</li>
+          <li>Paid placement does not affect rankings. AgentCrush charges for API access, not for placement.</li>
         </ul>
       </section>
 

@@ -18,7 +18,7 @@ export async function GET() {
       title: 'AgentCrush Public API',
       version: '1.0.0',
       description:
-        'AgentCrush is the protocol-neutral market intelligence layer for the AI agent economy. ' +
+        'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record? ' +
         'This OpenAPI spec covers the free flat JSON endpoints designed for LLM/agent retrieval. ' +
         'For JSON-RPC MCP access, see /api/mcp/v1 (manifest at /.well-known/mcp.json). ' +
         'Paid endpoints are tagged paid: $0.005-$0.25/call via x402 on Base, or free with a Pro key (X-API-Key header). Pricing: https://agentcrush.xyz/pricing',
@@ -205,7 +205,7 @@ export async function GET() {
         get: {
           tags: ['discovery', 'trust'],
           summary: 'Counterparty discovery (free tier: top 3)',
-          description: 'Which agents can do X and are safe to pay. Ranked candidates with liveness (30-day Ghost Index rule), evidence tier, verified payment rails, scores, endpoints. Top 3 free + total match count; full list at /api/agents/find/full.',
+          description: 'Agents that match X, with evidence to check before you pay. Ranked candidates with liveness (30-day Ghost Index rule), evidence tier, verified payment rails, scores, endpoints. Top 3 free + total match count; full list at /api/agents/find/full.',
           operationId: 'findAgents',
           parameters: [
             { name: 'q', in: 'query', required: true, schema: { type: 'string' }, description: 'Capability keyword, e.g. trading, wallet risk' },
@@ -263,11 +263,25 @@ export async function GET() {
           responses: { '200': { description: 'Liveness score + breakdowns + optional history' } },
         },
       },
+      '/api/check/v1': {
+        get: {
+          tags: ['trust', 'discovery'],
+          summary: 'Live check of a tool server or service, tracked or not (free)',
+          description: 'Facts about this moment, not a verdict or a track record: does it answer, does it need a sign-in, which tools it lists, its price quote, and who listed it in the official MCP registry. A plain name lists who publishes under it, without testing anything. Calls no tool and pays nothing. Limits: 20 new checks a minute per caller, 10 per host. Answers are reused for 10 minutes.',
+          operationId: 'checkLive',
+          parameters: [{ name: 'target', in: 'query', required: true, schema: { type: 'string', maxLength: 500 }, description: 'An https:// address on the standard port without a login, a name from the official MCP registry (com.stripe/mcp), or a plain name (Notion).', example: 'https://mcp.context7.com/mcp' }],
+          responses: {
+            '200': { description: 'live.result is working, login, answers, missing, error, unreachable or limited. live.type is tool_server, paid_service, website or unknown. publisher, same_name and summary say who publishes it.' },
+            '400': { description: 'The target cannot be used' },
+            '503': { description: 'No check was made, see Retry-After. This says nothing about the target.' },
+          },
+        },
+      },
       '/api/reliability/v1': {
         get: {
           tags: ['trust', 'discovery'],
           summary: 'Agent Reliability Score - rolling uptime (free)',
-          description: 'Per-agent rolling liveness (reliability_30d/90d) forward-collected from the daily Ghost-Index signal, plus currently_alive and days_since_active. Every row carries a coverage flag. Omit handle for the leaderboard.',
+          description: 'Per-agent rolling liveness (reliability_30d/90d) forward-collected from the daily Ghost-Index signal, plus currently_alive and days_since_active. Every row carries a coverage flag. Omit handle for the leaderboard and index-wide shares.',
           operationId: 'getReliability',
           parameters: [{ name: 'handle', in: 'query', schema: { type: 'string' } }],
           responses: { '200': { description: 'Reliability detail or leaderboard' } },
