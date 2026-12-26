@@ -89,6 +89,7 @@ const CHAINS = {
 const MIN_INTERVAL_MS = Number(process.env.ERC8004_MIN_INTERVAL_MS || 250); // per RPC service
 const RETRY_WAIT_MS = Number(process.env.ERC8004_RETRY_WAIT_MS || 2000);
 const SAVE_EVERY = 200; // agents with details
+const RETRY_UNREADABLE = 50; // per chain and run
 const REGISTER_EVERY = 1000; // plain registrations
 const READERS = 4; // agents read at once; slow metadata hosts then don't hold up the rest
 const DEFAULT_WINDOW = 10000; // publicnode caps eth_getLogs around 10k blocks; can grow via flag
@@ -310,6 +311,8 @@ async function rpcCall(method, params, use = 'call') {
       if (body?.error) throw new Error(`RPC error: HTTP ${res.status} ${JSON.stringify(body.error)}`);
       if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
       if (!body) throw new Error('RPC HTTP 502 (answer is not JSON)');
+      // Every read here returns at least one word, so an empty answer comes from a broken service: try the next.
+      if (method === 'eth_call' && !/^0x[0-9a-f]{64}/i.test(body.result || '')) throw new Error('RPC empty answer');
       return body.result;
     } catch (err) {
       lastErr = err;
@@ -415,7 +418,8 @@ function extractX402Supported(meta, endpoints) {
 
 function extractAgentName(meta) {
   if (!meta || typeof meta !== 'object') return null;
-  return meta.name || meta.agent_name || meta.agentName || null;
+  const name = [meta.name, meta.agent_name, meta.agentName].find((n) => typeof n === 'string' && n.trim());
+  return name ? Array.from(name).slice(0, 200).join('') : null; // the name is indexed, and very long ones are refused
 }
 
 // ── Per-chain run ─────────────────────────────────────────────────────────────
@@ -456,23 +460,30 @@ async function writeCheckpoint(chainName, contract, rpc, lastScannedBlock, total
 async function readDetails(id) {
   let owner;
   try { owner = await readOwnerOf(id); } catch (err) {
-    if (/execution reverted/i.test(err.message)) return { owner_address: ZERO_ADDRESS, metadata_uri: '' }; // burned
+    if (/execution reverted/i.test(err.message)) return { owner_address: ZERO_ADDRESS, metadata_uri: '', x402_supported: false }; // burned
     throw err;
   }
   let uri = null;
   try { uri = await readTokenURI(id); } catch (err) {
     if (!/execution reverted/i.test(err.message)) throw err;
   }
-  const meta = await fetchMetadata(uri);
-  const endpoints = extractEndpoints(meta);
-  return {
-    owner_address: owner,
-    metadata_uri: uri || '',
-    agent_name: extractAgentName(meta),
-    endpoints,
-    x402_supported: extractX402Supported(meta, endpoints),
-    metadata_hash: meta ? hashJson(meta) : null,
-  };
+  const plain = { owner_address: owner, metadata_uri: uri || '', agent_name: null, endpoints: null, x402_supported: false, metadata_hash: null };
+  // Anyone can register anything. Metadata that can't be handled counts as unreadable and must not stop the chain.
+  try {
+    const meta = await fetchMetadata(uri);
+    if (!meta) return plain;
+    const endpoints = extractEndpoints(meta);
+    return storableJson({
+      ...plain,
+      agent_name: extractAgentName(meta),
+      endpoints,
+      x402_supported: extractX402Supported(meta, endpoints),
+      metadata_hash: hashJson(meta),
+    });
+  } catch (err) {
+    console.warn(`  metadata of token ${id} (${CHAIN_NAME}) not usable: ${String(err?.message).slice(0, 80)}`);
+    return storableJson(plain);
+  }
 }
 
 async function readAll(agents) {
@@ -496,8 +507,8 @@ async function persist(write) {
   }
   return result;
 }
-// Class 22 or 23 is about the content of a row. Anything else is the database itself.
-const isDataError = (error) => /^2[23]/.test(error.code || '');
+// Classes 22, 23 and 54 are about the content of a row. Anything else is the database itself.
+const isDataError = (error) => /^(22|23|54)/.test(error.code || '');
 
 /** Adds the agents we don't have yet. Known ones stay untouched. Returns how many were new. */
 async function saveRegistrations(mints) {
@@ -516,7 +527,7 @@ async function saveRegistrations(mints) {
 
 async function saveDetails(rows) {
   const now = new Date().toISOString();
-  const updates = rows.map((row) => storableJson({ ...row, last_seen_at: now }));
+  const updates = rows.map((row) => ({ ...row, last_seen_at: now }));
   const save = (list) => persist(() => supabase.from('erc8004_registry').upsert(list, { onConflict: 'token_id,chain' }));
   const { error } = await save(updates);
   if (!error) return;
@@ -535,16 +546,23 @@ async function saveDetails(rows) {
 
 /** Reads details of agents that have none yet, newest first, until the time or --max is used up. */
 async function fillDetails(total, outOfTime) {
-  while (total.detailed < MAX_TOKENS && !outOfTime()) {
-    const { data, error } = await supabase.from('erc8004_registry').select('token_id,chain,owner_address,mint_block,registered_at')
-      .eq('chain', CHAIN_NAME).is('metadata_uri', null).order('mint_block', { ascending: false })
-      .limit(Math.min(SAVE_EVERY, MAX_TOKENS - total.detailed));
+  const agents = () => supabase.from('erc8004_registry').select('token_id,chain,owner_address,mint_block,registered_at').eq('chain', CHAIN_NAME);
+  const read = async ({ data, error }) => {
     if (error) throw new Error(`Supabase select failed: ${error.message}`);
-    if (!data.length) return;
     const rows = await readAll(data);
-    await saveDetails(rows);
+    if (rows.length) await saveDetails(rows);
     total.detailed += rows.length;
     total.burned += rows.filter((r) => r.owner_address === ZERO_ADDRESS).length;
+    return rows.length;
+  };
+  // First a few whose metadata could not be read before: the host may have been down. The longest untried go first.
+  const dayAgo = new Date(Date.now() - 20 * 3600_000).toISOString();
+  await read(await agents().neq('metadata_uri', '').is('metadata_hash', null).lt('last_seen_at', dayAgo)
+    .order('last_seen_at', { ascending: true }).limit(Math.min(RETRY_UNREADABLE, MAX_TOKENS)));
+  while (total.detailed < MAX_TOKENS && !outOfTime()) {
+    const count = await read(await agents().is('metadata_uri', null).order('mint_block', { ascending: false })
+      .limit(Math.min(SAVE_EVERY, MAX_TOKENS - total.detailed)));
+    if (!count) return;
   }
 }
 

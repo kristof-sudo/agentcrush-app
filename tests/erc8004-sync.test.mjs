@@ -57,7 +57,10 @@ async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [],
     if (registryDown) return reply(500, { code: '57P03', message: 'down' });
     // The registry: the queue of unread agents, plain inserts that skip known ones, and updates.
     if (req.method === 'GET') {
-      const unread = [...db.rows.values()].filter((r) => r.metadata_uri == null).sort((a, b) => b.mint_block - a.mint_block);
+      const retry = url.searchParams.has('metadata_hash');
+      const unread = [...db.rows.values()].filter((r) => (retry
+        ? r.metadata_uri && !r.metadata_hash && r.last_seen_at < url.searchParams.get('last_seen_at').slice(3)
+        : r.metadata_uri == null)).sort((a, b) => b.mint_block - a.mint_block);
       return reply(200, unread.slice(0, Number(url.searchParams.get('limit'))));
     }
     if (req.method === 'PATCH') { Object.assign(db.rows.get(Number(url.searchParams.get('token_id').slice(3))), body); return reply(200, null); }
@@ -221,4 +224,31 @@ test('registrations that cannot be saved stop the chain before the checkpoint mo
   const { code, log } = await run('--write');
   assert.equal(code, 1, log);
   assert.equal(db.state.last_scanned_block, 1000);
+});
+
+test('strange metadata does not stop the chain, and long names are cut', async (t) => {
+  const odd = {
+    1: `{"name":"deep","x":${'['.repeat(20_000)}${']'.repeat(20_000)}}`,
+    2: '{"name":"objects","services":[{"name":{"toString":1,"valueOf":1}}]}',
+    3: `{"name":"${'n'.repeat(12_800)}"}`,
+    4: '{"name":{"a":1}}',
+    5: 'null',
+  };
+  const { db, run } = await setup(t, { mints: [1, 2, 3, 4, 5, 6].map((id) => [id, 5000 + id]), uri: (id) => `data:application/json,${encodeURIComponent(odd[id] || '{"name":"fine"}')}` });
+  const { code, log } = await run('--write');
+  assert.equal(code, 0, log);
+  assert.equal(db.rows.get(6).agent_name, 'fine');
+  assert.equal(db.rows.get(3).agent_name.length, 200);
+  for (const id of [1, 2, 3, 4, 5]) assert.equal(db.rows.get(id).owner_address, `0x${'0'.repeat(37)}abc`);
+});
+
+test('metadata that could not be read is tried again on a later day', async (t) => {
+  const { db, run } = await setup(t, { mints: [], checkpoint: 99_000 });
+  const row = { chain: 'base', owner_address: '0x1', mint_block: 5, metadata_uri: 'https://agent.invalid/', registered_at: '2026-05-13T00:00:00Z' };
+  db.rows.set(1, { ...row, token_id: 1, last_seen_at: '2026-05-13T00:00:00Z' });
+  db.rows.set(2, { ...row, token_id: 2, last_seen_at: new Date().toISOString() });
+  const { code, log } = await run('--write');
+  assert.equal(code, 0, log);
+  assert.equal(db.rows.get(1).agent_name, 'Agent 1');
+  assert.equal(db.rows.get(2).agent_name, undefined);
 });
