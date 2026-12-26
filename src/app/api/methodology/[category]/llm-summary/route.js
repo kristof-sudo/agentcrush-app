@@ -8,7 +8,6 @@
  */
 
 import { apiOk, apiNotFound, corsPreflight } from '@/lib/api-response'
-import { FLOOR } from '@/lib/stats'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -87,7 +86,7 @@ const METHODOLOGY = {
     evidence_ready_rule: 'Multi-signal coverage threshold OR top-100 ranked OR single signal ≥ 90 with ≥ 2 corroborating signals > 50.',
     limitations: [
       'Methodology weights computed dynamically per agent (active_weight_total) rather than fixed.',
-      `Universal ranking includes ${FLOOR.indexed}+ agents; evidence_ready subset is the public-rank list.`,
+      'The universal ranking includes every tracked agent; only the evidence_ready subset is ranked publicly.',
     ],
   },
 }

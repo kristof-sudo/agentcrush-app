@@ -267,7 +267,7 @@ export async function GET() {
         get: {
           tags: ['trust', 'discovery'],
           summary: 'Agent Reliability Score - rolling uptime (free)',
-          description: 'Per-agent rolling liveness (reliability_30d/90d) forward-collected from the daily Ghost-Index signal, plus currently_alive and days_since_active. Every row carries a coverage flag. Omit handle for the leaderboard.',
+          description: 'Per-agent rolling liveness (reliability_30d/90d) forward-collected from the daily Ghost-Index signal, plus currently_alive and days_since_active. Every row carries a coverage flag. Omit handle for the leaderboard and index-wide shares.',
           operationId: 'getReliability',
           parameters: [{ name: 'handle', in: 'query', schema: { type: 'string' } }],
           responses: { '200': { description: 'Reliability detail or leaderboard' } },

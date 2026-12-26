@@ -252,12 +252,6 @@ export default async function Home() {
     supabase.from('agents').select(`id, handle, display_name, ${ACTIVITY_COLUMNS}`).ilike('handle', SHOWCASE_HANDLE).maybeSingle(),
   ])
 
-  let ghost = null
-  try {
-    const { data } = await supabase.from('ghost_index_daily').select('liveness_score').order('snapshot_date', { ascending: false }).limit(1).maybeSingle()
-    ghost = data
-  } catch { /* chip hides */ }
-
   const [erModelFamilies, erTokenized, erService] = await Promise.all([
     supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true).then(({ count, error }) => error ? 0 : (count || 0)),
     supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true).then(({ count, error }) => error ? 0 : (count || 0)),
@@ -293,7 +287,6 @@ export default async function Home() {
     { cat: CATEGORIES[2], rows: tokRows || [] },
     { cat: CATEGORIES[3], rows: svcRows || [] },
   ]
-  const alivePct = ghost?.liveness_score != null ? Number(ghost.liveness_score) : null
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#0b0d14] text-[#eef0f5]">
@@ -427,7 +420,7 @@ export default async function Home() {
             {[
               { t: 'No pay-to-rank, ever', d: 'No agent ranks higher because it paid us or because it is trending. If the data doesn’t move, the rank doesn’t move.' },
               { t: 'Open methodology', d: 'How each category is scored is public, with a log of changes to the method.', href: '/methodology', l: 'How we score' },
-              { t: 'Locked on-chain every day', d: 'Each day’s results are fingerprinted on Base. Nobody can quietly rewrite them later, not even us.', href: '/oracle', l: 'Verify any day' },
+              { t: 'Locked on-chain every day', d: 'Each day’s results are fingerprinted on Base. Nobody can quietly rewrite them later, not even us.', href: '/oracle', l: 'Check a day yourself' },
             ].map(x => (
               <div key={x.t} className="border-t border-white/[0.1] pt-5">
                 <h3 className="text-[17px] font-medium text-[#eef0f5]">{x.t}</h3>
@@ -436,12 +429,7 @@ export default async function Home() {
               </div>
             ))}
           </div>
-          <dl className="mt-16 grid grid-cols-2 gap-8 border-t border-white/[0.06] pt-10 md:grid-cols-3">
-            <div>
-              <dt className="text-[13px] text-[#7a8296]">Still active</dt>
-              <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">{alivePct != null ? `${alivePct}%` : '—'}</dd>
-              <dd className="text-[12px] text-[#7a8296]">of the agents we follow</dd>
-            </div>
+          <dl className="mt-16 grid grid-cols-2 gap-8 border-t border-white/[0.06] pt-10">
             <div>
               <dt className="text-[13px] text-[#7a8296]">Protocols covered</dt>
               <dd className="mt-1 font-mono text-[30px] tabular-nums text-[#eef0f5]">5</dd>

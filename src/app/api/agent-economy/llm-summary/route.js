@@ -34,8 +34,6 @@ export async function GET() {
   try {
     const supabase = db()
 
-    const { count: total }      = await supabase.from('agents').select('id', { count: 'exact', head: true })
-    const { count: snapshots }  = await supabase.from('agent_snapshots').select('agent_id', { count: 'exact', head: true })
     // Direct tier count — avoids double-counting agents evidence-ranked in multiple categories
     // (same approach as src/lib/stats.js; per-category sums inflate the total by ~30%)
     const { count: erDirect }   = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'evidence_ranked')
@@ -56,14 +54,12 @@ export async function GET() {
       url: SOURCE_URL,
       summary:
         'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record? ' +
-        `It tracks ${total ? total.toLocaleString() : '1,400+'} agents across HuggingFace, LMArena, ` +
+        'It tracks agents across HuggingFace, LMArena, ' +
         'GitHub, paper citations, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), ' +
         'service registries (Agentverse + A2A), and machine-payable endpoints (x402 / CDP Bazaar). ' +
         `${evidenceRankedTotal} agents are evidence-ranked across 5 category methodologies as of the most recent run.`,
       metrics: {
-        indexed_agents: total || 0,
         evidence_ranked_total: evidenceRankedTotal,
-        historical_snapshots: snapshots || 0,
         x402_endpoints_in_bazaar: 7,
         tracked_protocol_surfaces: 9,
       },

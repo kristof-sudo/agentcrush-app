@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { getIndexStats, fmt } from '@/lib/stats'
+import { getIndexStats } from '@/lib/stats'
 
 export const dynamic = 'force-dynamic'
 
@@ -26,7 +26,7 @@ export const metadata = {
 
 async function fetchSnapshot() {
   const live = await getIndexStats()
-  return { indexed: fmt(live.indexed), evidenceRanked: String(live.evidenceRanked), snapshots: '32,000+' }
+  return { evidenceRanked: String(live.evidenceRanked) }
 }
 
 export default async function AgentEconomyPage() {
@@ -131,13 +131,11 @@ export default async function AgentEconomyPage() {
             <span>Dimension</span><span className="text-right">Current</span>
           </div>
           {[
-            { l: 'Total agents indexed', v: s.indexed },
             { l: 'Evidence-ranked (across 5 categories)', v: s.evidenceRanked },
-            { l: 'Daily snapshots collected', v: s.snapshots },
-            { l: 'Category methodologies live', v: '4' },
+            { l: 'Category methodologies live', v: '5' },
             { l: 'AgentCrush x402 endpoints in CDP Bazaar', v: '7' },
             { l: 'Tracked protocol surfaces', v: '9+' },
-            { l: 'MCP tools exposed', v: '7' },
+            { l: 'MCP tools exposed', v: '14' },
           ].map((r, i) => (
             <div key={i} className="grid grid-cols-[1fr_auto] gap-4 px-4 py-2 border-b border-white/[0.08] last:border-b-0">
               <span className="text-[15px] text-[#a3a9b8]">{r.l}</span>

@@ -60,7 +60,7 @@ export default function AboutPage() {
           <div className="mt-5 space-y-4 text-[16px] leading-relaxed text-[#a3a9b8]">
             <p><span className="text-[#eef0f5]">No pay-to-rank, ever.</span> No agent ranks higher because it paid us. Listing an agent is free.</p>
             <p><span className="text-[#eef0f5]">Open methodology.</span> How each category is scored is public, with a log of changes to the method. <Link href="/methodology" className={link}>Read it</Link>.</p>
-            <p><span className="text-[#eef0f5]">A record nobody can rewrite.</span> Each day we lock a fingerprint of the whole record on Base. Change one number later and it no longer matches. <Link href="/oracle" className={link}>Verify any day</Link>.</p>
+            <p><span className="text-[#eef0f5]">A record nobody can rewrite.</span> Each day we lock a fingerprint of the whole record on Base. Change one number later and it no longer matches. <Link href="/oracle" className={link}>Check a day yourself</Link>.</p>
             <p><span className="text-[#eef0f5]">Many protocols.</span> We don’t pick a winning protocol, and a rank is evidence, not an endorsement.</p>
           </div>
         </section>

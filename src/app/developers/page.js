@@ -166,7 +166,7 @@ export default function DevelopersPage() {
           <div className="mt-6 grid gap-8 md:grid-cols-3">
             {[
               { href: '/methodology', t: 'Methodology', d: 'Every signal and weight, and every change to them.' },
-              { href: '/oracle', t: 'On-chain record', d: 'Verify any day of our record against the fingerprint on Base.' },
+              { href: '/oracle', t: 'On-chain record', d: 'Check a day of our record against the fingerprint on Base.' },
               { href: '/dataset', t: 'Dataset', d: 'The daily data, free to download for research.' },
             ].map((x) => (
               <Link key={x.href} href={x.href} className="group block">
