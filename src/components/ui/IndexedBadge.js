@@ -4,7 +4,7 @@ export default function IndexedBadge({ size = 'md' }) {
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap" style={{ fontSize: fs, color: '#7a8296', lineHeight: 1 }}>
       <span className="h-1.5 w-1.5 shrink-0 rounded-full border border-[#7a8296]" />
-      Tracked, not enough evidence to rank yet
+      Tracked, below the evidence level
     </span>
   )
 }

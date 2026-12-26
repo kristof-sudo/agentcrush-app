@@ -71,6 +71,8 @@ export default function HistoryChart({ series = [] }) {
   const sinceRule = comparable.length < view.length
   const first = comparable[0]
   const last = view[view.length - 1]
+  // an agent can lose its rank; then the newest value in the line is an old one
+  const unranked = series[series.length - 1][metric] == null
   const delta = metric === 'rank' ? first.rank - last.rank : last.score - first.score
   const activeDays = view.filter((p) => p.alive === true).length
   const observedDays = view.filter((p) => p.alive != null).length
@@ -96,11 +98,13 @@ export default function HistoryChart({ series = [] }) {
 
       <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span className="font-mono text-[28px] tabular-nums text-[#eef0f5]">
-          {h ? (metric === 'rank' ? `#${h.rank}` : h.score?.toLocaleString()) : (metric === 'rank' ? `#${last.rank}` : last.score?.toLocaleString())}
+          {h ? (metric === 'rank' ? `#${h.rank}` : h.score?.toLocaleString()) : unranked ? '—' : (metric === 'rank' ? `#${last.rank}` : last.score?.toLocaleString())}
         </span>
         <span className="text-[14px] text-[#7a8296]">
           {h
             ? `${fmtDate(h.d)} · ${h.alive == null ? 'activity not observed' : h.alive ? 'active' : 'no activity'}`
+            : unranked
+              ? `${metric === 'rank' ? 'no rank' : 'no score'} now, the last one is from ${fmtDate(last.d)}`
             : delta === 0
               ? (sinceRule ? `unchanged since our scoring rule changed on ${fmtDate(SCORING_RULE_SINCE)}` : `unchanged over ${range} days`)
               : `${delta > 0 ? 'up' : 'down'} ${Math.abs(delta).toLocaleString()} ${metric === 'rank' ? (Math.abs(delta) === 1 ? 'place' : 'places') : 'points'} ${sinceRule ? `since our scoring rule changed on ${fmtDate(SCORING_RULE_SINCE)}` : `over ${range} days`}`}
@@ -122,7 +126,7 @@ export default function HistoryChart({ series = [] }) {
           <rect key={i} x={x(i) - iw / view.length / 2 + 0.5} y={PAD.t + ih + 10} width={Math.max(iw / view.length - 1, 1)} height="6" rx="1"
             fill={p.alive ? '#4cc38a' : 'rgba(255,255,255,0.12)'} opacity={p.alive ? 0.8 : 1} />
         ))}
-        <text x={PAD.l} y={H - 2} fontSize="11" fill="#7a8296">{fmtDate(first.d)}</text>
+        <text x={PAD.l} y={H - 2} fontSize="11" fill="#7a8296">{fmtDate(view[0].d)}</text>
         <text x={W - PAD.r} y={H - 2} fontSize="11" fill="#7a8296" textAnchor="end">{fmtDate(last.d)}</text>
       </svg>
 
