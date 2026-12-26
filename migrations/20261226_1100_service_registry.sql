@@ -103,6 +103,10 @@ ALTER TABLE service_sources  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE service_daily    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE service_runs     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE service_anchors  ENABLE ROW LEVEL SECURITY;
+-- New objects in this database automatically give every API role full rights. Take them away first.
+REVOKE ALL ON service_registry, service_listings, service_sources, service_daily, service_runs, service_anchors
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE service_registry_id_seq FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE ON service_registry, service_listings, service_sources, service_runs, service_anchors TO service_role;
 GRANT SELECT, INSERT ON service_daily TO service_role;   -- the record is append-only
 
@@ -125,7 +129,7 @@ LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
     RETURNING 1
   ) SELECT COUNT(*)::int FROM u
 $$;
-REVOKE ALL ON FUNCTION service_apply_day(DATE, INTEGER, INTEGER) FROM PUBLIC;
+REVOKE ALL ON FUNCTION service_apply_day(DATE, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION service_apply_day(DATE, INTEGER, INTEGER) TO service_role;
 
 COMMIT;
