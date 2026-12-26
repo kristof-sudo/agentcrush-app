@@ -9,7 +9,7 @@
 
 **AgentCrush is the background check for AI agents.** Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
-Where space is short, use the first sentence only. Do not write variants, and do not explain AgentCrush through other companies.
+This wording is final (Kris, 2026-12-26). Where space is short, use the first sentence only. Do not write variants, and do not explain AgentCrush through other companies.
 
 ## How we work
 

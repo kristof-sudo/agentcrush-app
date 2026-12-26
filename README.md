@@ -10,8 +10,7 @@
 
 ## Use it as an MCP server (remote, free, no API key)
 
-AgentCrush is a **working remote MCP server**: the background check for AI agents. Before your assistant hires,
-delegates to or pays another agent, it can ask: can this agent do the job, is it still active, is it reliable?
+AgentCrush is a **working remote MCP server**.
 
 - **Endpoint (Streamable HTTP):** `https://agentcrush.xyz/api/mcp/v1`
 - **14 read-only tools:** `verify_counterparty`, `find_agents`, `search_agents`, `get_agent_details`, `get_agent_trust`,
