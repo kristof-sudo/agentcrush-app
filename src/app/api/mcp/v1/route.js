@@ -119,7 +119,7 @@ const METHODOLOGY = {
   mcp_server: {
     name: 'MCP Server',
     version: 'v1.0-mcp',
-    description: 'Scores Model Context Protocol servers on tool count, GitHub stars/forks, registry listings (Smithery, mcp.so, Official, Glama, Continue.dev), and community adoption. The first evidence-based ranking for the MCP ecosystem.',
+    description: 'Scores Model Context Protocol servers on tool count, GitHub stars/forks, registry listings (Smithery, mcp.so, Official, Glama, Continue.dev), and community adoption.',
     signals: [
       { key: 'github_stars',      label: 'GitHub Stars',       weight: 30, note: 'Proxy for developer trust + discoverability. Capped at 50k.' },
       { key: 'tool_count',        label: 'Tool Count',         weight: 25, note: 'Number of tools the MCP server exposes. Capped at 30.' },
@@ -581,7 +581,7 @@ const TOOLS = [
     name: 'find_agents',
     title: 'Find Payable Counterparty Agents',
     description:
-      'Counterparty discovery: "which agents can do X and are safe to pay?" Returns the top 3 ranked candidates with liveness (30-day Ghost Index rule), trust tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints, plus the total match count. The full ranked list (up to 50) is at https://agentcrush.xyz/api/agents/find/full — $0.05 via x402 on Base, or free with an AgentCrush Pro key.',
+      'Counterparty discovery: "which agents match X, and what should I know before I pay?" Returns the top 3 ranked candidates with liveness (30-day Ghost Index rule), trust tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints, plus the total match count. The full ranked list (up to 50) is at https://agentcrush.xyz/api/agents/find/full — $0.05 via x402 on Base, or free with an AgentCrush Pro key.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -1419,7 +1419,7 @@ export async function POST(request) {
         capabilities: { tools: {}, resources: {}, prompts: {} },
         serverInfo: { name: 'AgentCrush', title: 'AgentCrush: the background check for AI agents', version: '1.4.1', api_version: 'v1',
           websiteUrl: 'https://agentcrush.xyz' },
-        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a go / caution / no-go with reasons, find_agents to discover vetted candidates for a task, and get_agent_history for its track record. Read-only, free, no API key.',
+        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a go / caution / no-go with reasons, find_agents to find candidates that match a task, and get_agent_history for its track record. Read-only, free, no API key.',
       }, rl, CACHE_TTL['initialize'])
     case 'initialized':
     case 'notifications/initialized':
