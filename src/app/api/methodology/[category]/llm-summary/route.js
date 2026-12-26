@@ -7,6 +7,7 @@
  * Mirrors the MCP get_methodology(category) tool for HTTP retrieval clients.
  */
 
+import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import { apiOk, apiNotFound, corsPreflight } from '@/lib/api-response'
 
 export const dynamic = 'force-dynamic'
@@ -28,6 +29,7 @@ const METHODOLOGY = {
     ],
     evidence_ready_rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
     limitations: [
+      MODEL_FAMILY_DATA_NOTE,
       'Currently 5 seeded model families (Qwen, Gemini, DeepSeek, Llama, Hermes). View covers all model_family agents; seed set is curated.',
       'Citation backfill depends on Semantic Scholar API; some papers may have 0 cites due to S2 indexing delay.',
       'Deployment signal is volume-based; high counts can indicate generic model adoption rather than specific deployment of one variant.',

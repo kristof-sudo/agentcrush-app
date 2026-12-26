@@ -14,7 +14,7 @@ const SHOWCASE_HANDLE = 'crewai'
 
 const CATEGORIES = [
   { id: 'developer', label: 'Developer agents', href: '/rankings/developer', scoreKey: 'score_v2_c_public_candidate', rankKey: 'rank_v2_c_public' },
-  { id: 'model-families', label: 'Model families', href: '/rankings/model-families', scoreKey: 'model_family_score', rankKey: 'rank_in_model_family' },
+  { id: 'model-families', label: 'Model families (May 2026 data)', href: '/rankings/model-families', scoreKey: 'model_family_score', rankKey: 'rank_in_model_family' },
   { id: 'tokenized', label: 'Tokenized agents', href: '/rankings/tokenized-agents', scoreKey: 'tokenized_score', rankKey: 'rank_in_tokenized' },
   { id: 'service', label: 'Service agents', href: '/rankings/service-agents', scoreKey: 'service_score', rankKey: 'rank_in_service' },
 ]

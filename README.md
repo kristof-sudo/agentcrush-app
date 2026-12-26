@@ -88,7 +88,7 @@ Each has its own methodology, signals, weights, and limitations. See [/methodolo
 
 | Category | Methodology | Tracked | Evidence-Ranked |
 |---|---|---|---|
-| Model Families | [v1.4-with-deployment](https://www.agentcrush.xyz/rankings/model-families) | 7 | 7 |
+| Model Families (data as of May 2026) | [v1.4-with-deployment](https://www.agentcrush.xyz/rankings/model-families) | 7 | 7 |
 | Tokenized Agents | [v1.1-tokenized-tvl](https://www.agentcrush.xyz/rankings/tokenized-agents) | 16 | 16 |
 | Service Agents | [v1.1-service-forks](https://www.agentcrush.xyz/rankings/service-agents) | 28 | 28 |
 | Developer Agents | [v2.c-public](https://www.agentcrush.xyz/rankings) | 1,289 | 86 |
