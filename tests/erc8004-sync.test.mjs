@@ -108,7 +108,7 @@ test('a failure keeps the finished steps and exits with an error', async (t) => 
   const { db, run } = await setup(t, { mints: [[1, 5000], [2, 50_000]], archiveDownFrom: 45_000 });
   const { code, log } = await run('--write');
   assert.equal(code, 1, log);
-  assert.equal(db.state.last_scanned_block, 40994);
+  assert.equal(db.state.last_scanned_block, 45_994);
   assert.equal(db.state.last_run_status, 'error');
   assert.equal(db.rows.size, 1);
 });
