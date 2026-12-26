@@ -11,6 +11,7 @@ import { liveCheck, probe, publisherOf, rankMatches, readInput, registeredDomain
 for (const bad of ['', '   ', null, 42, 'http://example.com', 'ftp://example.com', 'file:///etc/passwd', 'https://u:p@example.com/mcp', 'https://user@example.com', 'https://example.com:8080/mcp', 'https://localhost/x', '...', 'x'.repeat(501)]) assert.equal(readInput(bad), null, String(bad))
 assert.deepEqual(readInput('https://Example.com/Mcp?api_key=secret#x'), { address: 'example.com/Mcp' })
 assert.deepEqual(readInput('Notion'), { name: 'Notion' })
+assert.deepEqual([readInput('the Stripe MCP server'), readInput('MCP')], [{ name: 'Stripe' }, { name: 'MCP' }])
 assert.equal(readInput('com.example/tool').registryName, 'com.example/tool')
 
 // ── addresses inside our own network are never contacted ──

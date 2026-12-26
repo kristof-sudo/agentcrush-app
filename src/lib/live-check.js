@@ -169,10 +169,26 @@ async function searchRegistry(query, { registry = REGISTRY, ...opts }) {
   return Array.isArray(servers) ? servers.filter((s) => typeof s?.server?.name === 'string') : null
 }
 
-/** The registry can only be searched by name, so an address is found through its domain, written backwards. */
+/**
+ * Entries whose name contains the text. The registry answers one alphabetical page, so when that is full the
+ * entries we need could be missing; then the narrower text is asked for as well.
+ */
+async function searchWide(text, narrower, opts) {
+  const servers = await searchRegistry(text, opts)
+  if (!servers || servers.length < REGISTRY_PAGE) return { servers, cut: false }
+  const more = await searchRegistry(narrower, opts)
+  if (!more) return { servers: null, cut: true }
+  const listed = new Set(servers.map((s) => s.server.name))
+  return { servers: [...servers, ...more.filter((s) => !listed.has(s.server.name))], cut: true }
+}
+
+/**
+ * The registry can't be searched by address. "mcp.context7.com" is found through "context7", which also finds
+ * a publisher who proved a GitHub account instead of the domain ("io.github.upstash/context7").
+ */
 async function entryByAddress(address, opts) {
   const domain = registeredDomain(address.split(/[/:]/)[0])
-  const servers = await searchRegistry(domain.reverse().join('.'), opts)
+  const { servers } = await searchWide(domain[0], [...domain].reverse().join('.'), opts)
   if (!servers) return { failed: true }
   const match = servers.find((s) => (s.server.remotes || []).some((r) => connection(r) === address))
   return { entry: match ? registryEntry(match) : null }
@@ -271,7 +287,9 @@ export function readInput(raw) {
     // The path keeps its capitals: normalizeAddress only lowers the host.
     return ordinaryHttps(new URL(`https://${address}`)) && !/^[a-z]+:\/\/[^/?#]*@/i.test(text) ? { address } : null
   }
-  return scheme ? null : { name: text.slice(0, 100) }
+  // People say "Stripe MCP" or "the Notion connector"; the registry only knows "Stripe" and "Notion".
+  const name = text.slice(0, 100).replace(/^the\s+/i, '').replace(/(\s+(mcp|server|connector|plugin))+$/i, '')
+  return scheme ? null : { name }
 }
 
 /**
@@ -314,16 +332,8 @@ async function check({ registryName, address, name }, opts) {
     }
   }
   if (name) {
-    let servers = await searchRegistry(name, opts)
+    const { servers, cut } = await searchWide(name, `.${plain(name)}/`, opts)
     if (!servers) return null
-    const cut = servers.length >= REGISTRY_PAGE
-    if (cut) {
-      // The page is alphabetical, so the owner of the name could be on the next one. Ask for the owner directly.
-      const owners = await searchRegistry(`.${plain(name)}/`, opts)
-      if (!owners) return null
-      const listed = new Set(servers.map((s) => s.server.name))
-      servers = [...servers, ...owners.filter((s) => !listed.has(s.server.name))]
-    }
     const all = rankMatches(servers, name)
     return { ...base, target: label(name, 100), same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), summary: namesInWords(all, label(name, 100), cut) }
   }
