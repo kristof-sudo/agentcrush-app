@@ -26,6 +26,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { trackHit } from '@/lib/telemetry'
+import { currentOffersSince } from '@/lib/bazaar-current'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 
 export const runtime = 'nodejs'
@@ -88,11 +89,15 @@ export async function GET(req) {
   //    x402 quotes carry payTo verbatim from the listing, so exact match is
   //    the honest check — a case-variant address is itself a signal that the
   //    quote does not come from the Bazaar listing.
+  //    Only offers from the latest collection count: a payee that left the list is not listed.
+  let since
+  try { since = await currentOffersSince(supabase) } catch { return err('Database error.', 500) }
   const { data: listings, error: bzErr } = await supabase
     .from('bazaar_resources')
     .select('resource_url')
     .filter('accepts', 'cs', JSON.stringify([{ payTo }]))
     .is('removed_at', null)
+    .gte('last_seen_at', since)
     .limit(50)
   if (bzErr) return err('Database error.', 500)
 
