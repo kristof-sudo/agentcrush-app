@@ -623,6 +623,19 @@ const TOOLS = [
   },
 ]
 
+// Clients built on the official MCP SDK validate every result against outputSchema and throw on a
+// mismatch. Our rows legitimately contain nulls (no bio, no rank yet), so what we advertise allows them.
+function tolerant(schema) {
+  if (!schema || typeof schema !== 'object') return schema
+  const out = { ...schema }
+  delete out.enum; delete out.format; delete out.nullable
+  if (typeof out.type === 'string') out.type = [out.type === 'integer' ? 'number' : out.type, 'null']
+  if (out.properties) out.properties = Object.fromEntries(Object.entries(out.properties).map(([k, v]) => [k, tolerant(v)]))
+  if (out.items) out.items = tolerant(out.items)
+  return out
+}
+const LISTED_TOOLS = TOOLS.map((t) => ({ ...t, outputSchema: { ...tolerant(t.outputSchema), type: 'object' } }))
+
 // ── Tool implementations ──────────────────────────────────────────────────────
 
 async function tool_find_agents(args) {
@@ -1148,7 +1161,7 @@ async function tool_get_top_movers(args) {
 
 async function tool_get_protocol_adoption() {
   const supabase = db()
-  const head = (q) => q.select('id', { count: 'exact', head: true })
+  const count = () => supabase.from('agents').select('id', { count: 'exact', head: true }) // select() first: filters only exist after it
   const [
     { count: total },
     { count: erc8004 },
@@ -1156,11 +1169,11 @@ async function tool_get_protocol_adoption() {
     { count: agentverse },
     { count: github },
   ] = await Promise.all([
-    head(supabase.from('agents')),
-    head(supabase.from('agents').eq('identity_status', 'verified')),
-    head(supabase.from('agents').not('virtuals_id', 'is', null)),
-    head(supabase.from('agents').not('agentverse_id', 'is', null)),
-    head(supabase.from('agents').not('github_url', 'is', null)),
+    count(),
+    count().eq('identity_status', 'verified'),
+    count().not('virtuals_id', 'is', null),
+    count().not('agentverse_id', 'is', null),
+    count().not('github_url', 'is', null),
   ])
   // x402 endpoints — counted from bazaar_resources table if it exists
   let x402 = null
@@ -1324,6 +1337,8 @@ function toolResult(id, name, result, rl) {
   const ttl = CACHE_TTL[`tools/call:${name}`] || 0
   return jsonResult(id, {
     content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+    // Required by the MCP spec for any tool that declares an outputSchema; without it SDK clients reject the call.
+    structuredContent: result,
     isError: Boolean(result?.error),
   }, rl, ttl)
 }
@@ -1407,7 +1422,7 @@ export async function POST(request) {
     case 'ping':
       return jsonResult(id, {}, rl)
     case 'tools/list':
-      return jsonResult(id, { tools: TOOLS }, rl, CACHE_TTL['tools/list'])
+      return jsonResult(id, { tools: LISTED_TOOLS }, rl, CACHE_TTL['tools/list'])
     case 'tools/call':
       trackHit(`/api/mcp/v1#${params?.name || 'unknown'}`, request, 'free_200')
       return dispatchTool(id, params, rl)
