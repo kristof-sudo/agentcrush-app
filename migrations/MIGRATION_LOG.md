@@ -18,8 +18,8 @@ Older historical DB changes existed before this process was formalized and may n
 - `20261226_1000_activity_rule.sql`: adds `activity_rule` and `activity_rebuilt` to `agent_snapshots`,
   rebuilds past activity from stored push dates, and points `agent_reliability_v1` at them. The daily
   `is_alive` flag had not changed for any agent since 26 June. Existing `is_alive`, rank and score
-  values are not touched. **STATUS: written and tested on a local PostgreSQL 16, not applied.
-  Apply BEFORE deploying the code that reads the new columns.**
+  values are not touched. **STATUS: applied to production
+  on 2026-12-26 at 10:16 UTC, after a full backup and a rehearsal on a copy. Existing fingerprints verified afterwards.**
 
 ## 2026-12-03 — Materialize agent_score_v2_top50_public_candidate (VPS load fix)
 - `20261203_1000_materialize_agent_score_v2_top50.sql` — the view cost ~7s/query (same on Supabase) and is hit ~350×/hour by agent pages/OG/llm-summary/MCP; on the 1-vCPU VPS that produced ~3,000 statement-timeout 500s overnight 2026-12-02→03 and pool-starvation 504s. Renames the logic to `*_live`, stores its result in `*_mv` (unique index on handle), and recreates the original name as a thin view over the MV; repoints dependent `agent_score_developer_v2c_with_confidence`. No caller changes. Refreshed hourly (:07) by `agentcrush-rankings.service` (`REFRESH MATERIALIZED VIEW CONCURRENTLY`, ~8s). Dry-run in a rolled-back transaction on the VPS DB: 1465 rows, query 7s → ~1ms. Rollback SQL in the file header. **STATUS: PENDING APPLY by Kris.**
