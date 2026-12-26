@@ -278,7 +278,7 @@ const ROUTES = {
       },
     ],
     description:
-      'Agent Discovery: ranked shortlist of AI agents that can do X and are safe to pay. Filters by capability keyword, category, payment rails (x402/MCP/ERC-8004), liveness (30-day Ghost Index rule), and evidence tier. Each candidate includes trust tier, liveness verdict, verified payment rails, scores, and endpoints. Top-3 preview free at /api/agents/find.',
+      'Agent Discovery: ranked shortlist of AI agents that match X, with evidence to check before you pay. Filters by capability keyword, category, payment rails (x402/MCP/ERC-8004), liveness (30-day Ghost Index rule), and evidence tier. Each candidate includes trust tier, liveness verdict, verified payment rails, scores, and endpoints. Top-3 preview free at /api/agents/find.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {

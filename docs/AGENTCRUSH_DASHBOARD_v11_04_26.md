@@ -33,7 +33,7 @@
 **To:** Canonical identity, trust, historical change, and discovery layer for the AI agent ecosystem — **serving open-source agent builders as the primary audience, and AI agents as paid API customers via x402.**
 
 **Long-term Position:**
-- **CoinMarketCap for AI agents** — movement tracking + market intelligence
+- Movement tracking + market intelligence
 - **Trust and reputation rails for the agent economy** — verification, reputation, canonical state, machine-callable via x402
 - **Discovery engine** — for builders and AI agents
 - **Machine-readable ecosystem layer** — API + widgets + embeds for downstream products

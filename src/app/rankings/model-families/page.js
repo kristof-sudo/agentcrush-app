@@ -1,3 +1,4 @@
+import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import RankingShell from '@/components/rankings/RankingShell'
 import RankingList from '@/components/rankings/RankingList'
 import Link from 'next/link'
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'Model Family Rankings · AgentCrush',
   description:
-    'Cross-protocol ranking of AI model families — Hermes, Llama, Mistral, Qwen, DeepSeek and others. Scored on HuggingFace adoption, derivatives, LMArena, citations, and deployment. Evidence-based methodology v1.4.',
+    'Cross-protocol ranking of AI model families — Hermes, Llama, Mistral, Qwen, DeepSeek and others. Scored on HuggingFace adoption, derivatives, LMArena, citations, and deployment. Data as of May 2026, not updated since.',
   alternates: { canonical: 'https://agentcrush.xyz/rankings/model-families' },
   openGraph: {
     title: 'Model Family Rankings · AgentCrush',
@@ -60,7 +61,7 @@ const SIGNAL_SOURCES = [
   { name: 'LMArena',         weight: 25, status: 'live', note: 'Bradley-Terry capability score from chat.lmarena.ai.' },
   { name: 'HF Derivatives',  weight: 20, status: 'live', note: 'Fine-tunes / downstream models per base. LOG10(sum) × 25.' },
   { name: 'Paper Citations', weight: 15, status: 'live', note: 'Semantic Scholar citation counts on canonical lab papers.' },
-  { name: 'Deployment',      weight: 10, status: 'live', note: 'Cross-protocol agent-economy mentions across 6 source tables. The moat signal.' },
+  { name: 'Deployment',      weight: 10, status: 'live', note: 'Cross-protocol agent-economy mentions across 6 source tables.' },
 ]
 
 async function fetchData() {
@@ -125,7 +126,7 @@ export default async function ModelFamiliesRankingsPage() {
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'ItemList',
     name: 'AgentCrush Model Family Rankings',
-    description: 'Evidence-ranked model families scored on HuggingFace adoption, LMArena, derivatives, citations, and deployment. v1.4.',
+    description: 'Evidence-ranked model families scored on HuggingFace adoption, LMArena, derivatives, citations, and deployment. v1.4. ' + MODEL_FAMILY_DATA_NOTE,
     url: 'https://agentcrush.xyz/rankings/model-families',
     numberOfItems: evidenceReadyCount,
     isPartOf: { '@type': 'Dataset', '@id': 'https://agentcrush.xyz/methodology', name: 'AgentCrush Evidence-Ranked Index', license: 'https://agentcrush.xyz/terms', isAccessibleForFree: true },
@@ -140,7 +141,7 @@ export default async function ModelFamiliesRankingsPage() {
     <RankingShell
       active="/rankings/model-families"
       title="Model families"
-      intro="The model families agents run on, ranked on adoption, measured capability and real deployment."
+      intro={`The model families agents run on, ranked on adoption, measured capability and real deployment. ${MODEL_FAMILY_DATA_NOTE}`}
       signalsNote="Signals: Hugging Face adoption, LMArena results, deployment, and how many fine-tunes build on the family."
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

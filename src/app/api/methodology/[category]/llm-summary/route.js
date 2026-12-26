@@ -7,8 +7,8 @@
  * Mirrors the MCP get_methodology(category) tool for HTTP retrieval clients.
  */
 
+import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import { apiOk, apiNotFound, corsPreflight } from '@/lib/api-response'
-import { FLOOR } from '@/lib/stats'
 import { RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
 
 export const dynamic = 'force-dynamic'
@@ -26,12 +26,12 @@ const METHODOLOGY = {
       { key: 'lmarena_score',     label: 'LMArena',         weight: 25, note: 'Bradley-Terry capability score from chat.lmarena.ai.', formula: 'LEAST(100, ROUND((MAX(arena_score) − 700) / 8))' },
       { key: 'derivatives_score', label: 'HF Derivatives',  weight: 20, note: 'Count of fine-tunes / downstream models per base, counted from tags.', formula: 'LEAST(100, ROUND(LOG10(SUM(derivatives_count)) × 25))' },
       { key: 'citations_score',   label: 'Paper Citations', weight: 15, note: 'Semantic Scholar citation counts on canonical lab papers.', formula: 'LEAST(100, ROUND(LOG10(SUM(citation_count)) × 16))' },
-      { key: 'deployment_score',  label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables. The moat signal.', formula: 'LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))' },
+      { key: 'deployment_score',  label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables.', formula: 'LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))' },
     ],
     evidence_ready_rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
     limitations: [
+      MODEL_FAMILY_DATA_NOTE,
       'Currently 5 seeded model families (Qwen, Gemini, DeepSeek, Llama, Hermes). View covers all model_family agents; seed set is curated.',
-      'The five sources of this ranking were last refreshed on 15 to 16 May 2026. Until that is repaired, read it as a May 2026 result.',
       'Citation backfill depends on Semantic Scholar API; some papers may have 0 cites due to S2 indexing delay.',
       'Deployment signal is volume-based; high counts can indicate generic model adoption rather than specific deployment of one variant.',
     ],

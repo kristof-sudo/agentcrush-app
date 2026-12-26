@@ -37,6 +37,7 @@ function db() {
   )
 }
 
+const PAGE = 1000
 const SELECT =
   'handle, display_name, primary_category, tier, currently_alive, days_since_active, ' +
   'days_tracked_30d, days_alive_30d, reliability_30d, days_tracked_90d, reliability_90d, ' +
@@ -77,35 +78,33 @@ export async function GET(req) {
       )
     }
 
-    // Index-wide view: coverage status + most-reliable leaderboard.
-    const { data, error } = await supabase
-      .from('agent_reliability_v1')
-      .select(SELECT)
-      .order('reliability_30d', { ascending: false, nullsFirst: false })
-      .limit(2000)
-    if (error) throw error
+    // Index-wide view: shares and most-reliable leaderboard. The database returns at most
+    // 1,000 rows per request, so read every page before working out a share.
+    const rows = []
+    for (;;) {
+      const { data, error } = await supabase
+        .from('agent_reliability_v1')
+        .select(SELECT)
+        .order('reliability_30d', { ascending: false, nullsFirst: false })
+        .order('handle')
+        .range(rows.length, rows.length + PAGE - 1)
+      if (error) throw error
+      rows.push(...(data || []))
+      if (!data || data.length < PAGE) break
+    }
 
-    const rows = data || []
     const withScore = rows.filter((r) => r.reliability_30d != null)
-    const coverageCounts = rows.reduce((acc, r) => {
-      acc[r.coverage] = (acc[r.coverage] || 0) + 1
-      return acc
-    }, {})
-    const aliveNow = rows.filter((r) => r.currently_alive).length
+    const pct = (part) => (rows.length ? Math.round((part / rows.length) * 1000) / 10 : null)
+    const coverage = {}
+    for (const r of rows) coverage[r.coverage] = (coverage[r.coverage] || 0) + 1
 
     return Response.json(
       {
         as_of: new Date().toISOString(),
-        // Honest now: live liveness across the index (this is real today).
-        currently_alive: aliveNow,
-        total_agents: rows.length,
-        // Forward-collected uptime — note its depth honestly.
-        coverage: coverageCounts,
-        scored_agents: withScore.length,
-        note:
-          withScore.length === 0
-            ? 'Rolling reliability is collecting forward from today; leaderboard populates as daily liveness history accrues (~1 week for partial, ~4 weeks for full coverage). currently_alive / days_since_active are accurate now.'
-            : `${withScore.length} agents have enough history to score.`,
+        currently_alive_pct: pct(rows.filter((r) => r.currently_alive).length),
+        scored_pct: pct(withScore.length),
+        coverage_pct: Object.fromEntries(Object.entries(coverage).map(([k, n]) => [k, pct(n)])),
+        note: 'Percentages are shares of all agents we track. An agent without a current signal is not counted as alive, although it may be.',
         most_reliable: withScore.slice(0, 25).map((r) => ({
           handle: r.handle,
           display_name: r.display_name,

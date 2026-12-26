@@ -1,6 +1,6 @@
 {
   "name": "AgentCrush",
-  "description": "Protocol-neutral market intelligence for the AI agent economy — like CoinMarketCap for AI agents. Evidence-ranked across 5 categories: developer agents, model families, tokenized agents, service agents, MCP servers. Use these tools to discover agents, compare them, retrieve full scoring breakdowns, and explain HOW each ranking is computed.",
+  "description": "AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record? It uses public evidence from GitHub, HuggingFace, LMArena, ERC-8004, Virtuals, Agentverse / A2A and x402 / CDP Bazaar. These tools look up, compare and find agents, return their track record, and explain how each ranking is computed. It does not run test jobs or collect user feedback, and it covers only agents and tools in its index.",
   "version": "1.1.0",
   "protocol": "MCP",
   "protocolVersion": "2024-11-05",
@@ -69,7 +69,7 @@
     },
     {
       "name": "find_agents",
-      "description": "Counterparty discovery: ranked agents that can do X and are safe to pay (liveness, trust tier, payment rails). Top 3 free; full list $0.05 x402 or Pro key."
+      "description": "Counterparty discovery: ranked agents that match X, with evidence to check before you pay (liveness, trust tier, payment rails). Top 3 free; full list $0.05 x402 or Pro key."
     }
   ],
   "rate_limit": "60 requests/minute per IP",
@@ -87,5 +87,5 @@
     "https://agentcrush.xyz/api/badge/{handle}"
   ],
   "feedback_endpoint": "https://agentcrush.xyz/api/agent-feedback",
-  "maintainer": "kristof@patyi.co"
+  "maintainer": "contact@agentcrush.xyz"
 }

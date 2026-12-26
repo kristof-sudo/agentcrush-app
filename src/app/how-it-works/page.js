@@ -14,7 +14,7 @@ const SECTIONS = [
     body: (
       <>
         <p>
-          AgentCrush is a market intelligence index for AI agents. We index agents across the
+          AgentCrush is the background check for AI agents. We index agents across the
           ecosystem — autonomous coding agents, research tools, crypto trading bots, browser
           automation, and more — and rank them by measured public data.
         </p>
