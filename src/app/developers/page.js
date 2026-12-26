@@ -26,8 +26,8 @@ const MCP_TOOLS = [
     ['get_category_ranking', 'A full ranking for one category, with every sub-score.'],
     ['list_categories', 'The ranking categories and their methodology versions.'],
     ['get_top_movers', 'The biggest weekly risers and fallers.'],
-    ['get_protocol_adoption', 'How many agents use each protocol: x402, ERC-8004, A2A, MCP and more.'],
-    ['get_ecosystem_summary', 'The whole market in one call.'],
+    ['get_protocol_adoption', 'How many agents use ERC-8004 or a Virtuals token, and how many paid services are listed for x402.'],
+    ['get_ecosystem_summary', 'Category mix, top weekly movers and record coverage in one call.'],
     ['get_methodology', 'How a category is scored: signals, weights, rules and known limits.'],
   ] },
 ]

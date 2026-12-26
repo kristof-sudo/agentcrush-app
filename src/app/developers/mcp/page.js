@@ -114,7 +114,7 @@ const TOOLS = [
   },
   {
     name: 'get_ecosystem_summary',
-    description: 'One-call ecosystem-level summary: total counts, evidence-ranked count, category mix (model_family/tokenized/service/developer/mcp_server), category leaders, snapshot volume last 30 days.',
+    description: 'One-call ecosystem-level summary: share of tracked agents that are evidence-ranked, category mix in percent (model_family/tokenized/service/developer/mcp_server), top weekly movers, and how many of the last 30 days the daily record covers.',
     args: `{}`,
   },
   {

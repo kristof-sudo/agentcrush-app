@@ -82,7 +82,6 @@ export async function GET(req, { params }) {
 
   const supabase = db()
 
-  const { count: total }   = await supabase.from('agents').select('id', { count: 'exact', head: true })
   const { count: erTotal } = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'evidence_ranked')
 
   const { data: topUp } = await supabase
@@ -111,7 +110,6 @@ export async function GET(req, { params }) {
     ecosystem_summary: ecosystem,
     ecosystem_status: ecosystem ? 'present' : 'pending — generator runs Sundays 19:00 UTC',
     stats: {
-      total_agents: total || 0,
       evidence_ranked: erTotal || 0,
     },
     top_movers: {
