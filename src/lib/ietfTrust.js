@@ -50,9 +50,10 @@ function deriveScore(r) {
 }
 
 // Our verdict is the authoritative recommendation; score is the numeric companion.
-function recommendationFor(verdict, liveness) {
-  if (verdict === 'avoid') return 'DENY'
-  if (verdict === 'trusted' && liveness === 'alive') return 'ALLOW'
+// ALLOW also needs a confirmed owner, because the draft uses it for unlimited trust.
+function recommendationFor(verdict, verified) {
+  if (verdict === 'reject') return 'DENY'
+  if (verdict === 'proceed' && verified) return 'ALLOW'
   return 'ALLOW_WITH_LIMITS'
 }
 
@@ -87,7 +88,7 @@ export async function ietfTrust(handle) {
       agentId: body.handle,
       status: 'ACTIVE', // indexed & resolvable; liveness is surfaced in source.liveness
       trust: { score, level: tier.level },
-      recommendation: recommendationFor(body.verdict, body.liveness),
+      recommendation: recommendationFor(body.verdict, body.verified),
       spendLimits: { perTransaction: tier.perTransaction, daily: tier.daily, currency: 'USD', authoritative: false },
       history: {
         operationalDays,

@@ -6,7 +6,7 @@
  * counterparty. Reputation is becoming a price modifier in agent marketplaces —
  * this makes that concrete and machine-callable.
  *
- *   multiplier 1.00  → trusted, no risk premium (pay full / route freely)
+ *   multiplier 1.00  → strong signals, no risk premium (pay full / route freely)
  *   multiplier 0.50  → high risk, demand a steep discount or don't transact
  *   risk_premium_pct = (1 - multiplier) * 100
  *
@@ -36,10 +36,10 @@ function multiplierFor(score, verdict, liveness) {
     score >= 40 ? 0.85 :
     score >= 20 ? 0.7 :
                   0.5
-  // Liveness and an explicit avoid verdict are hard risk signals — cap the
+  // Liveness and an explicit reject verdict are hard risk signals — cap the
   // multiplier so a dormant or flagged counterparty never reads as "safe".
   if (liveness === 'ghost') m = Math.min(m, 0.6)
-  if (verdict === 'avoid') m = Math.min(m, 0.5)
+  if (verdict === 'reject') m = Math.min(m, 0.5)
   m = Math.round(m * 100) / 100
 
   const recommendation =

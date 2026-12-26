@@ -8,6 +8,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { activityOf } from './activity.js'
+import { verdictFor, walletBindingOf } from './verdict.js'
 
 export const TRUST_EVAL_CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -108,17 +109,20 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
   // operators — AgentCrush has not independently audited the on-chain registry size.
   if (hasErc8004) notes.push({ flag: 'erc8004_count_unverified', detail: 'This agent holds an ERC-8004 identity. Note: ERC-8004 registry population counts are self-reported by protocol operators and have not been independently on-chain verified by AgentCrush. See agentcrush.xyz/methodology for scope.' })
 
-  const verdict =
-    activity.active === false                                    ? 'avoid'      :
-    riskFlags.length > 0                                         ? 'unverified' :
-    confidenceTier === 'high' && agent.verified === true         ? 'trusted'    :
-                                                                   'caution'
+  const { decision, reason, reason_codes } = verdictFor({
+    tier: agent.tier,
+    verified: agent.verified === true,
+    alive: activity.active,
+    walletBinding: await walletBindingOf(supabase, agent.id),
+  })
 
   const result = {
     handle:              agent.handle,
     display_name:        agent.display_name,
     indexed:             true,
-    verdict,
+    verdict:             decision,
+    reason,
+    reason_codes,
     confidence_tier:     confidenceTier,
     liveness:            activity.active === null ? 'unknown' : activity.active ? 'alive' : 'ghost',
     last_activity:       activity.last_signal_at,

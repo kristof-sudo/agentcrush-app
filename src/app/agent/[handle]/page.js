@@ -1,3 +1,4 @@
+import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
 import { notFound } from 'next/navigation'
@@ -1044,7 +1045,7 @@ export default async function AgentPage({ params }) {
     },
   }
 
-  // ── Background check summary (same rule as the homepage card) ──
+  // ── Background check summary (verdict rule: src/lib/verdict.js) ──
   const recent = (snapshotSeries || []).slice(-60)
   const { observed: recentObserved, active: recentActive } = summarizeActivity(recent)
   const activity = activityOf(agent)
@@ -1053,12 +1054,20 @@ export default async function AgentPage({ params }) {
   const recentRanks = comparableRecent.map((r) => r.rank).filter((r) => r != null)
   const fmtDay = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
   const lastSignal = activity.last_signal_at ? activity.last_signal_at.slice(0, 10) : null
-  const verdict = activity.active === false ? 'nogo' : activity.active && (!recentObserved || recentActive / recentObserved >= 0.8) ? 'go' : 'caution'
+  const { decision, reason: verdictReason } = verdictFor({
+    tier: agent.tier,
+    verified: agent.verified === true,
+    alive: activity.active,
+    walletBinding: await walletBindingOf(createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ), agent.id),
+  })
   const VERDICT = {
-    go:      { label: 'Go',      color: '#4cc38a', line: 'Active and consistent. No red flags in the record.' },
-    caution: { label: 'Caution', color: '#d4a24c', line: activity.active ? 'Active now, but the record has gaps. Check before you pay.' : 'We can’t see whether it is active. Check before you pay.' },
-    nogo:    { label: 'No-go',   color: '#e5484d', line: 'No recent activity. Don’t hire or pay it without checking first.' },
-  }[verdict]
+    proceed: { label: 'Proceed', color: '#4cc38a' },
+    caution: { label: 'Caution', color: '#d4a24c' },
+    reject:  { label: 'Reject',  color: '#e5484d' },
+  }[decision]
   const bestRank = recentRanks.length ? Math.min(...recentRanks) : null
   const worstRank = recentRanks.length ? Math.max(...recentRanks) : null
   const category = agent.primary_category ? String(agent.primary_category).replace(/_/g, ' ') : 'agent'
@@ -1135,7 +1144,7 @@ export default async function AgentPage({ params }) {
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-4 text-[13px] md:px-6">
-            <span className="text-[#a3a9b8]">{VERDICT.line}</span>
+            <span className="text-[#a3a9b8]">{verdictReason}</span>
             {isAnchored && anchorRow ? (
               <a href={anchorRow.tx_hash ? `https://basescan.org/tx/${anchorRow.tx_hash}` : `/api/verify/agent/${encodeURIComponent(agent.handle)}`} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-[#7a8296] hover:text-[#a3a9b8]">
