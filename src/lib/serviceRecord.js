@@ -17,7 +17,7 @@ export const STATES = {
   limited: 7,      // told us to slow down (429): says nothing about whether it works
 }
 export const STATE_NAMES = Object.fromEntries(Object.entries(STATES).map(([k, v]) => [v, k]))
-export const REASONS = { dns: 1, tls: 2, refused: 3, timeout: 4, reset: 5, other: 6, blocked: 7 }
+export const REASONS = { dns: 1, tls: 2, refused: 3, timeout: 4, reset: 5, other: 6, blocked: 7, no_ipv6: 8 } // 8 is about us, not about the service: never recorded
 export const REASON_NAMES = Object.fromEntries(Object.entries(REASONS).map(([k, v]) => [v, k]))
 
 export const SERVICE_ALGO = 'sha256-merkle-services-v1'

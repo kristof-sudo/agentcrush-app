@@ -7,6 +7,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { createSocket } from 'node:dgram'
+import os from 'node:os'
 import http from 'node:http'
 import { mcpService, serviceDayRoot, STATES as S, REASONS as R } from '../src/lib/serviceRecord.js'
 import { isPublicIp, request, setServers } from '../runtime/services/http.mjs'
@@ -79,6 +80,27 @@ for (const path of ['/silent', '/stalls', '/late']) {
   const got = await mcp(path)
   assert.deepEqual([got.state, got.reason], [S.unreachable, R.timeout], path)
   assert(got.latency_ms < 600, `${path} took ${got.latency_ms} ms`)
+}
+{
+  // A name with only an IPv6 address (the last 16 bytes of the answer), on a machine without IPv6.
+  // Such a connection fails at once, which used to end the whole program.
+  let ip6
+  const dns = createSocket('udp4')
+  dns.on('message', (q, from) => {
+    const aaaa = q.readUInt16BE(q.indexOf(0, 12) + 1) === 28
+    const question = q.subarray(12, q.indexOf(0, 12) + 5)
+    const head = Buffer.from([q[0], q[1], 0x81, 0x80, 0, 1, 0, aaaa ? 1 : 0, 0, 0, 0, 0])
+    dns.send(Buffer.concat([head, question, ...(aaaa ? [Buffer.from([0xc0, 12, 0, 28, 0, 1, 0, 0, 0, 60, 0, 16]), ip6] : [])]), from.port, from.address)
+  })
+  await new Promise((ok) => dns.bind(0, '127.0.0.1', ok))
+  setServers([`127.0.0.1:${dns.address().port}`])
+  ip6 = Buffer.from('26064700000000000000000000001111', 'hex')
+  const interfaces = os.networkInterfaces
+  os.networkInterfaces = () => ({ eth0: [{ family: 'IPv4', address: '192.0.2.2', internal: false }] })
+  assert.equal((await request('http://six.example/', { timeoutMs: 1000 })).reason, R.no_ipv6)
+  os.networkInterfaces = interfaces
+  assert.equal(typeof (await request('http://six.example:1/', { timeoutMs: 1000, allowIps: ['2606:4700::1111'] })).reason, 'number')
+  dns.close()
 }
 {
   const dns = createSocket('udp4') // a name server that never answers

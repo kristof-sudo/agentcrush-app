@@ -8,6 +8,7 @@
 import http from 'node:http'
 import https from 'node:https'
 import net from 'node:net'
+import os from 'node:os'
 import { Resolver } from 'node:dns/promises'
 import { REASONS } from '../../src/lib/serviceRecord.js'
 
@@ -31,6 +32,8 @@ export function isPublicIp(ip) {
 
 const fail = (reason, message) => Object.assign(new Error(message), { reason })
 
+const hasIpv6 = () => Object.values(os.networkInterfaces()).flat().some((a) => a.family === 'IPv6' && !a.internal && globalV6.check(a.address, 'ipv6'))
+
 async function resolvePublic(hostname, allowIps) {
   const literal = hostname.replace(/^\[|\]$/g, '')
   let ips
@@ -41,6 +44,7 @@ async function resolvePublic(hostname, allowIps) {
   }
   const ok = ips.find((ip) => allowIps.includes(ip) || isPublicIp(ip))
   if (!ok) throw fail(REASONS.blocked, 'not a public address')
+  if (net.isIPv6(ok) && !allowIps.includes(ok) && !hasIpv6()) throw fail(REASONS.no_ipv6, 'we have no IPv6')
   return ok
 }
 
@@ -94,7 +98,8 @@ function once(u, ip, { method, headers, body, until, maxBody, left }) {
     const req = lib.request(u, {
       method, agent: false,
       headers: { 'user-agent': UA, ...headers, ...(body ? { 'content-length': Buffer.byteLength(body) } : {}) },
-      lookup: (_h, opts, cb) => (opts.all ? cb(null, [{ address: ip, family: net.isIP(ip) }]) : cb(null, ip, net.isIP(ip))),
+      // Never answer at once: a connection that fails right away would report its error before anyone listens.
+      lookup: (_h, opts, cb) => process.nextTick(() => (opts.all ? cb(null, [{ address: ip, family: net.isIP(ip) }]) : cb(null, ip, net.isIP(ip)))),
     })
     let onTime = () => req.destroy(fail(REASONS.timeout, 'timeout'))
     const timer = setTimeout(() => onTime(), left)
