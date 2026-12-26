@@ -22,6 +22,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { findAgents } from '@/lib/agent-find'
+import { findByAddress } from '@/lib/agent-address'
 import { trackHit } from '@/lib/telemetry'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { FLOOR } from '@/lib/stats'
@@ -239,7 +240,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Search keyword or partial agent name (1-100 chars).' },
+        query: { type: 'string', description: 'Search keyword, partial agent name (1-100 chars), or the full https:// address of its website or code repository.' },
         filters: {
           type: 'object',
           description: 'Optional structured filters.',
@@ -662,7 +663,15 @@ async function tool_find_agents(args) {
   }
 }
 
+const SEARCH_COLUMNS = 'handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer, visibility_score'
+
 async function tool_search_agents(args) {
+  // A full address is matched against the website and repository on record, never as text.
+  if (/^\s*[a-z]+:\/\//i.test(args?.query || '')) {
+    const { address, agents, error } = await findByAddress(db(), args.query, SEARCH_COLUMNS)
+    if (error) return { error, agents: [] }
+    return { query: address || '', filters: {}, count: agents.length, agents: agents.map(searchResult) }
+  }
   const query = sanitizeSearch(args?.query)
   if (!query) return { error: 'query is required', agents: [] }
 
@@ -672,7 +681,7 @@ async function tool_search_agents(args) {
 
   let q = supabase
     .from('agents')
-    .select('handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer, visibility_score')
+    .select(SEARCH_COLUMNS)
     .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
 
   if (filters.primary_category && isValidCategory(filters.primary_category)) {
@@ -690,18 +699,20 @@ async function tool_search_agents(args) {
     query,
     filters,
     count: data?.length ?? 0,
-    agents: (data || []).map((a) => ({
-      handle: a.handle,
-      name: a.display_name || a.handle,
-      primary_category: a.primary_category,
-      secondary_categories: a.secondary_categories || [],
-      tier: a.tier,
-      archetype: a.archetype,
-      ecosystem_layer: a.ecosystem_layer,
-      profile_url: `https://agentcrush.xyz/agent/${a.handle}`,
-    })),
+    agents: (data || []).map(searchResult),
   }
 }
+
+const searchResult = (a) => ({
+  handle: a.handle,
+  name: a.display_name || a.handle,
+  primary_category: a.primary_category,
+  secondary_categories: a.secondary_categories || [],
+  tier: a.tier,
+  archetype: a.archetype,
+  ecosystem_layer: a.ecosystem_layer,
+  profile_url: `https://agentcrush.xyz/agent/${a.handle}`,
+})
 
 async function tool_get_agent_details(args) {
   const handle = sanitizeHandle(args?.handle)
@@ -977,8 +988,10 @@ async function tool_list_categories() {
       evidenceCount = er ?? 0
     } else {
       const view = CATEGORY_VIEW[cat]
-      const { count: tot } = await supabase.from(view).select('agent_id', { count: 'exact', head: true })
-      const { count: er } = await supabase.from(view).select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
+      const { count: tot } = await supabase.from(view).select('handle', { count: 'exact', head: true })
+      // The mcp_server view has no evidence_ready_for_public_rank column; the tier on the entry says the same.
+      const ranked = supabase.from(view).select('handle', { count: 'exact', head: true })
+      const { count: er } = await (cat === 'mcp_server' ? ranked.eq('tier', 'evidence_ranked') : ranked.eq('evidence_ready_for_public_rank', true))
       totalCount = tot ?? 0
       evidenceCount = er ?? 0
     }

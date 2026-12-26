@@ -24,6 +24,8 @@ const agents = [
   agent(2, 'quiet-agent', 'Quiet Agent', 'evidence_ranked', false),
   agent(3, 'gone-agent', 'Gone Agent', 'archived', false),
   agent(4, 'new-agent', 'New Agent', 'indexed', true),
+  agent(5, 'tool-server', 'Tool Server', 'evidence_ranked', true, { website_url: 'https://tool.example.org/', github_url: 'https://github.com/Acme/Tool-Server' }),
+  agent(6, 'old-tool-server', 'Old Tool Server', 'archived', false, { website_url: null, github_url: 'https://github.com/acme/tool-server' }),
 ]
 const TABLES = {
   agents,
@@ -42,7 +44,7 @@ function matches(row, col, expr) {
   const v = row[col]
   if (op === 'eq') return String(v) === val
   if (op === 'neq') return String(v) !== val
-  if (op === 'ilike') return like(v, val)
+  if (op === 'ilike') return like(v, val.replace(/^"(.*)"$/, '$1'))
   if (op === 'gte') return String(v) >= val
   if (op === 'lt') return String(v) < val
   return true

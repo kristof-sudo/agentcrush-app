@@ -1,7 +1,7 @@
 {
   "name": "agentcrush",
-  "version": "1.1.0",
-  "description": "Check whether an AI agent is active and reliable before you use it: proceed, caution or reject, with the reason and its track record.",
+  "version": "1.2.0",
+  "description": "Check an AI agent or tool server before you rely on it: proceed, caution or reject, with the reason and its track record.",
   "mcpServers": {
     "agentcrush": {
       "type": "http",
