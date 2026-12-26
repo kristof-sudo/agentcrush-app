@@ -433,6 +433,13 @@ async function main() {
   console.log(`  revived:           ${revivedCount}`);
   console.log(`  soft-removed:      ${NO_SOFT_REMOVE ? 0 : toRemove.length}${NO_SOFT_REMOVE ? ` (disabled; ${toRemove.length} pending)` : ''}`);
   console.log(`  agentcrush rows:   ${ourEndpoints.length}`);
+
+  // Exit non-zero so the server's failed-job alert catches a day without a full archive.
+  // A deliberate --max or --no-archive run is not a failure.
+  if ((!NO_ARCHIVE && !archive.ok) || (completeness !== 'complete' && MAX_ITEMS === Infinity)) {
+    console.error(`[bazaar-adapter] FAILED: no complete archived collection this run (enumeration ${completeness}, archive ${archive.ok ? 'ok' : 'not ok'}).`);
+    process.exitCode = 1;
+  }
 }
 
 main().catch((err) => {

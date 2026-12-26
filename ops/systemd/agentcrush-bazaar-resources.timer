@@ -1,0 +1,9 @@
+[Unit]
+Description=AgentCrush x402 Bazaar daily fetch, 05:40 UTC
+
+[Timer]
+OnCalendar=*-*-* 05:40:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
