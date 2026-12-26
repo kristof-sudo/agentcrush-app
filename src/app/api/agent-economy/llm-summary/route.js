@@ -38,13 +38,9 @@ export async function GET() {
     // (same approach as src/lib/stats.js; per-category sums inflate the total by ~30%)
     const { count: erDirect }   = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('tier', 'evidence_ranked')
 
-    const { count: mfTot } = await supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true })
     const { count: mfER }  = await supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
-    const { count: tkTot } = await supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true })
     const { count: tkER }  = await supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
-    const { count: svcTot } = await supabase.from('agent_score_service_v1').select('agent_id', { count: 'exact', head: true })
     const { count: svcER }  = await supabase.from('agent_score_service_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
-    const { count: devTot } = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('primary_category', 'developer')
     const { count: devER }  = await supabase.from('agent_score_v2_top50_public_candidate').select('handle', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
 
     const evidenceRankedTotal = erDirect || 0
@@ -68,7 +64,6 @@ export async function GET() {
           slug: 'model_family',
           name: 'Model Families',
           methodology_version: 'v1.4-with-deployment',
-          total_tracked: mfTot || 0,
           evidence_ranked: mfER || 0,
           ranking_url: 'https://agentcrush.xyz/rankings/model-families',
           methodology_url: 'https://agentcrush.xyz/methodology#model_family',
@@ -77,7 +72,6 @@ export async function GET() {
           slug: 'tokenized',
           name: 'Tokenized Agents',
           methodology_version: 'v1.1-tokenized-tvl',
-          total_tracked: tkTot || 0,
           evidence_ranked: tkER || 0,
           ranking_url: 'https://agentcrush.xyz/rankings/tokenized-agents',
           methodology_url: 'https://agentcrush.xyz/methodology#tokenized',
@@ -86,7 +80,6 @@ export async function GET() {
           slug: 'service',
           name: 'Service Agents',
           methodology_version: 'v1.1-service-forks',
-          total_tracked: svcTot || 0,
           evidence_ranked: svcER || 0,
           ranking_url: 'https://agentcrush.xyz/rankings/service-agents',
           methodology_url: 'https://agentcrush.xyz/methodology#service',
@@ -95,7 +88,6 @@ export async function GET() {
           slug: 'developer',
           name: 'Developer Agents',
           methodology_version: 'v2.c-public',
-          total_tracked: devTot || 0,
           evidence_ranked: devER || 0,
           ranking_url: 'https://agentcrush.xyz/rankings',
           methodology_url: 'https://agentcrush.xyz/how-we-rank',
