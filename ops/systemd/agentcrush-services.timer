@@ -1,0 +1,10 @@
+[Unit]
+Description=AgentCrush daily record of tools and paid services (00:20 UTC, done before the 02:00 snapshot)
+
+[Timer]
+OnCalendar=*-*-* 00:20:00 UTC
+Persistent=false
+Unit=agentcrush-services.service
+
+[Install]
+WantedBy=timers.target
