@@ -315,17 +315,19 @@ function publisherInWords(listings, exact) {
 }
 
 const FOUND = {
-  working: 'it worked', login: 'it asked for a key or sign-in', answers: 'it answered, but not as what it is listed for', missing: 'the address did not exist',
+  login: 'it asked for a key or sign-in', answers: 'it answered, but not as what it is listed for', missing: 'the address did not exist',
   error: 'the server reported a failure', unreachable: 'we could not connect', limited: 'it asked us to slow down',
 }
 
-/** A sign-in is not a failure, so days that worked are only counted for something we have seen working. */
+/** A sign-in is not a failure, so good days are only counted for something that has had one. */
 function recordInWords(record) {
-  if (!record || !FOUND[record.result]) return ''
+  if (!record || !(record.result === 'working' || FOUND[record.result])) return ''
   const what = record.covers === 'site' ? ' of this site' : ''
-  const last = ` In our latest daily check${what} (${record.last_day}) ${FOUND[record.result]}`
+  // Not "it worked": nobody ran a tool or paid, so that would promise more than was checked.
+  const proper = record.covers === 'site' ? 'answered with a payment request' : 'answered as a tool server'
+  const last = ` In our latest daily check${what} (${record.last_day}) ${record.result === 'working' ? `it ${proper}` : FOUND[record.result]}`
   if (record.days_checked < 2) return `${last}.`
-  return record.days_working ? `${last}. It worked on ${record.days_working} of the ${record.days_checked} days we checked.` : `${last}, the same since ${record.same_result_since}.`
+  return record.days_working ? `${last}. It ${proper} on ${record.days_working} of the ${record.days_checked} days we checked.` : `${last}, the same since ${record.same_result_since}.`
 }
 
 function namesInWords(all, name, cut) {
