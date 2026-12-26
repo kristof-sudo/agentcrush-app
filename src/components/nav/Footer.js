@@ -26,6 +26,7 @@ const COLUMNS = [
     links: [
       { href: '/methodology', label: 'Methodology' },
       { href: '/oracle', label: 'On-chain record' },
+      { href: '/corrections', label: 'Corrections' },
       { href: '/glossary', label: 'Glossary' },
       { href: '/cite', label: 'Cite us' },
     ],

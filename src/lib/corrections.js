@@ -1,0 +1,32 @@
+// Public list of our own mistakes, newest first. Shown at /corrections and /api/corrections.
+// Add an entry when something we published was wrong. Never delete or quietly reword one.
+// `fixed` stays null until the fix is live.
+export const CORRECTIONS = [
+  {
+    id: 'activity-status-2026',
+    title: 'The activity status stopped updating',
+    from: '2026-06-26',
+    found: '2026-12-26',
+    fixed: null,
+    wrong:
+      'The daily "active" status did not change for any agent. It came from a label that nothing updated. Some agents were shown as active without a recent public signal, and hundreds that had pushed code in the last 30 days were recorded as not active.',
+    affected:
+      'The active status on agent pages, in search, in the daily record and in go or caution answers, including the MCP tools and paid endpoints.',
+    change:
+      'One rule now decides it. Active means a dated public signal in the last 30 days. Inactive means we checked the repository and its last push is older. Unknown means we have no current signal, and it leads to caution.',
+    record:
+      'Past days keep the values we published, so their on-chain fingerprints still match. The fingerprint shows that a day was not changed later. It does not show that the value was right.',
+  },
+  {
+    id: 'charged-on-error-2026',
+    title: 'Paid calls could be charged when they failed',
+    from: null,
+    found: '2026-12-26',
+    fixed: null,
+    wrong:
+      'Our paid endpoints took the payment before they ran the request. A call for an unknown agent, or one with a missing parameter, could be charged and still return an error. Quotes also named the wrong web address.',
+    affected: 'All seven paid x402 endpoints. We found this in a test with simulated payments.',
+    change: 'A call is charged only when it succeeds, and quotes name agentcrush.xyz. Prices did not change.',
+    record: null,
+  },
+]
