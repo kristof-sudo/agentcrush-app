@@ -6,7 +6,11 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/agentcrush
-EnvironmentFile=-/opt/agentcrush/scanner/.env
+EnvironmentFile=/opt/agentcrush/fetchers/.env
+Nice=10
+MemoryMax=400M
+# Two chains of at most 40 minutes each, plus the step that is running when the time is up.
+TimeoutStartSec=2h
 ExecStart=/usr/bin/flock --nonblock /run/agentcrush-erc8004-registry-sync.lock \
     /usr/bin/node /opt/agentcrush/runtime/erc8004-registry-sync.mjs --write
 StandardOutput=journal
