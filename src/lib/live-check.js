@@ -116,7 +116,7 @@ export function readQuote(r) {
 // ── One address, right now ───────────────────────────────────────────────────
 
 /** result uses the same words as the daily record, see STATES in serviceRecord.js. */
-const seen = (type, state, r, extra) => ({ type, result: STATE_NAMES[state], http_status: r.status ?? null, response_ms: r.ms, ...(r.reason && { reason: REASON_NAMES[r.reason] }), ...extra })
+const seen = (type, state, r, extra) => ({ type, result: STATE_NAMES[state], http_status: r.status ?? null, response_ms: r.ms, ...(state === STATES.unreachable && { reason: REASON_NAMES[r.reason ?? REASONS.timeout] }), ...extra })
 
 export function probe(url, opts = {}, ms = BUDGET_MS) {
   return inTime(probeUntil(url, opts, Date.now() + ms), ms, seen('unknown', STATES.unreachable, { ms, reason: REASONS.timeout }))
@@ -144,7 +144,7 @@ async function probeUntil(url, opts, deadline) {
     const quote = readQuote(page)
     return seen('paid_service', quote ? STATES.working : STATES.answers, page, { quote })
   }
-  return seen(page.status >= 200 && page.status < 400 ? 'website' : 'unknown', stateOf(page), page)
+  return seen(page.status >= 200 && page.status < 400 && !page.cut ? 'website' : 'unknown', stateOf(page), page)
 }
 
 // ── Who publishes it, from the official MCP registry ─────────────────────────

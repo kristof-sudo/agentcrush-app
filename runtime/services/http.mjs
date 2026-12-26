@@ -12,6 +12,7 @@ import { Resolver } from 'node:dns/promises'
 import { REASONS } from '../../src/lib/serviceRecord.js'
 
 const resolver = new Resolver({ timeout: 2500, tries: 2 })
+export const setServers = (servers) => resolver.setServers(servers) // for tests
 const UA = 'AgentCrush-Check/1.0 (+https://agentcrush.xyz/methodology)'
 const MAX_BODY = 256 * 1024
 
@@ -43,6 +44,13 @@ async function resolvePublic(hostname, allowIps) {
   return ok
 }
 
+/** The lookup itself cannot be cancelled, but nobody waits for it beyond the deadline. */
+function within(ms, promise) {
+  let timer
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(fail(REASONS.timeout, 'timeout')), Math.max(ms, 1)) })
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer))
+}
+
 function reasonOf(e) {
   if (e.reason) return e.reason
   const c = e.code || ''
@@ -54,7 +62,9 @@ function reasonOf(e) {
 }
 
 /**
- * @returns {Promise<{status:number, headers:object, body:string, ms:number} | {reason:number, ms:number}>} never throws
+ * @returns {Promise<{status:number, headers:object, body:string, ms:number, cut?:boolean} | {reason:number, ms:number}>} never throws
+ * `timeoutMs` covers everything: name lookup, connection, redirects and body. `cut` marks an answer
+ * whose body was still coming when the time was up.
  * `until(text)` ends a streaming answer early once it returns true.
  * `allowUrl(url)` can narrow the addresses further. It is asked for every hop, redirects included.
  */
@@ -66,7 +76,7 @@ export async function request(url, { method = 'GET', headers = {}, body, timeout
     for (let hop = 0; ; hop++) {
       if (!/^https?:$/.test(target.protocol)) throw fail(REASONS.blocked, 'protocol')
       if (allowUrl && !allowUrl(target)) throw fail(REASONS.blocked, 'address not allowed')
-      const ip = await resolvePublic(target.hostname, allowIps)
+      const ip = await within(deadline - Date.now(), resolvePublic(target.hostname, allowIps))
       const r = await once(target, ip, { method, headers, body, until, maxBody, left: Math.max(deadline - Date.now(), 1) })
       // 303 and friends would turn a POST into a GET; only 307/308 keep the call the same.
       const follow = method === 'GET' ? [301, 302, 303, 307, 308] : [307, 308]
@@ -86,20 +96,19 @@ function once(u, ip, { method, headers, body, until, maxBody, left }) {
       headers: { 'user-agent': UA, ...headers, ...(body ? { 'content-length': Buffer.byteLength(body) } : {}) },
       lookup: (_h, opts, cb) => (opts.all ? cb(null, [{ address: ip, family: net.isIP(ip) }]) : cb(null, ip, net.isIP(ip))),
     })
-    const timer = setTimeout(() => req.destroy(fail(REASONS.timeout, 'timeout')), left)
+    let onTime = () => req.destroy(fail(REASONS.timeout, 'timeout'))
+    const timer = setTimeout(() => onTime(), left)
     const done = (fn, v) => { clearTimeout(timer); fn(v); req.destroy() }
     req.on('error', (e) => done(reject, e))
     req.on('response', (res) => {
       let text = ''
-      const answer = () => done(resolve, { status: res.statusCode, headers: res.headers, body: text })
+      const answer = (cut) => done(resolve, { status: res.statusCode, headers: res.headers, body: text, ...(cut === true && { cut }) })
       res.setEncoding('utf8')
       res.on('data', (c) => { text += c; if (text.length > maxBody || until?.(text)) answer() })
-      res.on('end', answer)
-      res.on('error', answer)
-      res.on('aborted', answer)
-      // An event stream with nothing to say yet has still answered.
-      clearTimeout(timer)
-      setTimeout(answer, Math.min(left, 5000)).unref()
+      res.on('end', () => answer())
+      res.on('error', () => answer())
+      res.on('aborted', () => answer())
+      onTime = () => answer(true)
     })
     req.end(body)
   })

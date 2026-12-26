@@ -3,7 +3,7 @@
  *   mcp   the protocol's own handshake ("initialize"). Runs no tool.
  *   x402  asks for the price of an offer. Nothing is paid.
  */
-import { STATES } from '../../src/lib/serviceRecord.js'
+import { REASONS, STATES } from '../../src/lib/serviceRecord.js'
 import { request } from './http.mjs'
 
 const INIT = JSON.stringify({
@@ -18,9 +18,10 @@ export function stateOf(r) {
   if (r.status === 404 || r.status === 410) return STATES.missing
   if (r.status === 429) return STATES.limited
   if (r.status >= 500) return STATES.error
+  if (r.cut) return STATES.unreachable // it started to answer but did not finish in time
   return STATES.answers
 }
-const reading = (state, r) => ({ state, http_status: r.status ?? null, latency_ms: r.ms, reason: r.reason ?? null })
+const reading = (state, r) => ({ state, http_status: r.status ?? null, latency_ms: r.ms, reason: r.reason ?? (state === STATES.unreachable ? REASONS.timeout : null) })
 
 function messages(r) {
   const text = r.body || ''

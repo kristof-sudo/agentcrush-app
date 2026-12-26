@@ -90,7 +90,8 @@ assert.equal((await probe(`${base}/mcp`, { allowIps: ['127.0.0.1'] })).reason, '
 // ── one hard limit ──
 for (const path of ['/drip', '/silent']) {
   const t0 = Date.now()
-  await probe(base + path, local, 1500)
+  const r = await probe(base + path, local, 1500)
+  assert.deepEqual([r.type, r.result, r.reason], ['unknown', 'unreachable', 'timeout'], path)
   assert.ok(Date.now() - t0 < 1700, `${path} stays inside the limit`)
 }
 
