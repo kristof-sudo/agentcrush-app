@@ -18,6 +18,7 @@ const nextConfig = {
   },
   async rewrites() {
     return [
+      { source: '/.well-known/x402.json', destination: '/.well-known/x402' },
       {
         source: '/embed/:handle.svg',
         destination: '/embed/:handle',
