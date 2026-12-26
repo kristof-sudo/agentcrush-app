@@ -174,6 +174,12 @@ try {
       assert.deepEqual(twin.suggestions.map((s) => s.handle), ['twin'])
       assert.equal((await call('verify_counterparty', { handle: 'https://closed.example.org' })).structuredContent.decision, 'reject')
     })
+    await test('an entry taken off the site is not tracked, by name or by address', async () => {
+      for (const handle of ['removed-copy', 'https://removed.example.org']) {
+        const r = (await call('verify_counterparty', { handle })).structuredContent
+        assert.deepEqual([r.tracked, r.decision], [false, null], handle)
+      }
+    })
     await test('lookalike, deeper and shared addresses never get a verdict', async () => {
       for (const handle of ['https://tool.example.org.evil.com', 'https://tool.example.org@evil.com/', 'https://github.com/acme/tool-server/tree/main/other', 'https://eviltool.example.org']) {
         assert.equal((await call('verify_counterparty', { handle })).structuredContent.decision, null, handle)

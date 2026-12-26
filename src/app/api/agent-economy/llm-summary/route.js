@@ -36,7 +36,7 @@ export async function GET() {
 
     // Direct tier count — avoids double-counting agents evidence-ranked in multiple categories
     // (same approach as src/lib/stats.js; per-category sums inflate the total by ~30%)
-    const { count: erDirect }   = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'evidence_ranked')
+    const { count: erDirect }   = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('tier', 'evidence_ranked')
 
     const { count: mfER }  = await supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
     const { count: tkER }  = await supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)

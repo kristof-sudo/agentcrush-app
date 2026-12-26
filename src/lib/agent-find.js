@@ -65,6 +65,7 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
   let query = supabase
     .from('agents')
     .select(SELECT_COLS, { count: 'exact' })
+    .eq('status', 'active')
     .or(
       `handle.ilike.%${needle}%,display_name.ilike.%${needle}%,tagline.ilike.%${needle}%,bio.ilike.%${needle}%`
     )

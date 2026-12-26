@@ -117,6 +117,7 @@ export async function buildStatement({ metric, handle }) {
   const { data: agent } = await supabase
     .from('agents')
     .select('handle, display_name, tier, verified, claim_status, github_url, github_pushed_at, github_checked_at, last_event_at')
+    .eq('status', 'active')
     .eq('handle', handle)
     .maybeSingle()
   if (!agent) return { status: 404, error: `Agent '${handle}' not found in AgentCrush index` }
