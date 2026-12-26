@@ -3,7 +3,8 @@
  *
  * It reports what can be seen from outside right now: does it answer, does it need a sign-in, how many
  * tools it lists, what it charges, and who listed it in the official MCP registry. For a plain name it
- * lists who publishes under that name, because anyone can call their server "Notion".
+ * lists who publishes under that name, because anyone can call their server "Notion". When our nightly check
+ * knows the address, its result is added.
  *
  * It never calls a tool, pays, signs in or stores the result, and it never turns the facts into
  * proceed / caution / reject: a server that works can still give wrong answers.
@@ -203,7 +204,36 @@ async function searchWide(text, narrower, opts) {
 }
 
 /**
- * The registry can't be searched by address. "mcp.context7.com" is found through "context7", which also finds
+ * What our own record says about this address: who lists it in the official MCP registry, of which we keep a
+ * copy, and what the nightly check found. Strangers write the names and descriptions there, so only registry
+ * names that fit the pattern, dates and counts pass.
+ * @param lookup ({ url }) => lookupService() result, see serviceLookup.js
+ * @returns null when our record can't be read
+ */
+async function recordOf(url, lookup) {
+  const found = await lookup({ url })
+  if (!Array.isArray(found?.services)) return null
+  // A match on the code repository is about another address: one repository often holds many servers.
+  const services = found.matched_by === 'repository' ? [] : found.services
+  const names = services.filter((s) => s.type === 'mcp_server' && s.listed.now).flatMap((s) => s.listed.official_names)
+  const listings = [...new Set(names)].filter((n) => only(REGISTRY_NAME, n)).map((name) => registryEntry({ server: { name } }, url)).sort(provenFirst)
+  return { listings, services, covers: found.matched_by }
+}
+
+/** The nightly result that belongs to what answers now. None when several share the address: we can't tell which is meant. */
+function trackRecord({ services, covers }, live) {
+  const type = { tool_server: 'mcp_server', paid_service: 'x402_service' }[live.type]
+  const fitting = services.filter((s) => (type ? s.type === type : covers === 'address'))
+  if (fitting.length !== 1 || !fitting[0].checked) return null
+  const { last_day, result, same_result_since, last_working_day, days_checked, days_working } = fitting[0].checked
+  // A paid service is checked once for the whole site, so its record is not about this one page.
+  return { covers: fitting[0].type === 'x402_service' ? 'site' : 'address', last_day, result, same_result_since, last_working_day, days_checked, days_working }
+}
+
+const provenFirst = (a, b) => b.runs_on_publisher_domain - a.runs_on_publisher_domain
+
+/**
+ * Only used when our own copy can't be read, because the registry can't be searched by address. "mcp.context7.com" is found through "context7", which also finds
  * a publisher who proved a GitHub account instead of the domain ("io.github.upstash/context7").
  */
 async function listingsOf(url, opts) {
@@ -214,7 +244,7 @@ async function listingsOf(url, opts) {
   return servers
     .filter((s) => (s.server.remotes || []).some((r) => connection(r) === address))
     .map((s) => registryEntry(s, url))
-    .sort((a, b) => b.runs_on_publisher_domain - a.runs_on_publisher_domain)
+    .sort(provenFirst)
 }
 
 const plain = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
@@ -248,6 +278,7 @@ export function rankMatches(servers, name) {
 const PROBLEM = {
   blocked: 'It is, or redirects to, an address we do not contact.', dns: 'Its name does not exist.', tls: 'Its security certificate is not valid.',
   refused: 'It refused the connection.', timeout: 'It did not answer in time.', reset: 'It broke off the connection.', other: 'We could not connect to it.',
+  no_ipv6: 'It can only be reached over IPv6, which our server does not have, so we cannot say whether it works.',
 }
 
 function inWords(live) {
@@ -271,14 +302,32 @@ function inWords(live) {
 
 const who = (p) => (p.type === 'github_account' ? `the GitHub account ${p.id}` : `whoever controls ${p.id}`)
 
-/** @param listings null = the registry could not be read */
-function publisherInWords(listings) {
+/** @param listings null = the registry could not be read
+ *  @param exact    true = looked up by address in our copy, false = searched by name */
+function publisherInWords(listings, exact) {
   if (!listings) return 'The official MCP registry could not be read just now.'
+  if (!listings.length && exact) return 'Our copy of the official MCP registry does not list this address. That means unknown, not bad.'
   if (!listings.length) return 'A quick search by name did not find this address in the official MCP registry. It may be listed under another name, so this means unknown, not bad.'
   const [first] = listings
   if (first.runs_on_publisher_domain) return `The official MCP registry confirmed that its publisher controls ${first.publisher.id}, where it runs.`
   return listings.length === 1 ? `In the official MCP registry it is listed by ${who(first.publisher)}, which doesn't prove that they run it.`
     : `In the official MCP registry ${listings.length} publishers list this address, and none is proven to run it.`
+}
+
+const FOUND = {
+  login: 'it asked for a key or sign-in', answers: 'it answered, but not as what it is listed for', missing: 'the address did not exist',
+  error: 'the server reported a failure', unreachable: 'we could not connect', limited: 'it asked us to slow down',
+}
+
+/** A sign-in is not a failure, so good days are only counted for something that has had one. */
+function recordInWords(record) {
+  if (!record || !(record.result === 'working' || FOUND[record.result])) return ''
+  const what = record.covers === 'site' ? ' of this site' : ''
+  // Not "it worked": nobody ran a tool or paid, so that would promise more than was checked.
+  const proper = record.covers === 'site' ? 'answered with a payment request' : 'answered as a tool server'
+  const last = ` In our latest daily check${what} (${record.last_day}) ${record.result === 'working' ? `it ${proper}` : FOUND[record.result]}`
+  if (record.days_checked < 2) return `${last}.`
+  return record.days_working ? `${last}. It ${proper} on ${record.days_working} of the ${record.days_checked} days we checked.` : `${last}, the same since ${record.same_result_since}.`
 }
 
 function namesInWords(all, name, cut) {
@@ -334,10 +383,10 @@ export function readInput(raw) {
  * Never throws. null = no check was made: input we can't use, a limit was reached, or the registry was down.
  * That says nothing about the target.
  * @param {string} raw
- * @param {{ caller?: string }} [context]  who asks, for the limit per caller
+ * @param {{ caller?: string, lookup?: Function }} [context]  who asks, for the limit per caller, and how to read our own record
  * @param {object} [opts]  for tests: request options and another registry
  */
-export async function liveCheck(raw, { caller = 'unknown' } = {}, opts = {}) {
+export async function liveCheck(raw, { caller = 'unknown', lookup } = {}, opts = {}) {
   const input = readInput(raw)
   if (!input) return null
   const question = input.registryName || input.url || plain(input.name)
@@ -346,7 +395,7 @@ export async function liveCheck(raw, { caller = 'unknown' } = {}, opts = {}) {
   if (!known) {
     if (running >= AT_ONCE || !within('caller', caller) || !(input.url ? within('host', new URL(input.url).hostname) : within('registry', 'all'))) return null
     running++
-    known = { at: Date.now(), answer: inTime(check(input, opts), BUDGET_MS + 200, null).catch(() => null).finally(() => { running-- }) }
+    known = { at: Date.now(), answer: inTime(check(input, opts, lookup), BUDGET_MS + 200, null).catch(() => null).finally(() => { running-- }) }
     cache.delete(question)
     cache.set(question, known)
     if (cache.size > 500) cache.delete(cache.keys().next().value)
@@ -356,9 +405,9 @@ export async function liveCheck(raw, { caller = 'unknown' } = {}, opts = {}) {
   return answer
 }
 
-async function check({ registryName, url, name }, opts) {
+async function check({ registryName, url, name }, opts, lookup) {
   const deadline = Date.now() + BUDGET_MS
-  const base = { checked_at: new Date().toISOString(), live: null, publisher: null, same_name: [], not_checked: NOT_CHECKED }
+  const base = { checked_at: new Date().toISOString(), live: null, record: null, publisher: null, same_name: [], not_checked: NOT_CHECKED }
   let listing = null
   if (registryName) {
     const servers = await searchRegistry(registryName, opts)
@@ -377,6 +426,15 @@ async function check({ registryName, url, name }, opts) {
     return { ...base, target: name, same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), summary: namesInWords(all, name, cut) }
   }
   const left = Math.max(deadline - Date.now(), 1)
-  const [live, listings] = await Promise.all([probe(url, opts, left), listing ? [listing] : inTime(listingsOf(url, opts), left, null)])
-  return { ...base, target: url, live, publisher: listings?.[0] ?? null, listings_total: listings?.length ?? null, summary: `${inWords(live)} ${publisherInWords(listings)}` }
+  const recordRead = lookup ? inTime(recordOf(url, lookup).catch(() => null), Math.min(left, 2000), null) : Promise.resolve(null)
+  const listingsRead = recordRead.then((own) => {
+    if (listing) return [listing]
+    return own ? own.listings : inTime(listingsOf(url, opts), Math.max(deadline - Date.now(), 1), null)
+  })
+  const [live, own, listings] = await Promise.all([probe(url, opts, left), recordRead, listingsRead])
+  const record = own && trackRecord(own, live)
+  return {
+    ...base, target: url, live, record, publisher: listings?.[0] ?? null, listings_total: listings?.length ?? null,
+    summary: `${inWords(live)}${recordInWords(record)} ${publisherInWords(listings, Boolean(own))}`,
+  }
 }

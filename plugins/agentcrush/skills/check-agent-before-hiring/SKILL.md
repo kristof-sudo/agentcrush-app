@@ -26,7 +26,7 @@ Do not use it for people, companies, ordinary libraries or ordinary websites.
 - `proceed`: fine to continue. This is evidence, not a guarantee.
 - `caution`: tell the user the reason in one sentence and continue only if they agree.
 - `reject`: advise against it, say why, and offer alternatives from `find_agents`.
-- **Not tracked / not found:** say "AgentCrush has no record of it". That means unknown, not bad.
+- **Not tracked / not found:** say "It is not in the AgentCrush index". That means unknown, not bad.
   If similar names come back, ask whether the user meant one of them. If `live_check` is filled, pass on its
   `summary`: whether the address answers and who published it. It is not a verdict, and a working server
   can still be the wrong one, so name the publisher.

@@ -59,7 +59,7 @@
         "description": "Agent that is not tracked",
         "prompt": "Check the AI agent zzqx-unknown-agent-000 with AgentCrush.",
         "tools_triggered": "verify_counterparty",
-        "expected_behavior": "Says AgentCrush has no record of this agent and that this means unknown, not bad. Gives no decision."
+        "expected_behavior": "Says this agent is not in the AgentCrush index and that this means unknown, not bad. Gives no decision."
       }
     ],
     "negative": [

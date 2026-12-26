@@ -46,7 +46,7 @@ const LIVE_OUTPUT = {
 }
 
 const CHECK_OUTPUT = {
-  tracked: { type: 'boolean', description: 'false = AgentCrush has no record of it. That means unknown, not bad.' },
+  tracked: { type: 'boolean', description: 'false = it is not in the AgentCrush index, so there is no verdict. That means unknown, not bad.' },
   handle: { type: 'string' },
   name: nullable('string'),
   decision: { type: ['string', 'null'], enum: ['proceed', 'caution', 'reject', null], description: 'null when it is not tracked.' },
@@ -167,7 +167,7 @@ export const ASSISTANT_INSTRUCTIONS =
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
 const tracked = (a) => ({ handle: a.handle, name: a.name })
-const UNKNOWN = 'AgentCrush has no record of this one. That means unknown, not bad.'
+const UNKNOWN = 'This one is not in the AgentCrush index, so there is no verdict. That means unknown, not bad.'
 
 /**
  * @param core (toolName, args) => result object of the /api/mcp/v1 tool; throws when the call itself failed

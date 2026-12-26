@@ -143,9 +143,12 @@ export async function fetchBazaarIndex({ maxPages = 300, concurrency = 2, limit 
  * Aggregate raw resources into ranked funded operators.
  * payers can't be summed across a host's endpoints (same wallet recurs), so we
  * take the peak unique-payer count as the host's reach; calls are summed.
+ * `asOf` is when the items were read. The window ends there, not now: a cached
+ * index can be hours old, and counting back from now would drop operators that
+ * were active when it was read.
  */
-export function rankOperators(items, { days = 14, top = 25, chain = null } = {}) {
-  const cutoff = Date.now() - days * 86400000
+export function rankOperators(items, { days = 14, top = 25, chain = null, asOf = Date.now() } = {}) {
+  const cutoff = new Date(asOf).getTime() - days * 86400000
   const byHost = {}
   const chainTotals = {} // label -> { resources, payers }
   let scanned = 0
@@ -283,7 +286,7 @@ async function cachedBazaarIndex({ maxPages }) {
 /** Convenience: fetch + rank in one call. */
 export async function demandLeaderboard({ days = 14, top = 25, maxPages = 300, chain = null } = {}) {
   const { items, total, scanned, fetched_at } = await cachedBazaarIndex({ maxPages })
-  const { operators, active_resources, chain_breakdown } = rankOperators(items, { days, top, chain })
+  const { operators, active_resources, chain_breakdown } = rankOperators(items, { days, top, chain, asOf: fetched_at })
   return {
     source: 'coinbase-cdp-bazaar',
     window_days: days,

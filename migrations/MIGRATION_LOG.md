@@ -17,6 +17,10 @@ Older historical DB changes existed before this process was formalized and may n
   **STATUS: rehearsed on a full copy of the production database (26 December), not applied. Apply on the change date in the file,
   then deploy the code the same day.**
 
+## 2026-12-26: No writes for the public API roles through an old view
+- `20261226_1900_close_anon_writes.sql`: takes the write rights on `agent_endpoint_uptime_v1` and the right to call
+  `process_relationship_signals()` away from `anon` and `authenticated`. **STATUS: APPLIED 2026-12-26 17:26 UTC.**
+
 ## 2026-12-26: Daily record of tools and paid services
 - `20261226_1500_addresses_from_archived_copies.sql`: copies the website of nine archived duplicates (such as
   CrewAI) to the current entry of the same repository. **STATUS: APPLIED 2026-12-26 17:20 UTC, 9 rows.**

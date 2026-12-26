@@ -179,6 +179,7 @@ async function main() {
         qb = qb.neq('handle', fam.handle);
       }
 
+      if (src.table === 'erc8004_registry') qb = qb.not('agent_name', 'is', null); // most rows are plain registrations
       if (src.table === 'bazaar_resources') qb = qb.gte('last_seen_at', await currentOffersSince(sb));
       qb = orILIKE(qb, src.columns, kw);
       qb = qb.limit(10000); // safety cap
