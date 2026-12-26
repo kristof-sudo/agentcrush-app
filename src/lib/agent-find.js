@@ -12,16 +12,17 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { activityOf } from './activity.js'
 
-const ALIVE_WINDOW_DAYS = 30
-// Rows ranked in JS per query. The whole index is ~1,500 agents, so nearly every search fits.
+// Rows ranked in JS per query; nearly every search fits.
 const RANK_WINDOW = 300
 
-// Alive first: a dead agent must not outrank a live one in "who can do this job".
+// Active first, then unknown, then inactive: an agent known to be idle must not outrank the others.
+const LIVENESS_ORDER = ['alive', 'unknown', 'ghost']
 function compareCandidates(a, b) {
-  const ghost = (x) => (livenessOf(x) === 'alive' ? 0 : 1)
+  const live = (x) => LIVENESS_ORDER.indexOf(livenessOf(x))
   const tier = (x) => (x.tier === 'evidence_ranked' ? 0 : x.tier === 'archived' ? 2 : 1)
-  return ghost(a) - ghost(b) || tier(a) - tier(b) || (b.visibility_score ?? -1) - (a.visibility_score ?? -1)
+  return live(a) - live(b) || tier(a) - tier(b) || (b.visibility_score ?? -1) - (a.visibility_score ?? -1)
 }
 
 export const FIND_RAILS = ['x402', 'mcp', 'erc8004', 'ap2', 'erc8183_acp', 'agentic_market_bazaar']
@@ -34,11 +35,8 @@ function db() {
 }
 
 function livenessOf(agent) {
-  if (agent.activity_status === 'active') return 'alive'
-  if (agent.last_event_at && Date.now() - new Date(agent.last_event_at).getTime() < ALIVE_WINDOW_DAYS * 86400000) {
-    return 'alive'
-  }
-  return 'ghost'
+  const { active } = activityOf(agent)
+  return active === null ? 'unknown' : active ? 'alive' : 'ghost'
 }
 
 function railsOf(agent) {
@@ -48,7 +46,7 @@ function railsOf(agent) {
 }
 
 const SELECT_COLS =
-  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, activity_status, last_event_at, visibility_score, reputation_score, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
+  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, github_pushed_at, github_checked_at, last_event_at, visibility_score, reputation_score, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
 
 /**
  * @param {object} opts

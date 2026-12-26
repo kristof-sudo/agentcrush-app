@@ -13,6 +13,7 @@
 
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
+import { activityOf } from '@/lib/activity'
 
 export const revalidate = 3600
 
@@ -44,7 +45,6 @@ function db() {
   )
 }
 
-const DAY = 86400000
 const MIN_STARS = 1000     // "famous" floor
 const DARK_DAYS = 90       // ghost window
 const LIMIT = 20
@@ -73,7 +73,7 @@ async function getGhosts() {
   // computed the same way as the Ghost Index (freshest public signal vs window).
   const { data, error } = await sb
     .from('agents')
-    .select('handle, display_name, github_stars_live, github_pushed_at, last_event_at, activity_status, primary_category, github_url')
+    .select('handle, display_name, github_stars_live, github_pushed_at, github_checked_at, last_event_at, primary_category, github_url')
     .neq('tier', 'archived')
     .not('github_stars_live', 'is', null)
     .gte('github_stars_live', MIN_STARS)
@@ -84,12 +84,9 @@ async function getGhosts() {
   const now = Date.now()
   const ghosts = []
   for (const a of data) {
-    if (a.activity_status === 'active') continue
     if (isNonAgent(a)) continue
-    const sig = [a.github_pushed_at, a.last_event_at].map(d => (d ? Date.parse(d) : null)).filter(Boolean)
-    const recent = sig.length ? Math.max(...sig) : null
-    const days = recent ? Math.floor((now - recent) / DAY) : null
-    if (days == null || days <= DARK_DAYS) continue
+    const { active, days } = activityOf(a, now)
+    if (active !== false || days <= DARK_DAYS) continue
     ghosts.push({
       handle: a.handle,
       name: a.display_name || a.handle,
