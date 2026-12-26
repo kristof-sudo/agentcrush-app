@@ -11,50 +11,52 @@
  * All wording for assistants lives here and in plugins/listing.json.
  */
 
+import { normalizeAddress } from '@/lib/agent-address'
+
 const HISTORY_ROWS = 30
 
 const nullable = (type, description) => ({ type: [type, 'null'], ...(description && { description }) })
-const HANDLE = { type: 'string', description: 'Agent name or AgentCrush handle, e.g. "crewai". Not a URL.' }
+const HANDLE = { type: 'string', description: 'Name or AgentCrush handle, e.g. "crewai", or the https:// address of its website or code repository.' }
 // Reads our own index only: nothing is written and no outside system is contacted.
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
 
 const CHECK_OUTPUT = {
-  tracked: { type: 'boolean', description: 'false = AgentCrush has no record of this agent. That means unknown, not bad.' },
+  tracked: { type: 'boolean', description: 'false = AgentCrush has no record of it. That means unknown, not bad.' },
   handle: { type: 'string' },
   name: nullable('string'),
-  decision: { type: ['string', 'null'], enum: ['proceed', 'caution', 'reject', null], description: 'null when the agent is not tracked.' },
+  decision: { type: ['string', 'null'], enum: ['proceed', 'caution', 'reject', null], description: 'null when it is not tracked.' },
   reason: { type: 'string' },
   reason_codes: { type: 'array', items: { type: 'string' } },
   rank: nullable('number', 'Position in the AgentCrush index.'),
-  active_last_30_days: nullable('boolean', 'A public activity signal was seen in the last 30 days.'),
+  active_last_30_days: nullable('boolean', 'A public activity signal was seen in the last 30 days. null = no current signal held, so unknown.'),
   last_activity_at: nullable('string'),
   days_observed: nullable('number'),
   active_days_pct: nullable('number', 'Share of observed days with an activity signal (0-100).'),
   checked_at: nullable('string'),
   profile_url: nullable('string'),
-  suggestions: { type: 'array', items: { type: 'object' }, description: 'Similar tracked agents, when this one is not tracked.' },
+  suggestions: { type: 'array', items: { type: 'object' }, description: 'Tracked entries it may be instead, when there is no single match.' },
 }
 const CHECK_REQUIRED = ['tracked', 'handle', 'decision', 'reason']
 
 export const ASSISTANT_TOOLS = [
   {
     name: 'verify_counterparty',
-    title: 'Check an AI agent',
-    description: 'Looks up one AI agent and returns proceed, caution or reject with the reason, whether it has shown public activity in the last 30 days, and a short track record. Use when the user asks whether a named agent is active or reliable, or wants it checked before using or paying it. Covers agents tracked by AgentCrush; others return tracked: false.',
+    title: 'Check an AI agent or tool',
+    description: 'Looks up one AI agent or tool server (MCP server) and returns proceed, caution or reject with the reason, whether it has shown public activity in the last 30 days (or unknown), and a short track record. Use when the user asks whether a named agent or MCP server is active or reliable, or wants it checked before using or paying it. Covers what AgentCrush tracks; anything else returns tracked: false.',
     annotations,
     inputSchema: { type: 'object', properties: { handle: HANDLE }, required: ['handle'], additionalProperties: false },
     outputSchema: { type: 'object', properties: CHECK_OUTPUT, required: CHECK_REQUIRED },
   },
   {
     name: 'find_agents',
-    title: 'Find AI agents for a task',
-    description: 'Searches tracked AI agents by keyword (name, tagline and description) and returns up to 3 matches with their recent activity. Use when the user wants an agent for a task and has not named one.',
+    title: 'Find AI agents and tools for a task',
+    description: 'Searches tracked AI agents and tool servers (MCP servers) by keyword (name, tagline and description) and returns up to 3 matches with their recent activity. Use when the user wants an agent or tool server for a task and has not named one.',
     annotations,
     inputSchema: {
       type: 'object',
       properties: {
         q: { type: 'string', description: 'One capability keyword or short phrase, e.g. "scraping" or "code review".' },
-        alive: { type: 'boolean', description: 'true = only agents with a public activity signal in the last 30 days.' },
+        alive: { type: 'boolean', description: 'true = only entries with a public activity signal in the last 30 days.' },
       },
       required: ['q'],
       additionalProperties: false,
@@ -70,7 +72,7 @@ export const ASSISTANT_TOOLS = [
             type: 'object',
             properties: {
               handle: { type: 'string' }, name: { type: 'string' }, tagline: nullable('string'), category: nullable('string'),
-              enough_evidence_to_rank: { type: 'boolean' }, active_last_30_days: { type: 'boolean' },
+              enough_evidence_to_rank: { type: 'boolean' }, active_last_30_days: nullable('boolean', 'null = no current activity signal held, so unknown.'),
               website_url: nullable('string'), profile_url: { type: 'string' },
             },
           },
@@ -81,12 +83,12 @@ export const ASSISTANT_TOOLS = [
   },
   {
     name: 'compare_agents',
-    title: 'Compare AI agents',
-    description: 'Runs the same check on 2 to 5 named AI agents and returns the results side by side. Use when the user is choosing between specific agents.',
+    title: 'Compare AI agents and tools',
+    description: 'Runs the same check on 2 to 5 AI agents or tool servers (MCP servers) and returns the results side by side. Use when the user is choosing between specific ones.',
     annotations,
     inputSchema: {
       type: 'object',
-      properties: { handles: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 5, description: 'Agent names or AgentCrush handles.' } },
+      properties: { handles: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 5, description: 'Names, AgentCrush handles or https:// addresses.' } },
       required: ['handles'],
       additionalProperties: false,
     },
@@ -98,8 +100,8 @@ export const ASSISTANT_TOOLS = [
   },
   {
     name: 'get_agent_history',
-    title: "Get an AI agent's track record",
-    description: `Returns an AI agent's recorded daily rank and activity over a period, with a summary and at most the latest ${HISTORY_ROWS} daily rows. Pass date for one specific day, with a link to verify that day's record. Use when the user asks how an agent has done over time.`,
+    title: "Get the track record of an AI agent or tool",
+    description: `Returns the recorded daily rank and activity of an AI agent or tool server (MCP server) over a period, with a summary and at most the latest ${HISTORY_ROWS} daily rows. Pass date for one specific day, with a link to that day's published fingerprint. Use when the user asks how one has done over time.`,
     annotations,
     inputSchema: {
       type: 'object',
@@ -134,10 +136,11 @@ export const ASSISTANT_TOOLS = [
 ]
 
 export const ASSISTANT_INSTRUCTIONS =
-  'AgentCrush looks up AI agents in its own index: whether an agent has been active recently, how it has done over time, and a proceed / caution / reject result with the reason. Read-only, no sign-in. A result describes observed public signals; it is not a guarantee. tracked: false means unknown, not bad.'
+  'AgentCrush is the background check for AI agents. It looks up AI agents and tool servers (MCP servers) in its own index: recent activity, the record over time, and a proceed / caution / reject result with the reason. Read-only, no sign-in. A result describes observed public signals; it is not a guarantee. tracked: false means unknown, not bad.'
 
 const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
-const looksLikeUrl = (s) => /:\/\/|\/|\.[a-z]{2,}$/i.test(s)
+const tracked = (a) => ({ handle: a.handle, name: a.name })
+const UNKNOWN = 'AgentCrush has no record of this one. That means unknown, not bad.'
 
 /** @param core (toolName, args) => result object of the /api/mcp/v1 tool; throws when the call itself failed */
 export async function runAssistantTool(core, name, args = {}) {
@@ -155,15 +158,40 @@ export async function runAssistantTool(core, name, args = {}) {
  * we search and retry only when one result is that exact name; anything looser is just a suggestion.
  */
 async function lookup(core, tool, raw, extra = {}) {
-  const input = typeof raw === 'string' ? raw.trim().slice(0, 100) : ''
-  if (!norm(input)) return { error: 'handle is required: pass an agent name, e.g. "crewai".' }
-  if (looksLikeUrl(input)) {
-    return { missing: { tracked: false, handle: input, suggestions: [] }, why: 'Web addresses can’t be looked up yet. Pass the agent’s name instead.' }
-  }
+  const input = typeof raw === 'string' ? raw.trim().slice(0, 500) : ''
+  if (!norm(input)) return { error: 'handle is required: pass a name, e.g. "crewai", or an https:// address.' }
   const attempt = async (handle) => {
     const r = await core(tool, { ...extra, handle })
     if (r.error && !/not found/i.test(r.error)) throw new Error(r.error)
     return r.error ? null : r
+  }
+  // "crewai.com" is an address and "character.ai" a name, so a bare domain is tried as both.
+  const address = normalizeAddress(input)
+  if (address) {
+    const { agents = [], error } = await core('search_agents', { query: `https://${address}` })
+    if (error) throw new Error(error)
+    // Some agents are listed twice, with the address only on the archived copy. Rejecting on that copy would be
+    // wrong, and the same name alone doesn't prove it is the same agent, so the current entry is only suggested.
+    if (agents.length === 1 && agents[0].tier === 'archived') {
+      // Search on the longest word, because the copies may be spelled "Good Agent" and "good-agent".
+      const word = agents[0].name.split(/[^\p{L}\p{N}]+/u).sort((a, b) => b.length - a.length)[0]
+      const named = (await core('search_agents', { query: word, filters: { limit: 50 } })).agents || []
+      const current = named.filter((a) => a.tier !== 'archived' && norm(a.name) === norm(agents[0].name))
+      if (current.length) {
+        return {
+          missing: { tracked: false, handle: address, suggestions: current.map(tracked) },
+          why: 'This address is on an old, archived entry, and there is a current entry with the same name. Check that one by its handle.',
+        }
+      }
+    }
+    const result = agents.length === 1 ? await attempt(agents[0].handle) : null
+    if (result) return { result }
+    if (agents.length || input.includes('/')) {
+      return {
+        missing: { tracked: false, handle: address, suggestions: agents.map(tracked) },
+        why: agents.length ? 'Several tracked entries share this address. Check one of them by name.' : `${UNKNOWN} Addresses match only the website or code repository on record, so also try its name.`,
+      }
+    }
   }
   // The core drops characters a handle can't have, so only pass input that already is a handle.
   const direct = /^[\w-]{1,64}$/.test(input) ? await attempt(input) : null
@@ -176,8 +204,8 @@ async function lookup(core, tool, raw, extra = {}) {
     if (result) return { result }
   }
   return {
-    missing: { tracked: false, handle: input, suggestions: found.map((a) => ({ handle: a.handle, name: a.name })) },
-    why: 'AgentCrush has no record of this agent. That means unknown, not bad.',
+    missing: { tracked: false, handle: input, suggestions: found.map(tracked) },
+    why: UNKNOWN,
   }
 }
 
@@ -203,7 +231,7 @@ async function check(core, raw) {
 }
 
 async function compare(core, handles) {
-  if (!Array.isArray(handles) || handles.length < 2 || handles.length > 5) return { error: 'handles must list 2 to 5 agent names.' }
+  if (!Array.isArray(handles) || handles.length < 2 || handles.length > 5) return { error: 'handles must list 2 to 5 names or addresses.' }
   const agents = await Promise.all(handles.map((h) => check(core, h)))
   const bad = agents.find((a) => a.error)
   return bad ? { error: bad.error } : { agents }
@@ -222,7 +250,7 @@ async function find(core, { q, alive }) {
       tagline: c.tagline ?? null,
       category: c.primary_category ?? null,
       enough_evidence_to_rank: c.tier === 'evidence_ranked',
-      active_last_30_days: c.liveness === 'alive',
+      active_last_30_days: c.liveness === 'unknown' || c.liveness == null ? null : c.liveness === 'alive',
       website_url: c.website_url ?? null,
       profile_url: c.profile_url,
     })),
@@ -237,7 +265,7 @@ async function history(core, { handle, days, date }) {
   const base = { tracked: true, handle: r.handle, name: r.name ?? null, profile_url: r.profile_url ?? null }
   if (date) {
     const d = r.on_date
-    return { ...base, on_date: { date: d.date, observed: d.observed, rank: d.rank ?? null, active: d.alive ?? null, verify_url: d.proof_url ?? null }, note: d.note ?? null }
+    return { ...base, on_date: { date: d.date, observed: d.observed, rank: d.rank ?? null, active: d.alive ?? null, verify_url: d.proof_url ?? null }, note: [d.note, d.activity_note].filter(Boolean).join(' ') || null }
   }
   return {
     ...base,

@@ -1,8 +1,8 @@
 {
   "name": "agentcrush",
   "displayName": "AgentCrush",
-  "version": "1.1.0",
-  "description": "Check whether an AI agent is active and reliable before you use it: proceed, caution or reject, with the reason and its track record.",
+  "version": "1.2.0",
+  "description": "AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?",
   "author": {
     "name": "AgentCrush",
     "url": "https://agentcrush.xyz"
@@ -13,6 +13,7 @@
   "keywords": [
     "ai-agents",
     "mcp",
+    "mcp-servers",
     "due-diligence",
     "reliability",
     "track-record"
