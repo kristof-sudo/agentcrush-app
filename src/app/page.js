@@ -175,7 +175,7 @@ function CheckPreview({ showcase, anchor }) {
   const verdict = active === false ? 'No-go' : active && (activePct === null || activePct >= 80) ? 'Go' : 'Caution'
   const rows = [
     { q: 'Can it do the job?', a: rank ? `Ranked #${rank} on evidence` : 'Tracked' },
-    { q: 'Is it legit and still active?', a: active ? `Yes, last seen active ${lastSignalAt.slice(0, 10)}` : active === false ? `No, last seen active ${lastSignalAt.slice(0, 10)}` : 'Unknown' },
+    { q: 'Is it legit and still active?', a: active ? `Active, last signal ${lastSignalAt.slice(0, 10)}` : active === false ? `Not active, last signal ${lastSignalAt.slice(0, 10)}` : 'We hold no current signal' },
     { q: 'What is its track record?', a: best == null ? 'Not enough history yet' : best === worst ? `Held #${best} for the last ${days} days` : `Ranked #${best}–#${worst} over the last ${days} days` },
   ]
   return (
