@@ -1,0 +1,200 @@
+/**
+ * Daily record of tools and paid services: identity, checks, politeness, fingerprint.
+ *   node tests/services.mjs
+ * With a disposable database behind PostgREST (never production, it writes) it also runs the whole
+ * job:  SERVICES_TEST_DB=1 SUPABASE_URL=http://localhost:3999 SUPABASE_SERVICE_ROLE_KEY=x node tests/services.mjs
+ */
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { createSocket } from 'node:dgram'
+import http from 'node:http'
+import { mcpService, serviceDayRoot, STATES as S, REASONS as R } from '../src/lib/serviceRecord.js'
+import { isPublicIp, request, setServers } from '../runtime/services/http.mjs'
+import { probe } from '../runtime/services/probes.mjs'
+import { runPolitely } from '../runtime/services/pool.mjs'
+import { groupOffers, servicesOf } from '../runtime/services/sync.mjs'
+
+// ── identity ──
+assert.equal(mcpService('https://Example.com/mcp/').service_key, mcpService('https://example.com/mcp').service_key)
+assert.notEqual(mcpService('https://example.com/mcp?server=a').service_key, mcpService('https://example.com/mcp?server=b').service_key)
+for (const bad of ['https://{tenant}.example.com/mcp', 'https://u:p@example.com/', 'ftp://example.com', 'nonsense', null]) assert.equal(mcpService(bad), null)
+
+const META = 'io.modelcontextprotocol.registry/official'
+const entry = { server: { name: 'com.example/a', title: 'A', repository: { url: 'https://github.com/x/y.git' }, remotes: [{ type: 'streamable-http', url: 'https://example.com/mcp' }, { type: 'sse', url: 'https://{t}.example.com/sse' }] }, _meta: { [META]: { status: 'active', publishedAt: '2026-01-01T00:00:00Z' } } }
+const [found, ...rest] = servicesOf(entry, 'now')
+assert.equal(rest.length, 0)
+assert.deepEqual([found.service.name, found.service.host, found.listing.native_id], ['A', 'example.com', 'com.example/a'])
+assert.equal(servicesOf({ ...entry, _meta: { [META]: { status: 'deleted' } } }, 'now').length, 0)
+
+const offers = groupOffers([1, 9, 5, 7].map((n) => ({ resource: `https://pay.example/${n}`, serviceName: 'Pay', quality: { l30DaysUniquePayers: n, l30DaysTotalCalls: n * 2 } })), 'now')
+assert.equal(offers.length, 1)
+assert.deepEqual(offers[0].probe_urls, ['https://pay.example/9', 'https://pay.example/7', 'https://pay.example/5'])
+assert.deepEqual([offers[0].stats.offers, offers[0].stats.peak_payers_30d, offers[0].stats.calls_30d], [4, 9, 44])
+
+// ── never call our own network ──
+for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.20.0.1', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '64:ff9b::7f00:1', '2002:7f00:1::']) assert.equal(isPublicIp(ip), false, ip)
+for (const ip of ['8.8.8.8', '104.16.0.1', '2606:4700::1111']) assert.equal(isPublicIp(ip), true, ip)
+
+// ── what each answer means ──
+const hello = (id) => JSON.stringify({ jsonrpc: '2.0', id, result: { protocolVersion: '2025-06-18', capabilities: {}, serverInfo: { name: 'x', version: '1' } } })
+const quote = { x402Version: 1, accepts: [{ payTo: '0x1', network: 'base', maxAmountRequired: '1000' }] }
+let flaky = 0, down = false, inside = 0, most = 0
+const server = http.createServer((q, s) => {
+  const send = (code, body, type = 'application/json', h = {}) => { s.writeHead(code, { 'content-type': type, ...h }); s.end(body) }
+  const p = q.url.split('?')[0]
+  if (p === '/control') return down ? q.socket.destroy() : send(204)
+  if (p === '/json') return send(200, hello(1))
+  if (p === '/stream') { s.writeHead(200, { 'content-type': 'text/event-stream' }); return s.write(`event: message\ndata: ${hello(1)}\n\n`) } // left open
+  if (p === '/sse') { s.writeHead(200, { 'content-type': 'text/event-stream' }); return s.write('event: endpoint\ndata: /m?id=1\n\n') }
+  if (p === '/page') return send(200, '<h1>welcome</h1>', 'text/html')
+  if (p === '/rpc-error') return send(200, '{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"no"}}')
+  if (p === '/moved') return send(308, '', 'text/plain', { location: '/json' })
+  if (p === '/trap') return send(307, '', 'text/plain', { location: 'http://169.254.169.254/latest' })
+  if (p === '/silent') return
+  if (p === '/stalls') { s.writeHead(200, { 'content-type': 'application/json' }); return s.write('{') }
+  if (p === '/late') return setTimeout(() => { s.writeHead(200, { 'content-type': 'application/json' }); s.write('{') }, 250)
+  if (p === '/big') return send(200, 'x'.repeat(400000), 'text/plain')
+  if (p === '/reset') return q.socket.destroy()
+  if (p === '/402') return send(402, JSON.stringify(quote))
+  if (p === '/402v2') return send(402, '{}', 'application/json', { 'payment-required': Buffer.from(JSON.stringify({ accepts: [{ payTo: '0x1', network: 'eip155:8453', amount: '5' }] })).toString('base64') })
+  if (p === '/402bad') return send(402, '{"message":"pay up"}')
+  if (p === '/flaky') return ++flaky === 1 ? send(503, '') : send(200, hello(1))
+  if (p === '/slow') { most = Math.max(most, ++inside); return setTimeout(() => { inside--; send(200, hello(1)) }, 20) }
+  if (/^\/\d{3}$/.test(p)) return send(Number(p.slice(1)), '')
+  send(404, '')
+})
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok))
+const base = `http://127.0.0.1:${server.address().port}`
+const opts = { allowIps: ['127.0.0.1'], timeoutMs: 400 }
+const mcp = async (path, transport = 'streamable-http') => probe({ kind: 'mcp', transport, probe_urls: [base + path] }, opts)
+const pay = async (...paths) => probe({ kind: 'x402', probe_urls: paths.map((p) => base + p) }, opts)
+
+for (const [path, state, transport] of [['/json', S.working], ['/stream', S.working], ['/moved', S.working], ['/sse', S.working, 'sse'], ['/page', S.answers], ['/page', S.answers, 'sse'], ['/rpc-error', S.answers], ['/401', S.login], ['/403', S.login], ['/404', S.missing], ['/410', S.missing], ['/429', S.limited], ['/500', S.error], ['/405', S.answers], ['/402', S.answers]]) {
+  assert.equal((await mcp(path, transport)).state, state, `${path} ${transport || ''}`)
+}
+const { state, reason, http_status } = await mcp('/silent')
+assert.deepEqual([state, reason, http_status], [S.unreachable, R.timeout, null])
+// one time limit for everything, also when the headers came in time but the body does not
+for (const path of ['/silent', '/stalls', '/late']) {
+  const got = await mcp(path)
+  assert.deepEqual([got.state, got.reason], [S.unreachable, R.timeout], path)
+  assert(got.latency_ms < 600, `${path} took ${got.latency_ms} ms`)
+}
+{
+  const dns = createSocket('udp4') // a name server that never answers
+  await new Promise((ok) => dns.bind(0, '127.0.0.1', ok))
+  setServers([`127.0.0.1:${dns.address().port}`])
+  const r = await request('http://slow-name.example/', { timeoutMs: 400 })
+  assert.equal(r.reason, R.timeout)
+  assert(r.ms < 600, `name lookup took ${r.ms} ms`)
+  dns.close()
+}
+assert.equal((await mcp('/reset')).reason, R.reset)
+// Node's own TLS errors carry a text in `reason`; only our numbers may reach the record
+assert.equal((await request(base.replace('http:', 'https:'), opts)).reason, R.tls)
+assert.equal((await probe({ kind: 'mcp', probe_urls: ['http://127.0.0.1:1/'] }, opts)).reason, R.refused)
+assert.equal((await pay('/402')).state, S.working)
+assert.equal((await pay('/402v2')).state, S.working)
+assert.equal((await pay('/402bad')).state, S.answers)
+assert.equal((await pay('/404', '/500', '/402')).state, S.working)
+assert.equal((await pay('/404', '/500')).state, S.missing)
+// the guard is on by default, for the first address and for redirects
+assert.equal((await request(`${base}/json`)).reason, R.blocked)
+assert.equal((await request(`${base}/trap`, { ...opts, method: 'POST', body: '{}', timeoutMs: 300 })).reason, R.blocked)
+
+{
+  const asked = []
+  const r1 = await request(`${base}/moved`, { ...opts, method: 'POST', body: '{}', allowUrl: (u) => { asked.push(u.pathname); return u.pathname !== '/json' } })
+  assert.deepEqual([r1.reason, asked], [R.blocked, ['/moved', '/json']])
+  const whole = await request(`${base}/big`, { ...opts, maxBody: 1e6 })
+  const cut = await request(`${base}/big`, opts)
+  assert.equal(whole.body.length, 400000)
+  assert(cut.body.length < 400000)
+}
+
+// ── one call at a time per host, host limit, nobody forgotten ──
+{
+  const items = [...Array(40)].map((_, i) => ({ host: `h${i % 4}`, i }))
+  const busy = new Set(), done = []
+  const r = await runPolitely(items, async (it) => {
+    assert(!busy.has(it.host)); busy.add(it.host)
+    await new Promise((ok) => setTimeout(ok, 1)); busy.delete(it.host); done.push(it.i)
+  }, { concurrency: 8, gapMs: 1, perHost: 7 })
+  assert.deepEqual([done.length, r.skipped, r.unvisited], [28, 12, 0])
+}
+
+// ── fingerprint: anyone can repeat it from the published lines ──
+{
+  const sha = (s) => createHash('sha256').update(s).digest('hex')
+  const rows = [{ service_key: 'b', state: 6, http_status: null }, { service_key: 'a', state: 1, http_status: 200 }]
+  const r = serviceDayRoot(rows, null)
+  assert.equal(r.merkle_root, sha(sha('1|200|a') + sha('6||b')))
+  assert.equal(r.chain_hash, sha('GENESIS' + r.merkle_root))
+  assert.notEqual(serviceDayRoot([{ ...rows[0], state: 1 }, rows[1]], null).merkle_root, r.merkle_root)
+}
+
+// ── the whole job against a disposable database ──
+if (process.env.SERVICES_TEST_DB === '1') {
+  assert(/^http:\/\/(localhost|127\.)/.test(process.env.SUPABASE_URL || ''), 'only a local database')
+  const { connect, must, today } = await import('../runtime/services/db.mjs')
+  const { runCheck } = await import('../runtime/services/check.mjs')
+  const { anchorDay, openDays } = await import('../runtime/services/anchor.mjs')
+  const db = connect()
+  const paths = ['/json', '/stream', '/404', '/flaky', '/500', '/slow?1', '/slow?2', '/slow?3']
+  must(await db.from('service_registry').insert(paths.map((p) => ({ service_key: `mcp:t${p}`, kind: 'mcp', address: `t${p}`, host: p.startsWith('/slow') ? 'slow' : p, transport: 'streamable-http', probe_urls: [base + p] }))))
+  must(await db.from('service_registry').insert({ service_key: 'mcp:gone', kind: 'mcp', address: 'gone', host: 'gone', probe_urls: [base], delisted_at: new Date().toISOString() }))
+  const run = (day, more) => runCheck(db, { write: true, day, gapMs: 5, opts, retryAfterMs: 5, waitMs: 5, controls: [`${base}/control`], log: () => {}, ...more })
+  const service = async (p) => must(await db.from('service_registry').select('*').eq('service_key', `mcp:t${p}`))[0]
+  const count = async (day) => must(await db.from('service_daily').select('service_id').eq('day', day)).length
+
+  assert.equal((await run('2026-01-01', { write: false })).checked, 8)
+  assert.equal(await count('2026-01-01'), 0)
+  flaky = 1
+  const one = await run('2026-01-01')
+  assert.deepEqual([one.listed, one.checked, one.counts], [8, 8, { working: 6, missing: 1, error: 1 }])
+  assert.equal(most, 1)
+  // same day again: the first reading stands
+  assert.equal((await run('2026-01-01')).checked, 0)
+  assert.equal((await service('/json')).days_checked, 1)
+  // worked yesterday, fails once, works on the second try
+  flaky = 0
+  const two = await run('2026-01-02')
+  assert.deepEqual([two.retried, two.counts.working], [1, 6])
+  // our own connection is down: nothing is recorded, nobody is blamed
+  down = true
+  const three = await run('2026-01-03')
+  assert.deepEqual([three.checked, three.aborted, await count('2026-01-03')], [0, 'offline', 0])
+  assert.equal(must(await db.from('service_runs').select('finished_at').eq('day', '2026-01-03'))[0].finished_at, null)
+  down = false
+  const j = await service('/json'), e = await service('/500')
+  assert.deepEqual([j.days_checked, j.days_working, j.last_working_on, j.state_since], [2, 2, '2026-01-02', '2026-01-01'])
+  assert.deepEqual([e.days_checked, e.days_working, e.last_working_on, e.state], [2, 0, null, S.error])
+
+  assert.deepEqual(await openDays(db), ['2026-01-01', '2026-01-02'])
+  const a1 = await anchorDay(db, '2026-01-01', { write: true })
+  const a2 = await anchorDay(db, '2026-01-02', { write: true, onchain: true, send: async () => '0xtest' })
+  assert.equal(a2.chain_hash, createHash('sha256').update(a1.chain_hash + a2.merkle_root).digest('hex'))
+  assert.equal(must(await db.from('service_anchors').select('tx_hash').eq('day', '2026-01-02'))[0].tx_hash, '0xtest')
+  assert.equal((await anchorDay(db, '2026-01-01', { write: true })).merkle_root, a1.merkle_root)
+  assert.deepEqual(await openDays(db), [])
+  await assert.rejects(anchorDay(db, today(), { write: true }), /not over/)
+  // what an AI gets to see
+  const { lookupService } = await import('../src/lib/serviceLookup.js')
+  must(await db.from('service_registry').insert({ service_key: 'mcp:host.example/mcp', kind: 'mcp', address: 'host.example/mcp', host: 'host.example', repository: 'github.com/a/b', probe_urls: [base] }))
+  must(await db.from('service_registry').insert({ service_key: 'x402:pay.example', kind: 'x402', address: 'pay.example', host: 'pay.example', probe_urls: [base], stats: { offers: 3 } }))
+  must(await db.from('service_listings').insert({ source: 'mcp-registry', native_id: 'com.example/x', service_key: 'mcp:t/json' }))
+  const known = await lookupService(db, { name: 'com.example/x' })
+  assert.deepEqual([known.services[0].checked.result, known.services[0].recent_days.length, known.services[0].listed.official_names[0]], ['working', 2, 'com.example/x'])
+  const listedOnly = await lookupService(db, { url: 'https://host.example/mcp/' })
+  assert.deepEqual([listedOnly.services[0].listed.now, listedOnly.services[0].checked], [true, null])
+  assert.equal((await lookupService(db, { url: 'https://github.com/A/b.git' })).matched_by, 'repository')
+  assert.equal((await lookupService(db, { url: 'https://pay.example/some/offer' })).matched_by, 'site')
+  assert.equal((await lookupService(db, { url: 'https://nobody.example' })).services.length, 0)
+  assert((await lookupService(db, { url: 'not an address' })).error)
+  // the record is append-only for the job itself
+  assert((await db.from('service_daily').update({ state: 1 }).eq('day', '2026-01-01')).error)
+  assert((await db.from('service_daily').delete().eq('day', '2026-01-01')).error)
+  console.log('services: full job passed')
+}
+server.closeAllConnections(); server.close()
+console.log('services: all passed')

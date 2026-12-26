@@ -52,7 +52,7 @@ function within(ms, promise) {
 }
 
 function reasonOf(e) {
-  if (e.reason) return e.reason
+  if (typeof e.reason === 'number') return e.reason // Node puts a text there on certificate errors
   const c = e.code || ''
   if (c === 'ECONNREFUSED') return REASONS.refused
   if (c === 'ETIMEDOUT' || c === 'EHOSTUNREACH' || c === 'ENETUNREACH') return REASONS.timeout
