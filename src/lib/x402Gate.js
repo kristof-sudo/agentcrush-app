@@ -82,7 +82,7 @@ const ROUTES = {
       },
     ],
     description:
-      'AgentCrush deep check: the background check for an AI agent before you hire or pay it. Verdict (go/caution/no-go), risk flags, raw signals, 90-day daily record (active days, rank range, score trend) and on-chain proof (latest day anchored on Base, inclusion flag). Free basic verdict at /api/trust/evaluate.',
+      'AgentCrush deep check: the background check for an AI agent before you hire or pay it. Verdict (proceed/caution/reject), risk flags, raw signals, 90-day daily record (active days, rank range, score trend) and on-chain proof (latest day anchored on Base, inclusion flag). Free basic verdict at /api/trust/evaluate.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {
@@ -244,7 +244,7 @@ const ROUTES = {
               handle: 'crewai',
               display_name: 'CrewAI',
               indexed: true,
-              verdict: 'trusted',
+              verdict: 'proceed',
               confidence_tier: 'high',
               liveness: 'alive',
               risk_flags: [],

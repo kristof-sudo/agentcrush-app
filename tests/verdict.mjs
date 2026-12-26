@@ -1,0 +1,30 @@
+/** Rules for src/lib/verdict.js. No database.  node tests/verdict.mjs */
+import assert from 'node:assert/strict'
+import { decide, verdictFor } from '../src/lib/verdict.js'
+
+const good = { tier: 'evidence_ranked', alive: true, verified: false, walletBinding: null }
+const is = (change, want) => assert.equal(decide({ ...good, ...change }), want, JSON.stringify(change))
+
+is({}, 'proceed')
+is({ walletBinding: 'match' }, 'proceed')
+// silence and missing evidence are caution, never reject
+is({ alive: null }, 'caution')
+is({ alive: undefined }, 'caution')
+is({ alive: false }, 'caution')
+is({ tier: 'indexed' }, 'caution')
+is({ tier: null, alive: null }, 'caution')
+is({ walletBinding: 'mismatch' }, 'caution')
+is({ tier: 'archived' }, 'reject')
+// a confirmed owner never changes the verdict
+for (const tier of ['evidence_ranked', 'indexed', 'archived']) for (const alive of [true, false, null])
+  assert.equal(decide({ tier, alive, verified: true }), decide({ tier, alive, verified: false }))
+
+// every caution names a reason, and proceed states its limits
+for (const change of [{ alive: null }, { alive: false }, { tier: 'indexed' }, { walletBinding: 'mismatch' }]) {
+  const v = verdictFor({ ...good, verified: true, ...change })
+  assert.equal(v.reason_codes.length, 1)
+  assert.ok(v.reason.length > 'Use caution: .'.length)
+}
+assert.match(verdictFor(good).reason, /not tested whether it can do the job/)
+assert.match(verdictFor(good).reason, /not confirmed who is behind it/)
+console.log('verdict: all checks passed')
