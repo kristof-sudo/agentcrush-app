@@ -10,6 +10,8 @@ Older historical DB changes existed before this process was formalized and may n
 ## Entries
 
 ## 2026-12-26: Daily record of tools and paid services
+- `20261226_1500_addresses_from_archived_copies.sql`: copies the website of nine archived duplicates (such as
+  CrewAI) to the current entry of the same repository. **STATUS: tested locally, not applied.**
 - `20261226_1100_service_registry.sql`: new tables `service_registry`, `service_listings`, `service_sources`, `service_daily`,
   `service_runs`, `service_anchors` and the function `service_apply_day`. Nothing existing is touched. Used by
   `runtime/services/*` and `/api/services/v1`. **STATUS: written and tested on a local PostgreSQL 16, not applied.**

@@ -90,6 +90,8 @@ for (const path of ['/silent', '/stalls', '/late']) {
   dns.close()
 }
 assert.equal((await mcp('/reset')).reason, R.reset)
+// Node's own TLS errors carry a text in `reason`; only our numbers may reach the record
+assert.equal((await request(base.replace('http:', 'https:'), opts)).reason, R.tls)
 assert.equal((await probe({ kind: 'mcp', probe_urls: ['http://127.0.0.1:1/'] }, opts)).reason, R.refused)
 assert.equal((await pay('/402')).state, S.working)
 assert.equal((await pay('/402v2')).state, S.working)

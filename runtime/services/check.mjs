@@ -2,7 +2,7 @@
 /**
  * check.mjs: contacts every listed service once a day and records what came back.
  *
- *   node runtime/services/check.mjs --dry-run|--write [--limit N] [--minutes 75] [--concurrency 48]
+ *   node runtime/services/check.mjs --dry-run|--write [--limit N] [--minutes 75] [--concurrency 64]
  *
  * - Longest-unchecked first, so whatever does not fit today comes first tomorrow.
  * - At most 600 services per host and day, one at a time, a second apart.
@@ -22,7 +22,7 @@ const CONTROLS = (process.env.SERVICE_CONTROL_URLS || 'https://registry.modelcon
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const FAILED = [STATES.error, STATES.unreachable, STATES.missing]
 
-export async function runCheck(db, { write, day, limit = Infinity, minutes = 75, concurrency = 48, gapMs = 1000, perHost = 600, opts = {}, retryAfterMs = 60000, controls = CONTROLS, waitMs = 30000, log = console.log } = {}) {
+export async function runCheck(db, { write, day, limit = Infinity, minutes = 75, concurrency = 64, gapMs = 1000, perHost = 600, opts = {}, retryAfterMs = 60000, controls = CONTROLS, waitMs = 30000, log = console.log } = {}) {
   const t0 = Date.now()
   const started_at = new Date().toISOString()
   const deadline = t0 + minutes * 60000
@@ -118,6 +118,6 @@ export async function runCheck(db, { write, day, limit = Infinity, minutes = 75,
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const write = mode()
-  const r = await runCheck(connect(), { write, day: today(), limit: Number(arg('limit', Infinity)), minutes: Number(arg('minutes', 75)), concurrency: Number(arg('concurrency', 48)) })
+  const r = await runCheck(connect(), { write, day: today(), limit: Number(arg('limit', Infinity)), minutes: Number(arg('minutes', 75)), concurrency: Number(arg('concurrency', 64)) })
   process.exit(r.aborted ? 1 : 0)
 }
