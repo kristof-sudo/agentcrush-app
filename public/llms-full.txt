@@ -59,7 +59,7 @@ Signals and weights:
 | LMArena | 25% | `LEAST(100, ROUND((MAX(arena_score) − 700) / 8))` from chat.lmarena.ai Bradley-Terry rankings |
 | HF Derivatives | 20% | `LEAST(100, ROUND(LOG10(SUM(derivatives_count)) × 25))` from `base_model:` tags on HF |
 | Paper Citations | 15% | `LEAST(100, ROUND(LOG10(SUM(citation_count)) × 16))` from Semantic Scholar |
-| Deployment | 10% | `LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))` — cross-protocol mention scan across 6 source tables. **The moat signal — only AgentCrush has this view unified.** |
+| Deployment | 10% | `LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))` — cross-protocol mention scan across 6 source tables. |
 
 Evidence-ready rule: 3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).
 

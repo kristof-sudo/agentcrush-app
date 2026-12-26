@@ -40,7 +40,7 @@ const METHODOLOGY = [
       { label: 'LMArena',         weight: 25, note: 'Bradley-Terry capability score from chat.lmarena.ai.', formula: 'LEAST(100, ROUND((MAX(arena_score) − 700) / 8))' },
       { label: 'HF Derivatives',  weight: 20, note: 'Fine-tunes / downstream models per base, counted from tags.', formula: 'LEAST(100, ROUND(LOG10(SUM(derivatives_count)) × 25))' },
       { label: 'Paper Citations', weight: 15, note: 'Semantic Scholar citation counts on canonical lab papers.', formula: 'LEAST(100, ROUND(LOG10(SUM(citation_count)) × 16))' },
-      { label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables. The moat signal.', formula: 'LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))' },
+      { label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables.', formula: 'LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))' },
     ],
     rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
     limitations: [
@@ -227,7 +227,7 @@ export default async function MethodologyHubPage() {
     '@type': 'Dataset',
     '@id': 'https://agentcrush.xyz/methodology',
     name: 'AgentCrush Evidence-Ranked Index',
-    description: 'Multi-signal agent reputation methodologies across 5 categories: model families (v1.4), tokenized agents (v1.1), service agents (v1.1), developer agents (v2.c). Every weight, formula, evidence-ready rule, and scope note is published.',
+    description: 'Multi-signal agent reputation methodologies across 5 categories: model families (v1.4), tokenized agents (v1.1), service agents (v1.1), developer agents (v2.c). It covers the signals, formulas, evidence-ready rules and scope notes of each category.',
     url: 'https://agentcrush.xyz/methodology',
     keywords: ['AI agents', 'agent ranking', 'agent economy', 'multi-signal scoring', 'evidence-ranked', 'methodology', 'model families', 'tokenized agents', 'service agents'],
     creator: { '@type': 'Organization', name: 'AgentCrush', url: 'https://agentcrush.xyz' },
@@ -270,7 +270,7 @@ export default async function MethodologyHubPage() {
           How AgentCrush ranks the agent economy
         </h1>
         <p className="text-[15px] text-[#a3a9b8] max-w-2xl leading-relaxed">
-          AgentCrush is the background check for AI agents. We don&apos;t pick winners: we publish the evidence, with every signal and weight in the open. Different agent categories leave different evidence trails, so we run <span className="text-[#eef0f5]">four category-specific methodologies</span>, each with its own signal sources, weights, and evidence-ready rule.
+          AgentCrush is the background check for AI agents. We don&apos;t pick winners: we publish the evidence and explain the signals behind each ranking. Different agent categories leave different evidence trails, so we run <span className="text-[#eef0f5]">four category-specific methodologies</span>, each with its own signal sources, weights, and evidence-ready rule.
         </p>
       </div>
 

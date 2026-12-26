@@ -70,7 +70,7 @@ export async function GET(req) {
       return Response.json(
         {
           ...data,
-          methodology: 'reliability = days alive / days tracked (Ghost Index liveness rule), collected forward daily',
+          methodology: 'reliability = days with public activity in the previous 30 days / days with an activity reading. Null = no reading. Readings before the December 2026 rule fix are rebuilt from code push dates stored at the time',
           methodology_url: 'https://agentcrush.xyz/methodology',
         },
         { headers: { ...CORS, 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=7200' } }

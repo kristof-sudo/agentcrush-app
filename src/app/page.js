@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import GhostCheck from '@/components/GhostCheck'
 import { latestAnchor } from '@/lib/anchorProof'
+import { activityOf, recordedActivity, summarizeActivity, ACTIVITY_COLUMNS } from '@/lib/activity'
 
 // Homepage design: "unslop" pass (2026-12-11). Ink ramp, one accent (#e91e80), serif display headlines,
 // one rich moment per screen (archive scene + a real check result). Method: unslop by Damir Sokolovsky
@@ -166,17 +167,16 @@ function CheckPreview({ showcase, anchor }) {
   if (!showcase) return null
   const { name, handle, rank, history } = showcase
   const days = history.length
-  const activeDays = history.filter(h => h.is_alive).length
-  const activePct = days ? Math.round((activeDays / days) * 100) : 0
+  const { observed: observedDays, active: activeDays, pct: activePct } = summarizeActivity(history)
+  const { active, last_signal_at: lastSignalAt } = showcase.activity
   const ranks = history.map(h => h.rank).filter(r => r != null)
   const best = ranks.length ? Math.min(...ranks) : null
   const worst = ranks.length ? Math.max(...ranks) : null
-  const latest = history[history.length - 1]
-  const verdict = latest?.is_alive && activePct >= 80 ? 'Go' : latest?.is_alive ? 'Caution' : 'No-go'
+  const verdict = active === false ? 'No-go' : active && (activePct === null || activePct >= 80) ? 'Go' : 'Caution'
   const rows = [
     { q: 'Can it do the job?', a: rank ? `Ranked #${rank} on evidence` : 'Tracked' },
-    { q: 'Is it legit and still active?', a: latest?.is_alive ? 'Yes, active today' : 'No recent activity' },
-    { q: 'What is its track record?', a: `Active ${activeDays} of the last ${days} days${best != null ? (best === worst ? `, held #${best}` : `, ranked #${best}–#${worst}`) : ''}` },
+    { q: 'Is it legit and still active?', a: active ? `Yes, last seen active ${lastSignalAt.slice(0, 10)}` : active === false ? `No, last seen active ${lastSignalAt.slice(0, 10)}` : 'Unknown' },
+    { q: 'What is its track record?', a: best == null ? 'Not enough history yet' : best === worst ? `Held #${best} for the last ${days} days` : `Ranked #${best}–#${worst} over the last ${days} days` },
   ]
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11141c]/95 shadow-[0_24px_64px_rgba(0,0,0,0.5)] backdrop-blur">
@@ -200,12 +200,12 @@ function CheckPreview({ showcase, anchor }) {
       <div className="border-t border-white/[0.06] px-5 py-4">
         <div className="mb-2 flex items-center justify-between text-[12px] text-[#7a8296]">
           <span>Daily record, last {days} days</span>
-          <span className="font-mono tabular-nums">{activePct}% active</span>
+          {activePct !== null && <span className="font-mono tabular-nums">{activePct}% active</span>}
         </div>
-        <div className="flex gap-[3px]" aria-label={`Active on ${activeDays} of the last ${days} days`}>
+        <div className="flex gap-[3px]" aria-label={`Active on ${activeDays} of ${observedDays} days with an activity reading`}>
           {history.map(h => (
             <span key={h.snapshot_date} title={h.snapshot_date}
-              className={`h-6 flex-1 rounded-[2px] ${h.is_alive ? 'bg-[#4cc38a]/70' : 'bg-white/[0.08]'}`} />
+              className={`h-6 flex-1 rounded-[2px] ${recordedActivity(h) ? 'bg-[#4cc38a]/70' : 'bg-white/[0.08]'}`} />
           ))}
         </div>
       </div>
@@ -249,7 +249,7 @@ export default async function Home() {
       .eq('evidence_ready_for_public_rank', true).order('rank_in_tokenized', { ascending: true }).limit(3),
     supabase.from('agent_score_service_v1').select('handle, display_name, service_score, rank_in_service')
       .eq('evidence_ready_for_public_rank', true).order('rank_in_service', { ascending: true }).limit(3),
-    supabase.from('agents').select('id, handle, display_name').ilike('handle', SHOWCASE_HANDLE).maybeSingle(),
+    supabase.from('agents').select(`id, handle, display_name, ${ACTIVITY_COLUMNS}`).ilike('handle', SHOWCASE_HANDLE).maybeSingle(),
   ])
 
   let ghost = null
@@ -273,13 +273,14 @@ export default async function Home() {
     if (showcaseAgent?.id) {
       const since = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10)
       const { data: hist } = await supabaseService.from('agent_snapshots')
-        .select('snapshot_date, rank, is_alive').eq('agent_id', showcaseAgent.id)
+        .select('snapshot_date, rank, is_alive, activity_rule, activity_rebuilt').eq('agent_id', showcaseAgent.id)
         .gt('snapshot_date', since).order('snapshot_date', { ascending: true }).limit(100)
       if (hist?.length) {
         showcase = {
           name: showcaseAgent.display_name || showcaseAgent.handle,
           handle: showcaseAgent.handle,
           rank: hist[hist.length - 1]?.rank ?? null,
+          activity: activityOf(showcaseAgent),
           history: hist,
         }
       }

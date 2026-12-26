@@ -46,7 +46,7 @@
       "id": "ghost_index",
       "name": "Ghost Index (agent-economy liveness)",
       "description": "What share of indexed AI agents shows signs of life. Daily snapshot, free, CORS-open, history available. The base-rate every agent-economy decision should price in.",
-      "tags": ["liveness", "market-intelligence", "analytics"],
+      "tags": ["liveness", "analytics"],
       "examples": ["ghost index"],
       "inputModes": ["text/plain"],
       "outputModes": ["application/json"]

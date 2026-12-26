@@ -68,7 +68,8 @@ export default function HistoryChart({ series = [] }) {
   const first = view[0]
   const last = view[view.length - 1]
   const delta = metric === 'rank' ? first.rank - last.rank : last.score - first.score
-  const activeDays = view.filter((p) => p.alive).length
+  const activeDays = view.filter((p) => p.alive === true).length
+  const observedDays = view.filter((p) => p.alive != null).length
 
   const onMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -95,7 +96,7 @@ export default function HistoryChart({ series = [] }) {
         </span>
         <span className="text-[14px] text-[#7a8296]">
           {h
-            ? `${fmtDate(h.d)} · ${h.alive ? 'active' : 'no activity'}`
+            ? `${fmtDate(h.d)} · ${h.alive == null ? 'activity not observed' : h.alive ? 'active' : 'no activity'}`
             : delta === 0
               ? `unchanged over ${range} days`
               : `${delta > 0 ? 'up' : 'down'} ${Math.abs(delta).toLocaleString()} ${metric === 'rank' ? (Math.abs(delta) === 1 ? 'place' : 'places') : 'points'} over ${range} days`}
@@ -119,7 +120,7 @@ export default function HistoryChart({ series = [] }) {
       </svg>
 
       <p className="mt-3 text-[13px] text-[#7a8296]">
-        Active {activeDays} of the last {view.length} days. Every day is part of the record we lock on Base.{' '}
+        {observedDays ? `Active on ${activeDays} of ${observedDays} ${observedDays === 1 ? 'day' : 'days'} with an activity reading. ` : 'No activity readings in this period yet. '}Each day&apos;s rank and score are part of the record we lock on Base.{' '}
         <a href="/oracle" className="text-[#a3a9b8] underline decoration-white/20 underline-offset-2 hover:text-[#eef0f5]">How to verify</a>
       </p>
     </section>

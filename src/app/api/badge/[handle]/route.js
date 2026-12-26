@@ -18,6 +18,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { livenessFrom } from '@/lib/githubLiveness'
+import { activityOf } from '@/lib/activity'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -120,7 +121,7 @@ export async function GET(req, { params }) {
     const supabase = db()
     const { data: agent } = await supabase
       .from('agents')
-      .select('handle, display_name, tier, primary_category, weekly_delta, identity_status, github_pushed_at, last_event_at, activity_status')
+      .select('handle, display_name, tier, primary_category, weekly_delta, identity_status, github_url, github_pushed_at, github_checked_at, last_event_at')
       .ilike('handle', handle)
       .maybeSingle()
 
@@ -138,12 +139,8 @@ export async function GET(req, { params }) {
     if (style === 'alive' || style === 'liveness') {
       // Liveness from the freshest stored signal (no live GitHub call — badges are
       // hit often and must be fast/cached). Mirrors the Ghost Index window.
-      const signals = [agent.github_pushed_at, agent.last_event_at]
-        .map(d => (d ? Date.parse(d) : null))
-        .filter(Boolean)
-      const mostRecent = signals.length ? Math.max(...signals) : null
-      let { state } = livenessFrom(mostRecent)
-      if (state !== 'alive' && agent.activity_status === 'active') state = 'alive'
+      const activity = activityOf(agent)
+      const { state } = activity.active === null ? { state: 'unknown' } : livenessFrom(Date.parse(activity.last_signal_at))
       const variants = {
         alive:   { label: '● alive',   color: COLORS.evidence_ranked },   // green
         dormant: { label: 'dormant',   color: COLORS.trust_provisional }, // amber
