@@ -128,7 +128,7 @@ export async function GET() {
         get: {
           tags: ['trust', 'paid'],
           summary: 'Full background check - $0.02 x402 or Pro key',
-          description: 'Verdict (go/caution/no-go), risk flags, raw signals, 90-day daily record and on-chain proof in one call. The free basic verdict is at /api/trust/evaluate.',
+          description: 'Verdict (proceed/caution/reject), risk flags, raw signals, 90-day daily record and on-chain proof in one call. The free basic verdict is at /api/trust/evaluate.',
           operationId: 'deepCheck',
           security: [{ ApiKeyAuth: [] }, {}],
           parameters: [

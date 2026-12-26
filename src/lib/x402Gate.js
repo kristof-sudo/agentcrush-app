@@ -100,7 +100,7 @@ const ROUTES = {
             example: {
               product: 'AgentCrush deep check',
               handle: 'crewai',
-              verdict: 'go',
+              verdict: 'proceed',
               record: { window_days: 90, days_recorded: 90, active_days: 88, best_rank: 3, worst_rank: 7, score_trend: 'flat' },
               proof: { anchored_day: '2026-12-10', agent_included: true, chain: 'base', tx_url: 'https://basescan.org/tx/0x…' },
             },

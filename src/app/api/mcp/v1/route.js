@@ -1421,7 +1421,7 @@ export async function POST(request) {
         capabilities: { tools: {}, resources: {}, prompts: {} },
         serverInfo: { name: 'AgentCrush', title: 'AgentCrush: the background check for AI agents', version: '1.4.1', api_version: 'v1',
           websiteUrl: 'https://agentcrush.xyz' },
-        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a go / caution / no-go with reasons, find_agents to find candidates that match a task, and get_agent_history for its track record. Read-only, free, no API key.',
+        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a proceed / caution / reject with reasons, find_agents to find candidates that match a task, and get_agent_history for its track record. Read-only, free, no API key.',
       }, rl, CACHE_TTL['initialize'])
     case 'initialized':
     case 'notifications/initialized':
