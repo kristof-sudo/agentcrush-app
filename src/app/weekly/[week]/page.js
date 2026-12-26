@@ -143,7 +143,6 @@ async function gather(weekId, parsed) {
   top.service      = await tryView('agent_score_service_v1',      'service_score',      'rank_in_service')
 
   // Counts
-  const { count: total }      = await supabase.from('agents').select('id', { count: 'exact', head: true })
   const { count: erTotal }    = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'evidence_ranked')
 
   // Top movers (positive + negative) — using weekly_delta as the seed (computed nightly)
@@ -186,7 +185,7 @@ async function gather(weekId, parsed) {
   } catch { /* tables not yet applied or service key absent — show 0 */ }
 
   const ecosystem = await readEcosystemSummary(weekId)
-  return { top, total: total || 0, evidenceRanked: erTotal || 0, topUp: topUp || [], topDown: topDown || [], ecosystem, x402Calls, proSubscribers }
+  return { top, evidenceRanked: erTotal || 0, topUp: topUp || [], topDown: topDown || [], ecosystem, x402Calls, proSubscribers }
 }
 
 export default async function WeeklyDynamicPage({ params }) {

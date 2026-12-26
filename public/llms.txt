@@ -73,7 +73,7 @@ AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. I
   - `/api/agent/{handle}/changes?since=<ISO>` — change feed per agent. Pairwise delta scan across snapshots.
   - `/api/agents/bulk?handles=a,b,c,...` — bulk lookup, up to 50 agents in one call
   - `/api/agent-economy/llm-summary` — market-level summary
-  - `/api/trends/summary` — ecosystem trends snapshot (counts, category mix, top movers, daily volume)
+  - `/api/trends/summary` — ecosystem trends snapshot (category mix in percent, top movers, days covered by the daily record)
   - `/api/methodology/{category}/llm-summary` — methodology breakdown per category
   - `/api/rankings/{category}/llm-summary` — full ranking for one category (model_family, tokenized, service, developer, mcp_server)
   - `/api/rankings/agent-payments-stack/llm-summary` — Agent Payments Stack: 38 projects, 6-layer map, stack coverage scores

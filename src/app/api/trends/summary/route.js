@@ -33,15 +33,16 @@ export async function GET() {
     // Counts
     const { count: total }           = await supabase.from('agents').select('id', { count: 'exact', head: true })
     const { count: evidenceRanked }  = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'evidence_ranked')
-    const { count: indexed }         = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'indexed')
-    const { count: archived }        = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'archived')
+    if (!total) throw new Error('agent count lookup failed')
+    // Shares only: this endpoint does not publish how many agents are tracked.
+    const pct = (n) => Math.round(((n || 0) / total) * 1000) / 10
 
     // Category mix
-    const cats = ['model_family', 'tokenized', 'service', 'developer']
-    const categoryMix = {}
+    const cats = ['model_family', 'tokenized', 'service', 'developer', 'mcp_server']
+    const categoryMixPct = {}
     for (const c of cats) {
       const { count } = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('primary_category', c)
-      categoryMix[c] = count || 0
+      categoryMixPct[c] = pct(count)
     }
 
     // Days in the last 30 with a sealed daily record: one anchor row per day. Today's may still be missing.
@@ -66,14 +67,14 @@ export async function GET() {
       .order('weekly_delta', { ascending: true })
       .limit(10)
 
-    const summaryLine = `AgentCrush tracks ${total?.toLocaleString() || '0'} agents (${evidenceRanked || 0} evidence-ranked, ${indexed || 0} indexed, ${archived || 0} archived). The daily record covers ${daysCovered} of the last 30 days. Top mover this week: ${topUp?.[0]?.display_name || topUp?.[0]?.handle || 'n/a'} (+${topUp?.[0]?.weekly_delta ?? 0}).`
+    const summaryLine = `${pct(evidenceRanked)}% of the agents AgentCrush tracks are evidence-ranked. The daily record covers ${daysCovered} of the last 30 days. Top mover this week: ${topUp?.[0]?.display_name || topUp?.[0]?.handle || 'n/a'} (+${topUp?.[0]?.weekly_delta ?? 0}).`
 
     return apiOk({
       type: 'ecosystem_trends_summary',
       url: SOURCE_URL,
       summary: summaryLine,
-      totals: { total: total || 0, evidence_ranked: evidenceRanked || 0, indexed: indexed || 0, archived: archived || 0 },
-      category_mix: categoryMix,
+      evidence_ranked_pct: pct(evidenceRanked),
+      category_mix_pct: categoryMixPct,
       daily_snapshots: {
         window: '30d',
         days_covered: daysCovered,
