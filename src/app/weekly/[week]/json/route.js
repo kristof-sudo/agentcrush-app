@@ -8,7 +8,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { apiOk, apiNotFound, corsPreflight } from '@/lib/api-response'
-import { parseWeekId, currentIsoWeek, formatWeekPeriod, isoWeekStart, isoWeekEnd } from '@/lib/iso-week'
+import { parseWeekId, currentIsoWeek, formatWeekPeriod, isoWeekEnd } from '@/lib/iso-week'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -81,12 +81,9 @@ export async function GET(req, { params }) {
   }
 
   const supabase = db()
-  const start = isoWeekStart(parsed.year, parsed.week).toISOString().slice(0, 10)
-  const end = isoWeekEnd(parsed.year, parsed.week).toISOString().slice(0, 10)
 
   const { count: total }   = await supabase.from('agents').select('id', { count: 'exact', head: true })
   const { count: erTotal } = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'evidence_ranked')
-  const { count: snap }    = await supabase.from('agent_snapshots').select('id', { count: 'exact', head: true }).gte('snapshot_date', start).lte('snapshot_date', end)
 
   const { data: topUp } = await supabase
     .from('agents')
@@ -116,7 +113,6 @@ export async function GET(req, { params }) {
     stats: {
       total_agents: total || 0,
       evidence_ranked: erTotal || 0,
-      snapshots_in_week: snap || 0,
     },
     top_movers: {
       up:   (topUp || []).map(a => ({ handle: a.handle, name: a.display_name || a.handle, weekly_delta: a.weekly_delta, tier: a.tier, primary_category: a.primary_category, profile_url: `https://agentcrush.xyz/agent/${encodeURIComponent(a.handle)}` })),
