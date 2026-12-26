@@ -5,7 +5,7 @@
  *
  * 1. Reads ghost_index_live view from Supabase
  * 2. Upserts today's snapshot to ghost_index_daily
- * 3. Posts to X via action-dispatcher trustFallPost()
+ * 3. Drafts a post via action-dispatcher trustFallPost() (never posts by itself)
  * 4. Sends Telegram summary to Kris
  *
  * Cost: 0 LLM calls. Pure DB read + write + social post.
@@ -37,7 +37,8 @@ const SENTIMENT = score =>
                'Thriving 🚀';
 
 function buildPostText(data, delta7d) {
-  const { liveness_score, total_agents, alive_agents, category_breakdown } = data;
+  // Percentages only: the number of agents tracked stays out of post texts.
+  const { liveness_score, category_breakdown } = data;
   const score = Number(liveness_score);
   const sentiment = SENTIMENT(score);
 
@@ -55,7 +56,7 @@ function buildPostText(data, delta7d) {
   const lines = [
     `👻 Ghost Index: ${score}%${deltaStr} — ${sentiment}`,
     ``,
-    `${alive_agents.toLocaleString()} of ${total_agents.toLocaleString()} indexed AI agents show signs of life.`,
+    `${score}% of indexed AI agents show signs of life.`,
   ];
 
   if (topCat) {
