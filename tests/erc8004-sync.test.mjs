@@ -17,7 +17,7 @@ const abiString = (text) => {
 };
 
 /** mints: [token, block]. `archive` answers old logs, 1,000 blocks at a time, and refuses every few calls as too fast. */
-async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [], uri = (id) => `data:application/json,${encodeURIComponent(JSON.stringify({ name: `Agent ${id}` }))}`, archiveDownFrom = Infinity }) {
+async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [], uri = (id) => `data:application/json,${encodeURIComponent(JSON.stringify({ name: `Agent ${id}` }))}`, archiveDownFrom = Infinity, stateDown = false, lag = 0, slowMs = 0, badRow = null, limitText = null, owner = `0x${word(0xabc)}` }) {
   const db = { rows: new Map(), state: { last_scanned_block: checkpoint }, checkpoints: [], calls: { recent: 0, archive: 0, refused: 0 }, widest: 0 };
   const server = http.createServer(async (req, res) => {
     let raw = '';
@@ -33,25 +33,29 @@ async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [],
       const no = (code, message) => reply(code, { error: { code: -32000, message } });
       if (who === 'archive' && db.calls.archive % 4 === 0) { db.calls.refused += 1; return no(429, 'too many requests'); }
       if (method === 'eth_blockNumber') return ok(hex(head));
+      if (slowMs && method === 'eth_call') await new Promise((r) => setTimeout(r, slowMs));
       if (method === 'eth_getLogs') {
         const [from, to] = [Number(params[0].fromBlock), Number(params[0].toBlock)];
         if (who === 'recent') return no(403, 'Archive requests require a personal token');
+        if (limitText) return no(200, limitText);
         if (from >= archiveDownFrom) return no(500, 'down');
         if (to - from + 1 > 1000) return no(400, 'Block range too large: maximum 1000 blocks without an access key');
         db.widest = Math.max(db.widest, to - from + 1);
         return ok(mints.filter(([, b]) => b >= from && b <= to).map(([id, b]) => ({ topics: ['', '', '', hex(id)], blockNumber: hex(b) })));
       }
       const id = Number(BigInt(`0x${params[0].data.slice(10)}`));
-      if (burned.includes(id)) return no(200, 'execution reverted: ERC721NonexistentToken');
-      return ok(params[0].data.startsWith('0x6352211e') ? `0x${word(0xabc)}` : abiString(uri(id)));
+      const mintedAt = mints.find(([m]) => m === id)?.[1];
+      if (burned.includes(id) || mintedAt > head - lag) return no(200, 'execution reverted: ERC721NonexistentToken');
+      return ok(params[0].data.startsWith('0x6352211e') ? owner : abiString(uri(id)));
     }
     if (url.pathname.endsWith('/erc8004_sync_state')) {
-      if (req.method === 'GET') return reply(200, [db.state]);
+      if (req.method === 'GET') return stateDown ? reply(500, { message: 'down' }) : reply(200, [db.state]);
       const row = Array.isArray(body) ? body[0] : body;
       db.state = row; db.checkpoints.push(row);
       return reply(201, null);
     }
-    if (req.method === 'GET') return reply(200, [...db.rows.values()].map(({ token_id, registered_at }) => ({ token_id, registered_at })));
+    if (req.method === 'GET') return reply(200, [...db.rows.values()]);
+    if (badRow && body.some((row) => row.token_id === badRow.id)) return reply(badRow.code[0] === '2' ? 400 : 500, { code: badRow.code, message: 'refused' });
     for (const row of body) db.rows.set(row.token_id, row);
     return reply(201, null);
   });
@@ -80,7 +84,7 @@ test('catches up in steps, waits when refused as too fast, and saves every agent
   assert.equal(db.rows.get(12).mint_block, 1001 + 11 * 300);
   assert.ok(db.calls.refused > 5, 'the archive service did refuse');
   assert.equal(db.widest, 1000);
-  assert.deepEqual(db.checkpoints.map((c) => c.last_scanned_block), [20994, 40994, 60994, 80994, 100000]);
+  assert.deepEqual(db.checkpoints.map((c) => c.last_scanned_block), [20994, 40994, 60994, 80994, 99700]);
   assert.match(log, /299 read, 299 new, 1 burned/);
 });
 
@@ -124,4 +128,84 @@ test('metadata on a private address is never requested', async (t) => {
   assert.equal(code, 0, log);
   assert.equal(asked, false);
   assert.equal(db.rows.get(1).agent_name, null);
+});
+
+test('an unreadable checkpoint stops the chain and moves nothing', async (t) => {
+  const { db, run } = await setup(t, { mints: [[1, 5000]], stateDown: true });
+  const { code, log } = await run('--write');
+  assert.equal(code, 1, log);
+  assert.equal(db.checkpoints.length, 0);
+  assert.equal(db.rows.size, 0);
+});
+
+test('agents close to the chain head wait for the next run', async (t) => {
+  // The service doesn't know the newest 100 blocks yet: agent 2 looks burned to it.
+  const { db, run } = await setup(t, { mints: [[1, 99_000], [2, 99_950]], lag: 100 });
+  const { code, log } = await run('--write');
+  assert.equal(code, 0, log);
+  assert.deepEqual([...db.rows.keys()], [1]);
+  assert.equal(db.state.last_scanned_block, 99_700);
+  assert.match(log, /0 burned/);
+});
+
+test('reads the current ERC-8004 fields: services and x402Support', async (t) => {
+  const services = [{ name: 'MCP', endpoint: 'https://example.com/mcp' }];
+  const { db, run } = await setup(t, { mints: [[1, 5000]], uri: () => `data:application/json,${encodeURIComponent(JSON.stringify({ name: 'A', services, x402Support: true }))}` });
+  const { code, log } = await run('--write');
+  assert.equal(code, 0, log);
+  assert.deepEqual(db.rows.get(1).endpoints, services);
+  assert.equal(db.rows.get(1).x402_supported, true);
+});
+
+test('a run stopped inside a step keeps its agents, and the next one skips them', async (t) => {
+  const mints = Array.from({ length: 450 }, (_, i) => [i + 1, 2000 + i]);
+  const { db, run } = await setup(t, { mints, slowMs: 20 });
+  const stopped = await run('--write', '--max-minutes', '0.01');
+  assert.equal(stopped.code, 0, stopped.log);
+  assert.equal(db.rows.size, 200);
+  assert.equal(db.checkpoints.length, 0);
+  const next = await run('--write');
+  assert.equal(next.code, 0, next.log);
+  assert.equal(db.rows.size, 450);
+  assert.match(next.log, /250 read, 250 new, 0 burned, 200 already saved/);
+  assert.equal(db.state.last_scanned_block, 99_700);
+});
+
+test('a known agent keeps its metadata when the host is down', async (t) => {
+  const old = { token_id: 1, registered_at: '2026-05-13T00:00:00Z', agent_name: 'Known', endpoints: ['https://example.com'], x402_supported: true, metadata_hash: 'abc' };
+  const { db, run } = await setup(t, { mints: [[1, 5000]], uri: () => 'https://agent.invalid/card.json' });
+  db.rows.set(1, old);
+  const { code, log } = await run('--write');
+  assert.equal(code, 0, log);
+  const row = db.rows.get(1);
+  assert.equal(row.metadata_uri, 'https://agent.invalid/card.json');
+  assert.deepEqual([row.agent_name, row.endpoints, row.x402_supported, row.metadata_hash], ['Known', ['https://example.com'], true, 'abc']);
+  assert.equal('metadataUnread' in row, false);
+});
+
+test('one row with bad data is skipped, but a database failure stops the chain', async (t) => {
+  const mints = [[1, 5000], [2, 5001], [3, 5002]];
+  const data = await setup(t, { mints, badRow: { id: 2, code: '22001' } });
+  const skipped = await data.run('--write');
+  assert.equal(skipped.code, 0, skipped.log);
+  assert.deepEqual([...data.db.rows.keys()].sort(), [1, 3]);
+  const outage = await setup(t, { mints, badRow: { id: 2, code: '57014' } });
+  const stopped = await outage.run('--write');
+  assert.equal(stopped.code, 1, stopped.log);
+  assert.equal(outage.db.state.last_scanned_block, 1000);
+});
+
+test('"rate limit exceeded" changes the service instead of narrowing the range', async (t) => {
+  const { db, run } = await setup(t, { mints: [[1, 5000]], limitText: 'rate limit exceeded' });
+  const { code, log } = await run('--write');
+  assert.equal(code, 1, log);
+  assert.match(log, /stopped: .*rate limit exceeded/);
+  assert.ok(db.calls.archive < 20, `${db.calls.archive} calls`);
+});
+
+test('an empty ownerOf answer stops the chain instead of storing the zero address', async (t) => {
+  const { db, run } = await setup(t, { mints: [[1, 5000]], owner: '0x' });
+  const { code, log } = await run('--write');
+  assert.equal(code, 1, log);
+  assert.equal(db.rows.size, 0);
 });

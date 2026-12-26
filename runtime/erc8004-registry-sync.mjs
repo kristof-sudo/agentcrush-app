@@ -31,8 +31,12 @@
  *   --max-blocks N   Blocks to scan per chain and run (default 10,000,000)
  *   --max-minutes N  Stop a chain at the next step after this long (default 40)
  *
- * A run works in steps of --step blocks (default 20,000). Each step reads its agents, saves them and
- * then moves the checkpoint, so a run that stops halfway loses one step at most.
+ * A run works in steps of --step blocks (default 20,000). Each step reads its agents, saves them in
+ * batches of 200 and then moves the checkpoint. A run that stops inside a step skips the saved agents next time.
+ * It stays some blocks behind the chain head: a service that is a little behind reports a new agent like a
+ * burned one, and leaves out its mint event.
+ *
+ * registered_at is the time we first saved an agent. For "new agents this week", use mint_block.
  *
  * Idempotent, safe to re-run. At most 4 reads per second per RPC service: the only free one that still
  * serves old blocks (Tenderly) refuses faster callers. Exits non-zero when a chain failed.
@@ -69,6 +73,7 @@ const CHAINS = {
       'https://mainnet.base.org',
     ],
     defaultFromBlock: 26000000,
+    settleBlocks: 300, // about 10 minutes
   },
   ethereum: {
     name: 'ethereum',
@@ -80,11 +85,13 @@ const CHAINS = {
       'https://eth.drpc.org',
     ],
     defaultFromBlock: 21500000,
+    settleBlocks: 30, // about 6 minutes
   },
 };
 
 const MIN_INTERVAL_MS = Number(process.env.ERC8004_MIN_INTERVAL_MS || 250); // per RPC service
 const RETRY_WAIT_MS = Number(process.env.ERC8004_RETRY_WAIT_MS || 2000);
+const SAVE_EVERY = 200; // agents
 const READERS = 4; // agents read at once; slow metadata hosts then don't hold up the rest
 const DEFAULT_WINDOW = 10000; // publicnode caps eth_getLogs around 10k blocks; can grow via flag
 
@@ -260,6 +267,7 @@ function encodeUint256(n) {
 }
 
 function decodeAddress(hex) {
+  if (!/^0x[0-9a-f]{64}$/i.test(hex || '')) throw new Error(`unusable ownerOf answer: ${String(hex).slice(0, 20)}`);
   const h = hex.replace(/^0x/, '').padStart(64, '0');
   return '0x' + h.slice(24).toLowerCase();
 }
@@ -309,12 +317,13 @@ async function rpcCall(method, params, use = 'call') {
       const msg = String(err.message || '');
       if (/execution reverted/i.test(msg)) throw err; // an answer about the agent, not a failure of the service
       // Too fast: the same service answers again after a pause. The others mostly refuse old blocks.
-      if (/HTTP 429|too many requests|rate limit/i.test(msg) && waits < 5) {
+      const tooFast = /HTTP 429|too many requests|rate limit/i.test(msg);
+      if (tooFast && waits < 5) {
         const wait = RETRY_WAIT_MS * 2 ** waits++;
         nextSlot.set(url, Math.max(nextSlot.get(url) || 0, Date.now() + wait));
         continue;
       }
-      const tooWide = use === 'logs' && /range|too large|limited to|exceed/i.test(msg) && !/archive/i.test(msg);
+      const tooWide = use === 'logs' && !tooFast && /range|too large|limited to|exceed/i.test(msg) && !/archive/i.test(msg);
       if (tooWide) throw err; // the caller asks for fewer blocks
       attempt += 1;
       waits = 0;
@@ -338,9 +347,10 @@ async function readTokenURI(tokenId) {
   return decodeString(await ethCall(data));
 }
 
+/** The newest block that both the log service and the agent service know. */
 async function getBlockNumber() {
-  const hex = await rpcCall('eth_blockNumber', []);
-  return parseInt(hex, 16);
+  const heads = [await rpcCall('eth_blockNumber', [], 'logs'), await rpcCall('eth_blockNumber', [], 'call')];
+  return Math.min(...heads.map((h) => parseInt(h, 16)));
 }
 
 async function getMintLogs(fromBlock, toBlock) {
@@ -383,6 +393,7 @@ async function fetchMetadata(uri) {
 
 function extractEndpoints(meta) {
   if (!meta || typeof meta !== 'object') return null;
+  if (Array.isArray(meta.services)) return meta.services; // current ERC-8004 field: [{ name, endpoint }]
   if (Array.isArray(meta.endpoints)) return meta.endpoints;
   if (Array.isArray(meta.supported_protocols)) return meta.supported_protocols;
   if (meta.endpoint && typeof meta.endpoint === 'string') return [meta.endpoint];
@@ -391,10 +402,11 @@ function extractEndpoints(meta) {
 
 function extractX402Supported(meta, endpoints) {
   if (!meta) return false;
+  if (typeof meta.x402Support === 'boolean') return meta.x402Support; // current ERC-8004 field
   if (typeof meta.x402_supported === 'boolean') return meta.x402_supported;
   if (typeof meta.x402Supported === 'boolean') return meta.x402Supported;
   if (Array.isArray(endpoints)) {
-    return endpoints.some((e) => typeof e === 'string' && e.toLowerCase().includes('x402'));
+    return endpoints.some((e) => String((typeof e === 'string' ? e : e?.name) || '').toLowerCase().includes('x402'));
   }
   if (Array.isArray(meta.supported_protocols)) {
     return meta.supported_protocols.some((p) => typeof p === 'string' && p.toLowerCase().includes('x402'));
@@ -416,10 +428,8 @@ async function readCheckpoint(chainName) {
     .select('last_scanned_block')
     .eq('chain', chainName)
     .maybeSingle();
-  if (error) {
-    console.warn(`[erc8004-sync][${chainName}] checkpoint read failed: ${error.message}`);
-    return null;
-  }
+  // Only a missing row means "start at the beginning": a failed read must not move the saved position back.
+  if (error) throw new Error(`checkpoint read failed: ${error.message}`);
   return data?.last_scanned_block ?? null;
 }
 
@@ -469,6 +479,8 @@ async function readAgent(id, mintBlock) {
     metadata_hash: meta ? hashJson(meta) : null,
     chain: CHAIN_NAME,
     mint_block: mintBlock,
+    // Nothing was learned about the metadata: saveAgents keeps what a known agent already has.
+    metadataUnread: skipMetadata || (Boolean(uri) && !meta),
   };
 }
 
@@ -486,18 +498,39 @@ async function readAgents(mints) {
   return { rows, burned };
 }
 
+/** Leaves out agents that an interrupted run already saved from the same mint event. */
+async function withoutSaved(mints) {
+  const left = [];
+  for (let i = 0; i < mints.length; i += SAVE_EVERY) {
+    const batch = mints.slice(i, i + SAVE_EVERY);
+    const { data, error } = await supabase.from('erc8004_registry').select('token_id,mint_block')
+      .eq('chain', CHAIN_NAME).in('token_id', batch.map(([id]) => Number(id)));
+    if (error) throw new Error(`Supabase select failed: ${error.message}`);
+    const saved = new Map(data.map((r) => [r.token_id, r.mint_block]));
+    left.push(...batch.filter(([id, block]) => saved.get(Number(id)) !== block));
+  }
+  return left;
+}
+
 /** Saves one batch. Returns how many agents were new. */
 async function saveAgents(rows) {
   let added = 0;
-  for (let i = 0; i < rows.length; i += 200) {
-    const batch = rows.slice(i, i + 200);
-    const { data, error } = await supabase.from('erc8004_registry').select('token_id,registered_at')
+  for (let i = 0; i < rows.length; i += SAVE_EVERY) {
+    const batch = rows.slice(i, i + SAVE_EVERY);
+    const { data, error } = await supabase.from('erc8004_registry').select('token_id,registered_at,metadata_uri,agent_name,endpoints,x402_supported,metadata_hash')
       .eq('chain', CHAIN_NAME).in('token_id', batch.map((r) => r.token_id));
     if (error) throw new Error(`Supabase select failed: ${error.message}`);
-    const known = new Map(data.map((r) => [r.token_id, r.registered_at]));
+    const known = new Map(data.map((r) => [r.token_id, r]));
     const now = new Date().toISOString();
     // registered_at has to be sent for known rows too, or the upsert would set it to null.
-    const upserts = batch.map((r) => storableJson({ ...r, last_seen_at: now, registered_at: known.get(r.token_id) || now }));
+    const upserts = batch.map(({ metadataUnread, ...row }) => {
+      const old = known.get(row.token_id);
+      if (metadataUnread && old) {
+        for (const field of ['agent_name', 'endpoints', 'x402_supported', 'metadata_hash']) row[field] = old[field];
+        row.metadata_uri ??= old.metadata_uri;
+      }
+      return storableJson({ ...row, last_seen_at: now, registered_at: old?.registered_at || now });
+    });
     added += upserts.filter((r) => !known.has(r.token_id)).length;
     const save = (list) => supabase.from('erc8004_registry').upsert(list, { onConflict: 'token_id,chain' });
     let failed = (await save(upserts)).error;
@@ -506,13 +539,14 @@ async function saveAgents(rows) {
       failed = (await save(upserts)).error;
     }
     if (!failed) continue;
-    // One bad row must not sink the rest, but if nothing can be saved the database is the problem.
-    let bad = 0;
+    // One bad row must not sink the rest. Only a data error (class 22 or 23) is about the row; anything else is
+    // the database, and then the position must not move past agents that weren't saved.
     for (const row of upserts) {
       const { error: rowError } = await save([row]);
-      if (rowError) { bad += 1; console.warn(`  skip token ${row.token_id} (${row.chain}): ${rowError.message.slice(0, 80)}`); }
+      if (!rowError) continue;
+      if (!/^2[23]/.test(rowError.code || '')) throw new Error(`Supabase upsert failed: ${rowError.message}`);
+      console.warn(`  skip token ${row.token_id} (${row.chain}): ${rowError.message.slice(0, 80)}`);
     }
-    if (bad === upserts.length) throw new Error(`Supabase upsert failed: ${failed.message}`);
   }
   return added;
 }
@@ -523,6 +557,8 @@ async function runChain(chainConfig) {
   // CLI --rpc overrides; if set, it's the only RPC tried.
   RPC_LIST = RPC_OVERRIDE ? [RPC_OVERRIDE] : process.env.ERC8004_RPCS?.split(',') || chainConfig.rpcs;
   RPC_AT = { logs: 0, call: 0 };
+  logWindow = BLOCK_WINDOW;
+  smallLimits = 0;
   const log = (text) => console.log(`[erc8004-sync][${CHAIN_NAME}] ${text}`);
 
   const checkpoint = await readCheckpoint(CHAIN_NAME);
@@ -530,27 +566,36 @@ async function runChain(chainConfig) {
   const first = FROM_BLOCK_OVERRIDE ?? (checkpoint != null ? Math.max(0, checkpoint - 5) : chainConfig.defaultFromBlock);
   // --from-block and --max leave gaps, so such a run must not move the checkpoint.
   const moves = isWrite && FROM_BLOCK_OVERRIDE == null && MAX_TOKENS === Infinity;
-  const total = { chain: CHAIN_NAME, status: 'ok', scanned: 0, burned: 0, added: 0 };
+  const total = { chain: CHAIN_NAME, status: 'ok', scanned: 0, burned: 0, added: 0, skipped: 0 };
+  const outOfTime = () => Date.now() - startedAt > MAX_MINUTES * 60_000;
   let done = checkpoint;
   try {
     const head = await getBlockNumber();
-    const last = Math.min(head, first + MAX_BLOCKS_PER_RUN - 1);
+    const last = Math.min(head - chainConfig.settleBlocks, first + MAX_BLOCKS_PER_RUN - 1);
     log(`checkpoint ${checkpoint ?? 'none'}, chain head ${head}; scanning ${first}..${last}`);
-    for (let from = first; from <= last; from += STEP_BLOCKS) {
-      if (Date.now() - startedAt > MAX_MINUTES * 60_000) { log(`time limit of ${MAX_MINUTES} minutes reached`); break; }
+    steps: for (let from = first; from <= last; from += STEP_BLOCKS) {
+      if (outOfTime()) { log(`time limit of ${MAX_MINUTES} minutes reached`); break; }
       const to = Math.min(from + STEP_BLOCKS - 1, last);
-      const mints = (await findMints(from, to)).slice(0, MAX_TOKENS - total.scanned);
-      const { rows, burned } = await readAgents(mints);
-      total.scanned += rows.length;
-      total.burned += burned;
-      if (isWrite) total.added += await saveAgents(rows);
-      else if (rows.length && total.scanned === rows.length) log(`sample: ${JSON.stringify(rows.slice(0, 3))}`);
+      let mints = (await findMints(from, to)).slice(0, MAX_TOKENS - total.scanned);
+      if (moves) {
+        const all = mints.length;
+        mints = await withoutSaved(mints);
+        total.skipped += all - mints.length;
+      }
+      for (let i = 0; i < mints.length; i += SAVE_EVERY) {
+        if (i > 0 && outOfTime()) { log(`time limit of ${MAX_MINUTES} minutes reached inside ${from}..${to}`); break steps; }
+        const { rows, burned } = await readAgents(mints.slice(i, i + SAVE_EVERY));
+        if (isWrite) total.added += await saveAgents(rows);
+        else if (rows.length && total.scanned === 0) log(`sample: ${JSON.stringify(rows.slice(0, 3))}`);
+        total.scanned += rows.length;
+        total.burned += burned;
+      }
       done = to;
       if (moves) await writeCheckpoint(CHAIN_NAME, CONTRACT_ADDRESS, rpcUrl('logs'), done, total.scanned, 'ok', null, Date.now() - startedAt);
-      log(`${from}..${to}: ${rows.length} agents (${total.scanned} so far), ${head - to} blocks left`);
+      log(`${from}..${to}: ${mints.length} agents (${total.scanned} so far), ${head - to} blocks left`);
       if (total.scanned + total.burned >= MAX_TOKENS) break;
     }
-    if (moves && done == null) throw new Error('nothing was scanned');
+    if (moves && done == null && total.scanned === 0) throw new Error('nothing was scanned');
   } catch (err) {
     total.status = 'error';
     total.error = err.message;
@@ -573,6 +618,7 @@ async function findMints(fromBlock, toBlock) {
       // e.g. "Block range too large: maximum 1000 blocks" or "limited to 0 - 50 blocks"
       const declared = Number(err.message.match(/(?:limited to\s+\d+\s*-?\s*|maximum\s+)(\d+)\s*blocks?/i)?.[1]) || Infinity;
       const smaller = Math.min(declared, Math.floor(logWindow / 2));
+      if (/HTTP 429|too many requests|rate limit/i.test(err.message)) throw err;
       if (!/range|too large|limited to|exceed/i.test(err.message) || logWindow <= 25) throw err;
       if (declared < 1000 && RPC_LIST.length > 1) { nextRpc('logs', rpcUrl('logs'), `limit of ${declared} blocks`); if (++smallLimits > RPC_LIST.length) throw err; continue; }
       logWindow = Math.max(25, declared < logWindow ? declared : smaller);
@@ -600,7 +646,7 @@ async function main() {
 
   console.log(`\n[erc8004-sync] ── done ── ${results.length} chain(s)`);
   for (const r of results) {
-    console.log(`  ${r.chain}: ${r.status}${r.scanned != null ? ` (${r.scanned} read, ${r.added} new, ${r.burned} burned)` : ''}${r.error ? ' — ' + r.error : ''}`);
+    console.log(`  ${r.chain}: ${r.status}${r.scanned != null ? ` (${r.scanned} read, ${r.added} new, ${r.burned} burned, ${r.skipped} already saved)` : ''}${r.error ? ' — ' + r.error : ''}`);
   }
   if (results.some((r) => r.status === 'error')) process.exitCode = 1; // so the watchdog notices
 }
