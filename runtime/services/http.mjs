@@ -1,0 +1,106 @@
+/**
+ * One bounded request to an address we do not control.
+ *
+ * The addresses come from public registries, so anyone can put anything there. This runs on the
+ * server that also hosts the database, therefore every connection, redirects included, may only go
+ * to a public IP address, and the address that was checked is the one that gets connected to.
+ */
+import http from 'node:http'
+import https from 'node:https'
+import net from 'node:net'
+import { Resolver } from 'node:dns/promises'
+import { REASONS } from '../../src/lib/serviceRecord.js'
+
+const resolver = new Resolver({ timeout: 2500, tries: 2 })
+const UA = 'AgentCrush-Check/1.0 (+https://agentcrush.xyz/methodology)'
+const MAX_BODY = 256 * 1024
+
+const reserved = new net.BlockList()
+for (const [ip, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 3]]) reserved.addSubnet(ip, bits, 'ipv4')
+const globalV6 = new net.BlockList()
+globalV6.addSubnet('2000::', 3, 'ipv6')
+const reservedV6 = new net.BlockList()
+for (const [ip, bits] of [['2001::', 23], ['2001:db8::', 32], ['2002::', 16], ['3fff::', 20]]) reservedV6.addSubnet(ip, bits, 'ipv6')
+
+export function isPublicIp(ip) {
+  const v = net.isIP(ip)
+  if (v === 4) return !reserved.check(ip, 'ipv4')
+  return v === 6 && globalV6.check(ip, 'ipv6') && !reservedV6.check(ip, 'ipv6')
+}
+
+const fail = (reason, message) => Object.assign(new Error(message), { reason })
+
+async function resolvePublic(hostname, allowIps) {
+  const literal = hostname.replace(/^\[|\]$/g, '')
+  let ips
+  if (net.isIP(literal)) ips = [literal]
+  else {
+    ips = await resolver.resolve4(hostname).catch(() => [])
+    if (!ips.length) ips = await resolver.resolve6(hostname).catch((e) => { throw fail(e.code === 'ETIMEOUT' ? REASONS.timeout : REASONS.dns, e.code) })
+  }
+  const ok = ips.find((ip) => allowIps.includes(ip) || isPublicIp(ip))
+  if (!ok) throw fail(REASONS.blocked, 'not a public address')
+  return ok
+}
+
+function reasonOf(e) {
+  if (e.reason) return e.reason
+  const c = e.code || ''
+  if (c === 'ECONNREFUSED') return REASONS.refused
+  if (c === 'ETIMEDOUT' || c === 'EHOSTUNREACH' || c === 'ENETUNREACH') return REASONS.timeout
+  if (c === 'ECONNRESET' || c === 'EPIPE') return REASONS.reset
+  if (/^ERR_TLS|^ERR_SSL|^CERT_|SIGNED_CERT|VERIFY|^EPROTO/.test(c)) return REASONS.tls
+  return REASONS.other
+}
+
+/**
+ * @returns {Promise<{status:number, headers:object, body:string, ms:number} | {reason:number, ms:number}>} never throws
+ * `until(text)` ends a streaming answer early once it returns true.
+ * `allowUrl(url)` can narrow the addresses further. It is asked for every hop, redirects included.
+ */
+export async function request(url, { method = 'GET', headers = {}, body, timeoutMs = 8000, until, redirects = 2, maxBody = MAX_BODY, allowUrl, allowIps = [] } = {}) {
+  const t0 = Date.now()
+  const deadline = t0 + timeoutMs
+  try {
+    let target = new URL(url)
+    for (let hop = 0; ; hop++) {
+      if (!/^https?:$/.test(target.protocol)) throw fail(REASONS.blocked, 'protocol')
+      if (allowUrl && !allowUrl(target)) throw fail(REASONS.blocked, 'address not allowed')
+      const ip = await resolvePublic(target.hostname, allowIps)
+      const r = await once(target, ip, { method, headers, body, until, maxBody, left: Math.max(deadline - Date.now(), 1) })
+      // 303 and friends would turn a POST into a GET; only 307/308 keep the call the same.
+      const follow = method === 'GET' ? [301, 302, 303, 307, 308] : [307, 308]
+      if (follow.includes(r.status) && r.headers.location && hop < redirects) { target = new URL(r.headers.location, target); continue }
+      return { ...r, ms: Date.now() - t0 }
+    }
+  } catch (e) {
+    return { reason: reasonOf(e), ms: Date.now() - t0 }
+  }
+}
+
+function once(u, ip, { method, headers, body, until, maxBody, left }) {
+  return new Promise((resolve, reject) => {
+    const lib = u.protocol === 'https:' ? https : http
+    const req = lib.request(u, {
+      method, agent: false,
+      headers: { 'user-agent': UA, ...headers, ...(body ? { 'content-length': Buffer.byteLength(body) } : {}) },
+      lookup: (_h, opts, cb) => (opts.all ? cb(null, [{ address: ip, family: net.isIP(ip) }]) : cb(null, ip, net.isIP(ip))),
+    })
+    const timer = setTimeout(() => req.destroy(fail(REASONS.timeout, 'timeout')), left)
+    const done = (fn, v) => { clearTimeout(timer); fn(v); req.destroy() }
+    req.on('error', (e) => done(reject, e))
+    req.on('response', (res) => {
+      let text = ''
+      const answer = () => done(resolve, { status: res.statusCode, headers: res.headers, body: text })
+      res.setEncoding('utf8')
+      res.on('data', (c) => { text += c; if (text.length > maxBody || until?.(text)) answer() })
+      res.on('end', answer)
+      res.on('error', answer)
+      res.on('aborted', answer)
+      // An event stream with nothing to say yet has still answered.
+      clearTimeout(timer)
+      setTimeout(answer, Math.min(left, 5000)).unref()
+    })
+    req.end(body)
+  })
+}
