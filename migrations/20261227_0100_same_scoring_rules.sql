@@ -63,6 +63,8 @@ WHERE NOT EXISTS (SELECT 1 FROM scoring_rule_changes WHERE rule = 'measured-only
 -- 2. Unknown is NULL.
 ALTER TABLE rankings ALTER COLUMN global_rank DROP NOT NULL;
 ALTER TABLE rankings ALTER COLUMN score_total DROP NOT NULL;
+ALTER TABLE agents ALTER COLUMN socially_visible DROP NOT NULL;
+ALTER TABLE agents ALTER COLUMN socially_visible DROP DEFAULT;
 COMMIT;
 
 -- Separate transactions, so that no lock on a table or view is held while the evidence view is computed.
@@ -639,6 +641,8 @@ NOTIFY pgrst, 'reload schema';
 --      UPDATE agents a SET visibility_score = o.visibility_score, reputation_score = o.reputation_score, tier = o.tier,
 --             tier_promoted_at = o.tier_promoted_at, verified = o.verified, socially_visible = o.socially_visible
 --        FROM retired_manual_scores o WHERE o.agent_id = a.id;
+--      UPDATE agents SET socially_visible = false WHERE socially_visible IS NULL;
+--      ALTER TABLE agents ALTER COLUMN socially_visible SET DEFAULT false, ALTER COLUMN socially_visible SET NOT NULL;
 --      UPDATE rankings r SET score_visibility = o.score_visibility, score_reputation = o.score_reputation
 --        FROM retired_manual_scores o WHERE o.agent_id = r.agent_id;
 -- 2. Re-create recalc_rankings, recompute_blended_rankings and the changed views from the definitions saved before
