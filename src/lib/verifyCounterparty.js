@@ -89,6 +89,7 @@ export async function verifyCounterparty(supabase, rawHandle) {
   const { data: agent, error: agentErr } = await supabase
     .from('agents')
     .select('id, handle, display_name, tier, verified, visibility_score, reputation_score, github_url, github_pushed_at, github_checked_at, last_event_at')
+    .eq('status', 'active')
     .ilike('handle', handle)
     .maybeSingle()
   if (agentErr) return { error: 'Database error.', status: 500 }

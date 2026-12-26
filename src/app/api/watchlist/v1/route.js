@@ -60,6 +60,7 @@ export async function GET(req) {
       client
         .from('agents')
         .select('handle, display_name, tier, primary_category, github_url, last_event_at, github_pushed_at, github_checked_at')
+        .eq('status', 'active')
         .in('handle', handles),
       client
         .from('changes_today_v1')

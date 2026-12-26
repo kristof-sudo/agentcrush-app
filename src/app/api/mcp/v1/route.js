@@ -382,7 +382,6 @@ const TOOLS = [
               display_name:         { type: 'string' },
               description:          { type: 'string' },
               methodology_version:  { type: 'string', description: 'e.g. v1.4-with-deployment for model_family.' },
-              total_tracked:        { type: 'integer' },
               evidence_ranked:      { type: 'integer' },
               ranking_url:          { type: 'string', format: 'uri' },
             },
@@ -520,14 +519,13 @@ const TOOLS = [
     outputSchema: {
       type: 'object',
       properties: {
-        total_agents:  { type: 'integer' },
         adoption: {
           type: 'object',
           properties: {
             erc_8004_verified:    { type: 'integer' },
             virtuals_token:       { type: 'integer' },
             agentverse_listed:    { type: 'integer' },
-            github_mapped:        { type: 'integer' },
+            github_mapped_pct:    { type: ['number', 'null'], description: 'Share of tracked agents with a GitHub project, in percent.' },
             x402_bazaar_endpoint: { type: 'integer' },
           },
         },
@@ -975,27 +973,19 @@ async function tool_list_categories() {
   const out = []
   for (const cat of VALID_CATEGORIES) {
     const meta = METHODOLOGY[cat]
-    let totalCount = 0
     let evidenceCount = 0
 
     if (cat === 'developer') {
-      const { count: tot } = await supabase
-        .from('agents')
-        .select('id', { count: 'exact', head: true })
-        .eq('primary_category', cat)
       const { count: er } = await supabase
         .from('agent_score_v2_top50_public_candidate')
         .select('handle', { count: 'exact', head: true })
         .eq('evidence_ready_for_public_rank', true)
-      totalCount = tot ?? 0
       evidenceCount = er ?? 0
     } else {
       const view = CATEGORY_VIEW[cat]
-      const { count: tot } = await supabase.from(view).select('handle', { count: 'exact', head: true })
       // The mcp_server view has no evidence_ready_for_public_rank column; the tier on the entry says the same.
       const ranked = supabase.from(view).select('handle', { count: 'exact', head: true })
       const { count: er } = await (cat === 'mcp_server' ? ranked.eq('tier', 'evidence_ranked') : ranked.eq('evidence_ready_for_public_rank', true))
-      totalCount = tot ?? 0
       evidenceCount = er ?? 0
     }
 
@@ -1004,7 +994,6 @@ async function tool_list_categories() {
       display_name: meta.name,
       description: meta.description,
       methodology_version: meta.version,
-      total_tracked: totalCount,
       evidence_ranked: evidenceCount,
       ranking_url: `https://agentcrush.xyz/rankings/${cat === 'model_family' ? 'model-families' : cat === 'tokenized' ? 'tokenized-agents' : cat === 'service' ? 'service-agents' : cat === 'mcp_server' ? 'mcp-servers' : 'developer'}`,
     })
@@ -1204,12 +1193,11 @@ async function tool_get_protocol_adoption() {
     x402 = count ?? null
   } catch { /* table may not exist */ }
   return {
-    total_agents: total || 0,
     adoption: {
       erc_8004_verified: erc8004 || 0,
       virtuals_token: virtuals || 0,
       agentverse_listed: agentverse || 0,
-      github_mapped: github || 0,
+      github_mapped_pct: total ? Math.round((github / total) * 1000) / 10 : null,
       x402_bazaar_endpoint: x402,
     },
     last_updated: new Date().toISOString(),

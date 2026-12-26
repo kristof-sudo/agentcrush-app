@@ -21,7 +21,6 @@
  *
  * Headers (all formats):
  *   Access-Control-Allow-Origin: *
- *   X-Total-Count: N
  *   Link: <...?page=2>; rel="next", <...?page=1>; rel="prev"
  *   Last-Modified: <timestamp>
  *   Cache-Control: public, max-age=3600, s-maxage=3600, stale-while-revalidate=300
@@ -183,7 +182,6 @@ export async function GET(request) {
       // First line: metadata header
       const header = JSON.stringify({
         _type: 'agentcrush_dataset_header',
-        total_agents: totalCount,
         exported_at: new Date().toISOString(),
         filters: { category: category || null, tier: tier || null, min_score: minScore },
         _attribution: attribution,
@@ -191,7 +189,7 @@ export async function GET(request) {
       const lines = [header, ...agents.map(a => JSON.stringify(a))]
       return new Response(lines.join('\n') + '\n', {
         status: 200,
-        headers: { ...HEADERS_JSONL, 'X-Total-Count': String(totalCount) },
+        headers: HEADERS_JSONL,
       })
     }
 
@@ -201,7 +199,7 @@ export async function GET(request) {
       const rows = agents.map(toCSVRow)
       return new Response([headerRow, ...rows].join('\n') + '\n', {
         status: 200,
-        headers: { ...HEADERS_CSV, 'X-Total-Count': String(totalCount) },
+        headers: HEADERS_CSV,
       })
     }
 
@@ -220,14 +218,11 @@ export async function GET(request) {
     if (page < totalPages) linkParts.push(`<${base}?${qs(page + 1)}>; rel="next"`)
     if (page > 1)          linkParts.push(`<${base}?${qs(page - 1)}>; rel="prev"`)
     linkParts.push(`<${base}?${qs(1)}>; rel="first"`)
-    if (totalPages > 1)    linkParts.push(`<${base}?${qs(totalPages)}>; rel="last"`)
 
     const body = {
       meta: {
-        total: totalCount,
         page,
         limit,
-        total_pages: totalPages,
         has_next: page < totalPages,
         has_prev: page > 1,
         filters: {
@@ -252,8 +247,6 @@ export async function GET(request) {
     }
 
     const extraHeaders = {
-      'X-Total-Count': String(totalCount),
-      'X-Total-Pages': String(totalPages),
       'X-Page': String(page),
     }
     if (linkParts.length) extraHeaders.Link = linkParts.join(', ')
