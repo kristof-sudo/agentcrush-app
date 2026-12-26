@@ -1,0 +1,144 @@
+/**
+ * Contract test for the assistant plugin server and the v1 server it sits on.
+ *
+ *   npm run test:plugin                                       starts the app against an invented data set
+ *   node tests/assistant-mcp.mjs https://agentcrush.xyz       checks a running site (skips data-specific cases)
+ */
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { startMock } from './fixtures/mock-postgrest.mjs'
+
+let base = process.argv[2]?.replace(/\/$/, '')
+const live = Boolean(base)
+let cleanup = () => {}
+
+if (!live) {
+  const mock = await startMock()
+  const port = 3900 + Math.floor(Math.random() * 90)
+  base = `http://localhost:${port}`
+  const app = spawn('npx', ['next', 'dev', '-p', String(port)], {
+    stdio: 'ignore', detached: true,
+    env: { ...process.env, NEXT_PUBLIC_SITE_URL: base, NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test', SUPABASE_SERVICE_ROLE_KEY: 'test', NEXT_TELEMETRY_DISABLED: '1' },
+  })
+  cleanup = () => { try { process.kill(-app.pid) } catch { /* already gone */ } mock.close() }
+}
+
+const rpc = async (path, method, params) => {
+  const res = await fetch(base + path, {
+    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 7, method, params }),
+  })
+  return res.json()
+}
+const ASSISTANT = '/api/mcp/assistant'
+const call = async (name, args, path = ASSISTANT) => (await rpc(path, 'tools/call', { name, arguments: args })).result
+
+/** Minimal JSON Schema check: types, enum, required, nested properties and items. */
+function conforms(value, schema, at = '$') {
+  const types = [].concat(schema.type || [])
+  const actual = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value
+  if (types.length) assert.ok(types.includes(actual), `${at}: got ${actual}, schema allows ${types}`)
+  if (schema.enum) assert.ok(schema.enum.includes(value), `${at}: ${value} is not an allowed value`)
+  if (actual === 'object') {
+    for (const k of schema.required || []) assert.ok(k in value, `${at}.${k} is required`)
+    for (const [k, s] of Object.entries(schema.properties || {})) if (k in value) conforms(value[k], s, `${at}.${k}`)
+  }
+  if (actual === 'array' && schema.items) value.forEach((v, i) => conforms(v, schema.items, `${at}[${i}]`))
+}
+
+let failed = 0
+const test = async (name, fn) => {
+  try { await fn(); console.log(`ok    ${name}`) } catch (e) { failed++; console.log(`FAIL  ${name}\n      ${e.message}`) }
+}
+
+try {
+  for (let i = 0; ; i++) {
+    try { await fetch(base + ASSISTANT); break } catch (e) { if (i > 60) throw e; await new Promise((r) => setTimeout(r, 1000)) }
+  }
+  const known = live ? 'crewai' : 'good-agent'
+  const other = live ? 'autogen' : 'quiet-agent'
+  const { tools } = (await rpc(ASSISTANT, 'tools/list')).result
+  const SAMPLE = {
+    verify_counterparty: { handle: known }, find_agents: { q: 'agent' },
+    compare_agents: { handles: [known, other] }, get_agent_history: { handle: known, days: 60 },
+  }
+
+  await test('offers exactly the four plugin tools, each annotated', () => {
+    assert.deepEqual(tools.map((t) => t.name).sort(), Object.keys(SAMPLE).sort())
+    for (const t of tools) {
+      assert.ok(t.title)
+      for (const h of ['readOnlyHint', 'destructiveHint', 'openWorldHint']) assert.equal(typeof t.annotations[h], 'boolean', `${t.name}.${h}`)
+    }
+  })
+  await test('answers match their declared schema', async () => {
+    for (const t of tools) {
+      const r = await call(t.name, SAMPLE[t.name])
+      assert.ok(!r.isError, `${t.name}: ${r.content[0].text}`)
+      conforms(r.structuredContent, t.outputSchema, t.name)
+      assert.deepEqual(JSON.parse(r.content[0].text), r.structuredContent)
+    }
+  })
+  await test('nothing the assistant sees contains a price or a paid endpoint', async () => {
+    const seen = [JSON.stringify(tools), JSON.stringify((await rpc(ASSISTANT, 'initialize', { protocolVersion: '2025-06-18' })).result)]
+    for (const t of tools) seen.push((await call(t.name, SAMPLE[t.name])).content[0].text)
+    const hit = seen.join('\n').match(/\$\d|x402|pro key|pricing|subscri|\/full\b|\/attest/i)
+    assert.ok(!hit, `found "${hit?.[0]}"`)
+  })
+  await test('tools outside the plugin are refused', async () => {
+    assert.equal((await rpc(ASSISTANT, 'tools/call', { name: 'get_top_movers', arguments: {} })).error.code, -32602)
+  })
+  await test('an untracked agent is unknown, not an error and not a verdict', async () => {
+    const r = await call('verify_counterparty', { handle: 'zzqx-unknown-agent-000' })
+    assert.ok(!r.isError)
+    assert.equal(r.structuredContent.tracked, false)
+    assert.equal(r.structuredContent.decision, null)
+  })
+  await test('a URL is refused with an explanation, never matched to an agent', async () => {
+    const r = (await call('verify_counterparty', { handle: `https://github.com/x/${known}` })).structuredContent
+    assert.equal(r.tracked, false)
+    assert.match(r.reason, /name instead/)
+  })
+  await test('bad input gives a useful error', async () => {
+    assert.match((await call('verify_counterparty', {})).content[0].text, /handle is required/)
+    assert.match((await call('compare_agents', { handles: ['a'] })).content[0].text, /2 to 5/)
+    assert.match((await call('get_agent_history', { handle: known, date: 'yesterday' })).content[0].text, /YYYY-MM-DD/)
+  })
+  await test('history is capped at 30 rows', async () => {
+    assert.ok((await call('get_agent_history', { handle: known, days: 60 })).structuredContent.daily.length <= 30)
+  })
+
+  if (!live) {
+    await test('verdicts are the same as v1', async () => {
+      for (const handle of ['good-agent', 'quiet-agent', 'gone-agent', 'new-agent']) {
+        const mine = (await call('verify_counterparty', { handle })).structuredContent
+        const core = (await call('verify_counterparty', { handle }, '/api/mcp/v1')).structuredContent
+        assert.equal(mine.decision, core.decision)
+        assert.equal(mine.reason, core.reason)
+      }
+      assert.equal((await call('verify_counterparty', { handle: 'good-agent' })).structuredContent.decision, 'proceed')
+      assert.equal((await call('verify_counterparty', { handle: 'quiet-agent' })).structuredContent.decision, 'caution')
+      assert.equal((await call('verify_counterparty', { handle: 'gone-agent' })).structuredContent.decision, 'reject')
+    })
+    await test('a display name finds the agent; a loose name only gets suggestions', async () => {
+      assert.equal((await call('verify_counterparty', { handle: 'Good Agent' })).structuredContent.handle, 'good-agent')
+      const loose = (await call('verify_counterparty', { handle: 'good' })).structuredContent
+      assert.equal(loose.tracked, false)
+      assert.equal(loose.suggestions[0].handle, 'good-agent')
+    })
+    await test('v1: every tool returns structured content that fits its schema', async () => {
+      const v1 = (await rpc('/api/mcp/v1', 'tools/list')).result.tools
+      assert.equal(v1.length, 14)
+      const args = { handle: known, handles: [known, other], q: 'agent', query: 'agent', category: 'developer' }
+      for (const t of v1) {
+        const r = await call(t.name, Object.fromEntries((t.inputSchema.required || []).map((k) => [k, args[k]])), '/api/mcp/v1')
+        assert.ok(r && !r.isError, `${t.name}: ${r?.content[0].text}`)
+        conforms(r.structuredContent, t.outputSchema, t.name)
+      }
+    })
+  }
+} finally {
+  cleanup()
+}
+console.log(failed ? `\n${failed} failed` : '\nAll passed')
+process.exit(failed ? 1 : 0)

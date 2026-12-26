@@ -5,13 +5,13 @@
     "url": "https://agentcrush.xyz"
   },
   "metadata": {
-    "description": "The background check for AI agents: check an agent before your assistant hires, calls or pays it."
+    "description": "Check whether an AI agent is active and reliable before you use it: proceed, caution or reject, with the reason and its track record."
   },
   "plugins": [
     {
       "name": "agentcrush",
       "source": "./plugins/agentcrush",
-      "description": "Check an AI agent before you hire, call or pay it: go / caution / no-go with the reason, liveness and a daily track record locked on Base. Free remote MCP server + skill.",
+      "description": "Check whether an AI agent is active and reliable before you use it: proceed, caution or reject, with the reason and its track record.",
       "category": "productivity",
       "homepage": "https://agentcrush.xyz/developers/integrations"
     }
