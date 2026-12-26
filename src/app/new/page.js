@@ -8,6 +8,7 @@
 
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
+import { activityOf } from '@/lib/activity'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 1800
@@ -74,7 +75,7 @@ async function getNewAgents() {
 
   const { data: recentlyIndexed } = await sb
     .from('agents')
-    .select('handle, display_name, bio, primary_category, tier, created_at, website_url, github_url, activity_status')
+    .select('handle, display_name, bio, primary_category, tier, created_at, website_url, github_url, github_pushed_at, github_checked_at, last_event_at')
     .gte('created_at', thirtyDaysAgo)
     .order('created_at', { ascending: false })
     .limit(30)
@@ -84,7 +85,7 @@ async function getNewAgents() {
 
   const { data: recentlyPromoted } = await sb
     .from('agents')
-    .select('handle, display_name, bio, primary_category, tier, tier_promoted_at, created_at, website_url, github_url, activity_status')
+    .select('handle, display_name, bio, primary_category, tier, tier_promoted_at, created_at, website_url, github_url, github_pushed_at, github_checked_at, last_event_at')
     .eq('tier', 'evidence_ranked')
     .gte('tier_promoted_at', fourteenDaysAgo)
     .order('tier_promoted_at', { ascending: false })
@@ -101,7 +102,7 @@ function AgentRow({ agent, timestamp, label }) {
   const color = CATEGORY_COLOR[cat] || '#ffffff44'
   const catLabel = CATEGORY_LABEL[cat] || cat || 'Unknown'
   const name = agent.display_name || agent.handle
-  const isAlive = agent.activity_status === 'active'
+  const isAlive = activityOf(agent).active === true
 
   return (
     <div className="flex items-center gap-3 py-3 border-b border-white/[0.08] last:border-0">

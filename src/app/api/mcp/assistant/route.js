@@ -7,6 +7,8 @@
  */
 import { GET as coreGet, POST as corePost, OPTIONS as coreOptions } from '../v1/route'
 import { ASSISTANT_INSTRUCTIONS, ASSISTANT_TOOLS, runAssistantTool } from '@/lib/mcp/assistant'
+import { mcpCaller } from '@/lib/mcp/client'
+import { trackHit } from '@/lib/telemetry'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -79,6 +81,7 @@ async function callTool(request, id, params) {
     console.error('[mcp/assistant]', params.name, e.message)
     result = { error: 'AgentCrush could not complete this lookup right now. Try again in a minute.' }
   }
+  trackHit(`/api/mcp/assistant#${params.name}:${mcpCaller(request, params)}`, request, 'free_200')
   const payload = { content: [{ type: 'text', text: JSON.stringify(result) }] }
   if (result.error) payload.isError = true
   else payload.structuredContent = result
