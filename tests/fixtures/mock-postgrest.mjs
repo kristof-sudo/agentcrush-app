@@ -31,7 +31,7 @@ const agents = [
   agent(9, 'closed', 'Closed Agent', 'archived', false, { website_url: 'https://closed.example.org' }),
   agent(6, 'old-tool-server', 'Old Tool Server', 'archived', false, { website_url: null, github_url: 'https://github.com/acme/tool-server' }),
   // Labelled active long ago, but we hold no dated signal for it.
-  agent(7, 'silent-agent', 'Silent Agent', 'evidence_ranked', true, { github_url: null, github_pushed_at: null, github_checked_at: null }),
+  agent(10, 'silent-agent', 'Silent Agent', 'evidence_ranked', true, { github_url: null, github_pushed_at: null, github_checked_at: null }),
 ]
 // Older rows hold the frozen flag (always true here) next to the rebuilt value; the newest 10 use the current rule.
 const recorded = (a, i) => {
