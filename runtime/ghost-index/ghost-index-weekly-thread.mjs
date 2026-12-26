@@ -128,9 +128,7 @@ async function main() {
   const xT1 =
 `Ghost Index ${week}.
 
-${fmtPct(today.liveness_score)} of indexed AI agents show signs of life. ${fmtDelta(deltaTotal)} vs last week.
-
-${today.alive_agents.toLocaleString()} / ${today.total_agents.toLocaleString()} alive.`;
+${fmtPct(today.liveness_score)} of indexed AI agents show signs of life. ${fmtDelta(deltaTotal)} vs last week.`;
 
   const xT2 =
 `By category:
@@ -147,8 +145,6 @@ Updated daily. Free JSON: /api/ghost-index/v1`;
   // ── Farcaster cast (single longer post) ────────────────────────────────────
   const fc =
 `Ghost Index ${week}: ${fmtPct(today.liveness_score)} of indexed AI agents show signs of life. ${fmtDelta(deltaTotal)} vs last week.
-
-${today.alive_agents.toLocaleString()} alive out of ${today.total_agents.toLocaleString()} indexed.
 
 By category:
 ${catDeltas.map(c => `· ${CATEGORY_LABEL[c.cat] || c.cat} — ${fmtPct(c.tdPct)} (${fmtDelta(c.delta)})`).join('\n')}

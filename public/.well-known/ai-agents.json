@@ -94,7 +94,7 @@
         "purpose": "Full agent index — paginated JSON",
         "method": "GET",
         "url": "https://agentcrush.xyz/api/agents/dataset",
-        "note": "500 agents per page. Use ?page=N for pagination. Headers: X-Total-Count, Link rel=next/prev."
+        "note": "500 agents per page. Use ?page=N for pagination until meta.has_next is false. Header: Link rel=next/prev."
       },
       {
         "purpose": "Full agent index — JSONL stream (training data / dataset ingestion)",

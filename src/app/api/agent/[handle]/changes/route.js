@@ -14,13 +14,14 @@
  *   limit — max number of paired-snapshot deltas to return (default 30)
  *
  * Fields tracked for change detection:
- *   score, rank, visibility, reputation, weekly_delta, github_stars,
+ *   score, rank, weekly_delta, github_stars,
  *   github_forks, follower_count, claim_status, identity_type
  *
  * Strategy: brain Decisions/2026-06-06-agent-native-strategy.md (R-4.11)
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { snapshotDb } from '@/lib/snapshot-db'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
 
 export const dynamic = 'force-dynamic'
@@ -39,7 +40,7 @@ function sanitize(raw) {
 }
 
 const TRACKED_FIELDS = [
-  'score', 'rank', 'visibility', 'reputation', 'weekly_delta',
+  'score', 'rank', 'weekly_delta',
   'github_stars', 'github_forks', 'follower_count',
   'claim_status', 'identity_type',
 ]
@@ -58,6 +59,10 @@ function isMaterialChange(field, oldV, newV) {
 function summarize(field, oldV, newV) {
   if (typeof oldV === 'number' && typeof newV === 'number') {
     const delta = newV - oldV
+    if (field === 'rank') { // a smaller number is a better rank
+      const places = Math.abs(delta)
+      return `rank: ${oldV} → ${newV} (${places} ${places === 1 ? 'place' : 'places'} ${delta < 0 ? 'better' : 'worse'})`
+    }
     const direction = delta > 0 ? '↑' : '↓'
     return `${field}: ${oldV} → ${newV} (${direction}${Math.abs(delta)})`
   }
@@ -115,9 +120,9 @@ export async function GET(req, { params }) {
     }
 
     // Fetch snapshots for this agent since the cutoff, ascending by date
-    const { data: snapshots, error } = await supabase
+    const { data: snapshots, error } = await snapshotDb()
       .from('agent_snapshots')
-      .select('snapshot_date, score, rank, visibility, reputation, weekly_delta, github_stars, github_forks, follower_count, claim_status, identity_type')
+      .select('snapshot_date, score, rank, weekly_delta, github_stars, github_forks, follower_count, claim_status, identity_type')
       .eq('agent_id', agent.id)
       .gte('snapshot_date', sinceIso)
       .order('snapshot_date', { ascending: true })

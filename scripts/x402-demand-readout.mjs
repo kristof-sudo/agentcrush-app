@@ -13,6 +13,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { currentOffersSince } from '../src/lib/bazaar-current.js'
 import { writeFileSync, mkdirSync } from 'fs';
 import path from 'path';
 import os from 'os';
@@ -33,6 +34,7 @@ for (;;) {
     .from('bazaar_resources')
     .select('resource_url, description, accepts, quality, last_updated_at')
     .is('removed_at', null)
+    .gte('last_seen_at', await currentOffersSince(sb))
     .gt('quality->l30DaysTotalCalls', 0)
     .order('quality->l30DaysTotalCalls', { ascending: false })
     .range(from, from + PAGE - 1);
