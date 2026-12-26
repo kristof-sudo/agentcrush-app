@@ -36,3 +36,10 @@ export async function findByAddress(supabase, raw, columns) {
   const current = same.filter((a) => a.tier !== 'archived')
   return { address, agents: (current.length ? current : same).slice(0, 5) }
 }
+
+/** Agents we track at this address, for those the full record says more than a live check. null = could not look. */
+export async function trackedAt(supabase, target) {
+  const { agents, error } = await findByAddress(supabase, target, 'handle, display_name')
+  if (error) return null
+  return agents.map((a) => ({ handle: a.handle, name: a.display_name, archived: a.tier === 'archived', profile_url: `https://agentcrush.xyz/agent/${a.handle}` }))
+}

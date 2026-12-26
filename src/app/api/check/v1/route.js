@@ -7,8 +7,11 @@
  *
  * FREE. Facts only, nothing is stored. Rules and limits: src/lib/live-check.js.
  */
+import { trackedAt } from '@/lib/agent-address'
 import { apiBadRequest, apiError, apiOk, corsPreflight } from '@/lib/api-response'
 import { liveCheck, readInput } from '@/lib/live-check'
+import { lookupOwnRecord } from '@/lib/service-db'
+import { getSupabase } from '@/lib/supabase'
 import { trackHit } from '@/lib/telemetry'
 
 export const runtime = 'nodejs'
@@ -33,7 +36,7 @@ export async function GET(req) {
   }
   // nginx sets x-real-ip itself; x-forwarded-for can start with anything the caller made up.
   const caller = req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()
-  const result = await liveCheck(target, { caller })
+  const [result, tracked_agents] = await Promise.all([liveCheck(target, { caller, lookup: lookupOwnRecord }), readInput(target).url ? trackedAt(getSupabase(), target).catch(() => null) : []])
   if (!result) {
     trackHit(PATH, req, 'free_4xx')
     const res = apiError({ status: 503, code: 'no_check_made', message: 'No check was made: too many checks at the moment, or the registry did not answer. This says nothing about the target. Try again in a minute.', endpointUrl: ENDPOINT })
@@ -41,5 +44,5 @@ export async function GET(req) {
     return res
   }
   trackHit(PATH, req, 'free_200')
-  return apiOk(result, { endpointUrl: ENDPOINT, lastUpdated: result.checked_at, headers: { 'Cache-Control': 'no-store' } })
+  return apiOk({ ...result, tracked_agents }, { endpointUrl: ENDPOINT, lastUpdated: result.checked_at, headers: { 'Cache-Control': 'no-store' } })
 }
