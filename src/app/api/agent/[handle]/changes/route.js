@@ -21,6 +21,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { snapshotDb } from '@/lib/snapshot-db'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
 
 export const dynamic = 'force-dynamic'
@@ -28,8 +29,7 @@ export const runtime = 'nodejs'
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  // The public key can't read agent_snapshots: it gets zero rows and no error, which reads as "no history".
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) throw new Error('Supabase not configured')
   return createClient(url, key)
 }
@@ -40,7 +40,7 @@ function sanitize(raw) {
 }
 
 const TRACKED_FIELDS = [
-  'score', 'rank', 'visibility', 'reputation', 'weekly_delta',
+  'score', 'rank', 'weekly_delta',
   'github_stars', 'github_forks', 'follower_count',
   'claim_status', 'identity_type',
 ]
@@ -116,9 +116,9 @@ export async function GET(req, { params }) {
     }
 
     // Fetch snapshots for this agent since the cutoff, ascending by date
-    const { data: snapshots, error } = await supabase
+    const { data: snapshots, error } = await snapshotDb()
       .from('agent_snapshots')
-      .select('snapshot_date, score, rank, visibility, reputation, weekly_delta, github_stars, github_forks, follower_count, claim_status, identity_type')
+      .select('snapshot_date, score, rank, weekly_delta, github_stars, github_forks, follower_count, claim_status, identity_type')
       .eq('agent_id', agent.id)
       .gte('snapshot_date', sinceIso)
       .order('snapshot_date', { ascending: true })

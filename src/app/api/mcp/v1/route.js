@@ -27,6 +27,7 @@ import { trackHit, trackOutcome } from '@/lib/telemetry'
 import { classifyToolResult } from '@/lib/mcp-outcome'
 import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
 import { currentOffersSince } from '@/lib/bazaar-current'
+import { snapshotDb } from '@/lib/snapshot-db'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
@@ -35,13 +36,6 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 // ── DB ────────────────────────────────────────────────────────────────────────
-
-function snapshotDb() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) throw new Error('Supabase not configured')
-  return createClient(url, key)
-}
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -1118,7 +1112,7 @@ async function tool_verify_counterparty(args) {
 async function trackRecord(handle) {
   try {
     const sdb = snapshotDb()
-    const { data: agent } = await sdb.from('agents').select('id').ilike('handle', handle).maybeSingle()
+    const { data: agent } = await db().from('agents').select('id').ilike('handle', handle).maybeSingle()
     if (!agent) return null
     const [{ data: rows }, { data: firstAnchor }] = await Promise.all([
       sdb.from('agent_snapshots')

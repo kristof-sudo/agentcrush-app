@@ -37,8 +37,7 @@ const LEGACY = {
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  // The public key can't read agent_snapshots: it gets zero rows and no error, which reads as "no history".
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) throw new Error('Supabase not configured')
   return createClient(url, key)
 }
@@ -82,12 +81,9 @@ export async function GET(req, { params }) {
   }
 
   const supabase = db()
-  const start = isoWeekStart(parsed.year, parsed.week).toISOString().slice(0, 10)
-  const end = isoWeekEnd(parsed.year, parsed.week).toISOString().slice(0, 10)
 
   const { count: total }   = await supabase.from('agents').select('id', { count: 'exact', head: true })
   const { count: erTotal } = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'evidence_ranked')
-  const { count: snap }    = await supabase.from('agent_snapshots').select('id', { count: 'exact', head: true }).gte('snapshot_date', start).lte('snapshot_date', end)
 
   const { data: topUp } = await supabase
     .from('agents')
@@ -117,7 +113,6 @@ export async function GET(req, { params }) {
     stats: {
       total_agents: total || 0,
       evidence_ranked: erTotal || 0,
-      snapshots_in_week: snap || 0,
     },
     top_movers: {
       up:   (topUp || []).map(a => ({ handle: a.handle, name: a.display_name || a.handle, weekly_delta: a.weekly_delta, tier: a.tier, primary_category: a.primary_category, profile_url: `https://agentcrush.xyz/agent/${encodeURIComponent(a.handle)}` })),
