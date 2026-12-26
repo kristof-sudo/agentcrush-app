@@ -91,7 +91,7 @@ export default function Page() {
             <Link href="/methodology" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/methodology</Link>{' '}
             carries per-category changelogs. Every API response carries a{' '}
             <span className="font-mono text-[#a3a9b8]">methodology_version</span> field so a score and the rules
-            that produced it travel together. No paid placement. No human override that isn&apos;t logged.
+            that produced it travel together. No paid placement.
           </p>
 
           <h2 className="text-[17px] font-medium text-[#eef0f5] pt-4">Where to verify</h2>

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-AgentCrush is an identity, reputation, and discovery index for the AI agent ecosystem — positioned as CoinMarketCap/Bloomberg for AI agents. It tracks agent rankings, reputation signals, and ecosystem discovery.
+AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
 **Mike** is the narrative/operator layer (not an engineering agent). The engineering agents are here to reduce founder (Kristof) manual relay work.
 

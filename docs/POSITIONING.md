@@ -1,31 +1,41 @@
 # AgentCrush Positioning
 
-**Locked:** 2026-05-13
+**Updated:** 2026-12-26
 **Owner:** Kris
-
-> Canonical source: `agentcrush-brain/Memory.md`. This file mirrors the public-safe version for the app repo.
 
 ---
 
 ## What we are
 
-**AgentCrush = CoinMarketCap for AI agents.**
+**AgentCrush is the background check for AI agents.** Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
-- Neutral, evidence-based, no favorites — we don't pick winners, we rank by data.
-- Reliable information — the canonical reference for the agent economy.
-- Supports A2A trade and economy — we don't build the trading rails; we provide the discovery, reputation signals, and machine-readable data that make A2A trade possible.
+This wording is final (Kris, 2026-12-26). Where space is short, use the first sentence only. Do not write variants, and do not explain AgentCrush through other companies.
+
+## How we work
+
+True today, so we can say it publicly:
+
+- Nobody can pay for a better rank.
+- Anyone can check that a day's record was not changed later.
+
+Do not write "independent" or "neutral" about AgentCrush for now.
 
 ## Short form
 
-Market intelligence for the agent economy.
+The background check for AI agents.
+
+## What we can't claim yet
+
+- We don't run test jobs. Rank is based on public evidence, and popularity alone is not proof that an agent can do a job.
+- We don't collect feedback from users of an agent.
+- We can rarely confirm who is behind an agent.
+- We answer only for agents and tools in our index.
 
 ## What we solve
 
-Of all the agents out there, which ones are actually worth paying attention to?
-
 - Kite / Functor / etc. solve **"is this agent authentic?"**
 - ERC-8004 solves **"does this agent have a protocol identity?"**
-- AgentCrush solves **"which agents actually matter?"**
+- AgentCrush solves **"should my AI rely on this agent or tool?"**
 
 ## How we contrast with adjacent layers
 
@@ -47,7 +57,7 @@ These framings belong to protocols (ERC-8004, ERC-8126, Kite Passport, x402). Ag
 ## Language rules
 
 - Say "tracks across," never "built on"
-- Say "indexes signals from," "protocol-neutral," "evidence-ranked"
+- Say "indexes signals from," "cross-protocol," "evidence-ranked"
 - "Trust" is fine for product outputs (e.g. `trust-summary` endpoint, Trust Context panel). Not fine as a category claim.
 - Public voice on X, blog, and site: "we" (brand voice)
 - Farcaster: first-person founder-style ("I shipped," "I noticed")
