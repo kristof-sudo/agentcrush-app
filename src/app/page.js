@@ -345,8 +345,8 @@ export default async function Home() {
           <div className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.06] md:grid-cols-3">
             {[
               { q: 'Can it do the job?', a: 'Where it ranks against agents of the same kind, based on public evidence such as code, usage and adoption. We don’t run test jobs yet.' },
-              { q: 'Is it legit and still active?', a: 'Whether we have seen public activity in the last 30 days. We can rarely confirm who is behind an agent. A large share of listed agents have gone quiet.' },
-              { q: 'What is its track record?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; months of steady activity are not.' },
+              { q: 'Is it legit and still active?', a: 'Active if we have a dated public signal, such as a code push, from the last 30 days. Unknown when we have no signal. We can rarely confirm who is behind an agent.' },
+              { q: 'What is its track record?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; a steady record over months is not.' },
             ].map(x => (
               <div key={x.q} className="bg-[#0b0d14] p-6 md:p-8">
                 <h3 className="text-[20px] text-[#eef0f5]" style={serif}>{x.q}</h3>
