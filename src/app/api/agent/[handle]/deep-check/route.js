@@ -7,19 +7,16 @@
  *   - daily record for the last 90 days: active days, rank range, score trend
  *   - on-chain proof: the latest day anchored on Base and whether this agent is in it
  *
- * Payment: $0.02 per call via x402 (gated in src/proxy.js). Price approved by Kris 2026-12-11.
+ * Payment: $0.02 per call via x402 (gated in src/lib/x402Gate.js). Price approved by Kris 2026-12-11.
  * The free basic verdict stays at /api/trust/evaluate.
  */
 import { createClient } from '@supabase/supabase-js'
 import { evaluateTrust, TRUST_EVAL_CORS as CORS } from '@/lib/trustEval'
 import { latestAnchor, agentInSnapshot } from '@/lib/anchorProof'
+import { paid, paidPreflight } from '@/lib/x402Gate'
 
 export const runtime = 'nodejs'
 const DAYS = 90
-
-export async function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS })
-}
 
 function service() {
   return createClient(
@@ -29,7 +26,7 @@ function service() {
   )
 }
 
-export async function GET(_req, context) {
+async function handler(_req, context) {
   const { handle } = await context.params
   if (!handle || !handle.trim()) {
     return Response.json({ error: 'Missing agent handle.' }, { status: 400, headers: CORS })
@@ -104,3 +101,6 @@ export async function GET(_req, context) {
     { status: 200, headers: { ...CORS, 'Cache-Control': 'no-store' } }
   )
 }
+
+export const GET = paid(handler)
+export const OPTIONS = paidPreflight
