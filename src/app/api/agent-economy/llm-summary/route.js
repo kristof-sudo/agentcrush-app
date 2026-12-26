@@ -55,7 +55,7 @@ export async function GET() {
       type: 'agent_economy_llm_summary',
       url: SOURCE_URL,
       summary:
-        'AgentCrush is the protocol-neutral market intelligence layer for the AI agent economy. ' +
+        'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush three questions: Can it do the job? Is it legit and still active? What is its track record? ' +
         `It tracks ${total ? total.toLocaleString() : '1,400+'} agents across HuggingFace, LMArena, ` +
         'GitHub, paper citations, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), ' +
         'service registries (Agentverse + A2A), and machine-payable endpoints (x402 / CDP Bazaar). ' +

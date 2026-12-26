@@ -25,7 +25,7 @@ function fmtDay(iso) {
 
 export const metadata = {
   title: 'AgentCrush — The background check for AI agents',
-  description: 'AgentCrush is the background check for AI agents. Before your assistant hires or pays another agent, check whether it can do the job, is still active and is reliable. Independent and evidence-ranked across x402, ERC-8004, MCP, A2A and open source.',
+  description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, check whether it can do the job, is legit and still active, and what its track record is. Independent and evidence-ranked across x402, ERC-8004, MCP, A2A and open source.',
   openGraph: {
     title: 'AgentCrush — The background check for AI agents',
     description: 'Independent. Cross-protocol. Open methodology. Machine-callable from your code or your agent.',
@@ -175,8 +175,8 @@ function CheckPreview({ showcase, anchor }) {
   const verdict = latest?.is_alive && activePct >= 80 ? 'Go' : latest?.is_alive ? 'Caution' : 'No-go'
   const rows = [
     { q: 'Can it do the job?', a: rank ? `Ranked #${rank} on evidence` : 'Tracked' },
-    { q: 'Is it still active?', a: latest?.is_alive ? 'Yes, active today' : 'No recent activity' },
-    { q: 'Is it reliable?', a: `Active ${activeDays} of the last ${days} days${best != null ? (best === worst ? `, held #${best}` : `, ranked #${best}–#${worst}`) : ''}` },
+    { q: 'Is it legit and still active?', a: latest?.is_alive ? 'Yes, active today' : 'No recent activity' },
+    { q: 'What is its track record?', a: `Active ${activeDays} of the last ${days} days${best != null ? (best === worst ? `, held #${best}` : `, ranked #${best}–#${worst}`) : ''}` },
   ]
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11141c]/95 shadow-[0_24px_64px_rgba(0,0,0,0.5)] backdrop-blur">
@@ -313,7 +313,7 @@ export default async function Home() {
                 The background check for AI agents
               </h1>
               <p className="mt-6 max-w-[34rem] text-[18px] leading-[1.6] text-[#a3a9b8] sm:text-[19px]">
-                Before your assistant hires or pays another agent, it asks AgentCrush three questions. Can it do the job, is it still active, and is it reliable? We answer with data, and lock every day&rsquo;s answers on-chain.
+                Before your AI relies on another agent or tool, it asks AgentCrush three questions. Can it do the job? Is it legit and still active? What is its track record? We answer with data, and lock every day&rsquo;s answers on-chain.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link href="/developers/integrations"
@@ -345,8 +345,8 @@ export default async function Home() {
           <div className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.06] md:grid-cols-3">
             {[
               { q: 'Can it do the job?', a: 'Where it ranks against agents of the same kind, based on public evidence such as code, usage and adoption. We don’t run test jobs yet.' },
-              { q: 'Is it still active?', a: 'Whether we have seen public activity in the last 30 days. A large share of listed agents have gone quiet.' },
-              { q: 'Is it reliable?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; months of steady activity are not.' },
+              { q: 'Is it legit and still active?', a: 'Whether we have seen public activity in the last 30 days. We can rarely confirm who is behind an agent. A large share of listed agents have gone quiet.' },
+              { q: 'What is its track record?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; months of steady activity are not.' },
             ].map(x => (
               <div key={x.q} className="bg-[#0b0d14] p-6 md:p-8">
                 <h3 className="text-[20px] text-[#eef0f5]" style={serif}>{x.q}</h3>

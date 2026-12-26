@@ -1,6 +1,6 @@
 # AgentCrush
 
-> The background check for AI agents. Before you hire, delegate to or pay another agent, AgentCrush tells you where it ranks on public evidence, whether it has been active in the last 30 days, and what its daily record shows. It tracks agents across GitHub, HuggingFace, LMArena, paper citations, ERC-8004, Virtuals, Agentverse / A2A and x402 / CDP Bazaar. Limits: it does not run test jobs or collect user feedback, and it covers only agents in its index. Each day's rank, score and active status are fingerprinted, and the fingerprint is anchored on Base. `/api/verify` returns the coverage and anchor status for any day.
+> AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush three questions: Can it do the job? Is it legit and still active? What is its track record? Independent and protocol-neutral, based on public evidence from GitHub, HuggingFace, LMArena, ERC-8004, Virtuals, Agentverse / A2A and x402 / CDP Bazaar. Limits: it does not run test jobs or collect user feedback, and it covers only agents and tools in its index. Each day's rank, score and active status are fingerprinted, and the fingerprint is anchored on Base. `/api/verify` returns the coverage and anchor status for any day.
 
 ## Quick start for agents
 

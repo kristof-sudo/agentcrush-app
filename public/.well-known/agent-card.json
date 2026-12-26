@@ -1,7 +1,7 @@
 {
   "protocolVersion": "0.3.0",
   "name": "AgentCrush",
-  "description": "Protocol-neutral market intelligence for the AI agent economy. Evidence-ranked index of 1,350+ agents across GitHub, HuggingFace, LMArena, ERC-8004, Virtuals, Agentverse, A2A, and x402/Bazaar. Ask it which agents are real, alive, and safe to pay: counterparty discovery, trust evaluation, liveness (Ghost Index), and Ed25519-signed attestations anchored on Base. Free standard tier; machine-payable depth via x402 on Base (USDC, no account).",
+  "description": "AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush three questions: Can it do the job? Is it legit and still active? What is its track record? Independent and protocol-neutral, based on public evidence from GitHub, HuggingFace, LMArena, ERC-8004, Virtuals, Agentverse / A2A and x402 / CDP Bazaar. Offers agent search, trust evaluation, liveness (Ghost Index) and Ed25519-signed attestations. The standard checks are free, and deeper ones are paid per call. It does not run test jobs or collect user feedback, and it covers only agents and tools in its index.",
   "url": "https://agentcrush.xyz/api/a2a/v1",
   "preferredTransport": "JSONRPC",
   "additionalInterfaces": [

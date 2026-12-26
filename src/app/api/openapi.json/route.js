@@ -18,7 +18,7 @@ export async function GET() {
       title: 'AgentCrush Public API',
       version: '1.0.0',
       description:
-        'AgentCrush is the protocol-neutral market intelligence layer for the AI agent economy. ' +
+        'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush three questions: Can it do the job? Is it legit and still active? What is its track record? ' +
         'This OpenAPI spec covers the free flat JSON endpoints designed for LLM/agent retrieval. ' +
         'For JSON-RPC MCP access, see /api/mcp/v1 (manifest at /.well-known/mcp.json). ' +
         'Paid endpoints are tagged paid: $0.005-$0.25/call via x402 on Base, or free with a Pro key (X-API-Key header). Pricing: https://agentcrush.xyz/pricing',
