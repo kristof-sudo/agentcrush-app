@@ -43,7 +43,12 @@ if (error) {
   process.exit(1);
 }
 
-const rows = data || [];
+// The post-dispatch MCP outcome series (/api/mcp/v1/outcome#…, added 2026-12-13) counts the
+// same calls a second time, by result. Keep it out of the call totals so they keep their meaning.
+const OUTCOME_PREFIX = '/api/mcp/v1/outcome#';
+const allRows = data || [];
+const rows = allRows.filter((r) => !String(r.endpoint || '').startsWith(OUTCOME_PREFIX));
+const outcomeRows = allRows.filter((r) => String(r.endpoint || '').startsWith(OUTCOME_PREFIX));
 const sum = (pred) => rows.filter(pred).reduce((n, r) => n + r.count, 0);
 
 const totals = {
@@ -117,6 +122,28 @@ try {
   keyUsage = Object.values(byKey).sort((a, b) => b.total - a.total);
 } catch { /* migration not applied yet */ }
 
+// Agent submissions waiting for review. null = could not be read (never a false zero).
+let submissions = null;
+{
+  const pendingDate = (ascending) => sb
+    .from('submissions')
+    .select('created_at', { count: 'exact' })
+    .eq('status', 'pending')
+    .order('created_at', { ascending })
+    .limit(1);
+  const [oldest, newest] = await Promise.all([pendingDate(true), pendingDate(false)]);
+  const readError = oldest.error || newest.error;
+  if (readError || !Number.isInteger(oldest.count)) {
+    console.error('[telemetry-export] submissions not readable:', readError?.message || 'no count');
+  } else {
+    submissions = {
+      pending: oldest.count,
+      oldest_at: oldest.data?.[0]?.created_at ?? null,
+      newest_at: newest.data?.[0]?.created_at ?? null,
+    };
+  }
+}
+
 const payload = {
   date: day,
   generated_at: new Date().toISOString(),
@@ -124,6 +151,15 @@ const payload = {
   totals,
   by_endpoint: byEndpoint,
   pro_key_usage: keyUsage,
+  submissions,
+  // Post-dispatch MCP outcomes: {tool: {ua_class: {outcome: count}}}. 'internal' = our own probes.
+  mcp_outcomes: outcomeRows.reduce((acc, r) => {
+    const tool = r.endpoint.slice(OUTCOME_PREFIX.length);
+    acc[tool] = acc[tool] || {};
+    acc[tool][r.ua_class] = acc[tool][r.ua_class] || {};
+    acc[tool][r.ua_class][r.outcome] = (acc[tool][r.ua_class][r.outcome] || 0) + r.count;
+    return acc;
+  }, {}),
 };
 
 const outDir = path.join(BRAIN_DIR, 'Fetchers', 'telemetry', 'output');

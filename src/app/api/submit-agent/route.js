@@ -172,30 +172,6 @@ if (insertError) {
   )
 }
 
-const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN
-const telegramChatId = process.env.TELEGRAM_CHAT_ID
-
-if (telegramBotToken && telegramChatId) {
-  try {
-    await fetch(`https://api.telegram.org/bot${telegramBotToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: telegramChatId,
-        text:
-          `New AgentCrush submission\n\n` +
-          `Agent: ${displayName}\n` +
-          `Handle: @${safeHandle}\n` +
-          `Archetype: ${archetype}\n` +
-          `Email: ${submitterEmail}\n\n` +
-          `Review:\nhttps://agentcrush.xyz/admin/submissions?key=${encodeURIComponent(String(process.env.ADMIN_REVIEW_KEY || '').trim())}`,
-      }),
-    })
-  } catch (telegramError) {
-    console.error('Telegram notification failed:', telegramError)
-  }
-}
-
 return NextResponse.json({ ok: true })
   } catch (err) {
     return NextResponse.json(

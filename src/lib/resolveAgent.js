@@ -49,7 +49,7 @@ export async function resolveAgent(db, raw) {
   // leftovers (e.g. the Nous Hermes dup cleanup) kept only for reversibility;
   // they have no live data and should never surface in Ghost Check. Until now
   // this was safe only by accident (star-ranking buried their zero stars).
-  const sel = () => db.from('agents').select(SEL).neq('tier', 'archived')
+  const sel = () => db.from('agents').select(SEL).eq('status', 'active').neq('tier', 'archived')
 
   // Pick the MOST PROMINENT match — most GitHub stars (the real, popular project).
   // This is what makes "hermes" resolve to the 196k-star Nous repo instead of an

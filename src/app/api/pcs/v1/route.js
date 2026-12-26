@@ -81,13 +81,16 @@ export async function GET(req) {
     const rows = data || []
     const dist = { 0: (total ?? 0) - rows.length, 1: 0, 2: 0, 3: 0, 4: 0 }
     for (const r of rows) dist[r.pcs] = (dist[r.pcs] || 0) + 1
+    // Shares only: this endpoint does not publish how many agents are tracked.
+    const distributionPct = total
+      ? Object.fromEntries(Object.entries(dist).map(([score, n]) => [score, Math.round((n / total) * 1000) / 10]))
+      : null
     const pct3plus = total ? Math.round(((dist[3] + dist[4]) / total) * 1000) / 10 : null
 
     return Response.json(
       {
         as_of: new Date().toISOString(),
-        total_agents: total ?? null,
-        distribution: dist,
+        distribution_pct: distributionPct,
         pct_pcs_3_plus: pct3plus,
         finding: pct3plus != null ? `${pct3plus}% of indexed agents support 3+ of the 4 live protocol rails (ERC-8004, x402, A2A, MCP).` : null,
         most_interoperable: rows.slice(0, 25).map((r) => ({

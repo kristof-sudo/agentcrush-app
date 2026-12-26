@@ -5,7 +5,7 @@
  * routing — this handler only fires for week IDs that don't have a static page.
  *
  * Data sources:
- *   • DB: agents (counts, tier), agent_snapshots (movers), agent_score_*_v1 (top per category)
+ *   • DB: agents (counts, tier, movers), agent_score_*_v1 (top per category)
  *   • Brain: Agents/weekly-digest/output/W{n}-{year}-ecosystem.md
  *            (2-3 paragraph ecosystem summary written by weekly-digest-generator
  *             Sundays — synthesized from the week's ecosystem signals)
@@ -20,7 +20,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@supabase/supabase-js'
 import {
   parseWeekId, formatWeekId, currentIsoWeek,
-  formatWeekPeriod, formatWeekPeriodShort, isoWeekStart, isoWeekEnd,
+  formatWeekPeriod, formatWeekPeriodShort, isoWeekEnd,
 } from '@/lib/iso-week'
 
 export const dynamic = 'force-dynamic'
@@ -143,7 +143,6 @@ async function gather(weekId, parsed) {
   top.service      = await tryView('agent_score_service_v1',      'service_score',      'rank_in_service')
 
   // Counts
-  const { count: total }      = await supabase.from('agents').select('id', { count: 'exact', head: true })
   const { count: erTotal }    = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('tier', 'evidence_ranked')
 
   // Top movers (positive + negative) — using weekly_delta as the seed (computed nightly)
@@ -161,14 +160,6 @@ async function gather(weekId, parsed) {
     .lt('weekly_delta', 0)
     .order('weekly_delta', { ascending: true })
     .limit(5)
-
-  // Snapshots written in the window (proxy for pipeline health)
-  const { start, end } = { start: isoWeekStart(parsed.year, parsed.week).toISOString().slice(0, 10), end: isoWeekEnd(parsed.year, parsed.week).toISOString().slice(0, 10) }
-  const { count: snapshotsWeek } = await supabase
-    .from('agent_snapshots')
-    .select('id', { count: 'exact', head: true })
-    .gte('snapshot_date', start)
-    .lte('snapshot_date', end)
 
   // Revenue stats — service-role required; degrade gracefully to 0 if unavailable
   let x402Calls = 0
@@ -194,7 +185,7 @@ async function gather(weekId, parsed) {
   } catch { /* tables not yet applied or service key absent — show 0 */ }
 
   const ecosystem = await readEcosystemSummary(weekId)
-  return { top, total: total || 0, evidenceRanked: erTotal || 0, topUp: topUp || [], topDown: topDown || [], snapshotsWeek: snapshotsWeek || 0, ecosystem, x402Calls, proSubscribers }
+  return { top, evidenceRanked: erTotal || 0, topUp: topUp || [], topDown: topDown || [], ecosystem, x402Calls, proSubscribers }
 }
 
 export default async function WeeklyDynamicPage({ params }) {

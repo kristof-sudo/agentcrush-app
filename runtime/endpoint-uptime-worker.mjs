@@ -54,7 +54,11 @@ async function checkOne(url) {
     clearTimeout(to)
     return { ok: r.status < 500, status_code: r.status, latency_ms: Date.now() - t0, error: null }
   } catch (e) {
-    return { ok: false, status_code: null, latency_ms: Date.now() - t0, error: (e?.name || String(e)).slice(0, 60) }
+    // ok keeps its original definition (v1: website reachable, HTTP < 500). The error now
+    // carries the underlying cause code (ENOTFOUND, ECONNREFUSED, CERT_*, UND_ERR_*) so the
+    // measurement.endpoint_check_classes view can split DNS / TLS / connection / timeout.
+    const cause = e?.cause?.code || e?.cause?.errors?.[0]?.code || e?.cause?.name || ''
+    return { ok: false, status_code: null, latency_ms: Date.now() - t0, error: `${e?.name || String(e)}${cause ? `:${cause}` : ''}`.slice(0, 60) }
   }
 }
 

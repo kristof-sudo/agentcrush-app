@@ -23,8 +23,11 @@
 import { createClient } from '@supabase/supabase-js'
 import { findAgents } from '@/lib/agent-find'
 import { findByAddress } from '@/lib/agent-address'
-import { trackHit } from '@/lib/telemetry'
+import { trackHit, trackOutcome } from '@/lib/telemetry'
+import { classifyToolResult } from '@/lib/mcp-outcome'
 import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
+import { currentOffersSince } from '@/lib/bazaar-current'
+import { snapshotDb } from '@/lib/snapshot-db'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
@@ -34,13 +37,6 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 // ── DB ────────────────────────────────────────────────────────────────────────
-
-function snapshotDb() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) throw new Error('Supabase not configured')
-  return createClient(url, key)
-}
 
 function db() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -379,7 +375,6 @@ const TOOLS = [
               display_name:         { type: 'string' },
               description:          { type: 'string' },
               methodology_version:  { type: 'string', description: 'e.g. v1.4-with-deployment for model_family.' },
-              total_tracked:        { type: 'integer' },
               evidence_ranked:      { type: 'integer' },
               ranking_url:          { type: 'string', format: 'uri' },
             },
@@ -517,14 +512,13 @@ const TOOLS = [
     outputSchema: {
       type: 'object',
       properties: {
-        total_agents:  { type: 'integer' },
         adoption: {
           type: 'object',
           properties: {
-            erc_8004_verified:    { type: 'integer' },
+            erc_8004_verified:    { type: ['integer', 'null'] },
             virtuals_token:       { type: 'integer' },
             agentverse_listed:    { type: 'integer' },
-            github_mapped:        { type: 'integer' },
+            github_mapped_pct:    { type: ['number', 'null'], description: 'Share of tracked agents with a GitHub project, in percent.' },
             x402_bazaar_endpoint: { type: 'integer' },
           },
         },
@@ -559,17 +553,17 @@ const TOOLS = [
   {
     name: 'get_ecosystem_summary',
     title: 'Get Ecosystem Summary',
-    description: 'One-call ecosystem-level summary: counts (total, evidence-ranked, archived), category mix (model_family/tokenized/service/developer/mcp_server), category leaders, snapshot volume last 30 days. Mirror of GET /api/trends/summary.',
+    description: 'One-call ecosystem-level summary: share of tracked agents that are evidence-ranked, category mix in percent (model_family/tokenized/service/developer/mcp_server), top weekly movers, and how many of the last 30 days the daily record covers. Mirror of GET /api/trends/summary.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: { type: 'object', properties: {} },
     outputSchema: {
       type: 'object',
       properties: {
         summary:       { type: 'string' },
-        totals:        { type: 'object' },
-        category_mix:  { type: 'object' },
-        leaders:       { type: 'object' },
-        snapshot_window: { type: 'object' },
+        evidence_ranked_pct: { type: 'number' },
+        category_mix_pct:    { type: 'object' },
+        daily_snapshots:     { type: 'object' },
+        top_weekly_movers:   { type: 'object' },
       },
     },
   },
@@ -971,27 +965,19 @@ async function tool_list_categories() {
   const out = []
   for (const cat of VALID_CATEGORIES) {
     const meta = METHODOLOGY[cat]
-    let totalCount = 0
     let evidenceCount = 0
 
     if (cat === 'developer') {
-      const { count: tot } = await supabase
-        .from('agents')
-        .select('id', { count: 'exact', head: true })
-        .eq('primary_category', cat)
       const { count: er } = await supabase
         .from('agent_score_v2_top50_public_candidate')
         .select('handle', { count: 'exact', head: true })
         .eq('evidence_ready_for_public_rank', true)
-      totalCount = tot ?? 0
       evidenceCount = er ?? 0
     } else {
       const view = CATEGORY_VIEW[cat]
-      const { count: tot } = await supabase.from(view).select('handle', { count: 'exact', head: true })
       // The mcp_server view has no evidence_ready_for_public_rank column; the tier on the entry says the same.
       const ranked = supabase.from(view).select('handle', { count: 'exact', head: true })
       const { count: er } = await (cat === 'mcp_server' ? ranked.eq('tier', 'evidence_ranked') : ranked.eq('evidence_ready_for_public_rank', true))
-      totalCount = tot ?? 0
       evidenceCount = er ?? 0
     }
 
@@ -1000,7 +986,6 @@ async function tool_list_categories() {
       display_name: meta.name,
       description: meta.description,
       methodology_version: meta.version,
-      total_tracked: totalCount,
       evidence_ranked: evidenceCount,
       ranking_url: `https://agentcrush.xyz/rankings/${cat === 'model_family' ? 'model-families' : cat === 'tokenized' ? 'tokenized-agents' : cat === 'service' ? 'service-agents' : cat === 'mcp_server' ? 'mcp-servers' : 'developer'}`,
     })
@@ -1108,7 +1093,7 @@ async function tool_verify_counterparty(args) {
 async function trackRecord(handle) {
   try {
     const sdb = snapshotDb()
-    const { data: agent } = await sdb.from('agents').select('id').ilike('handle', handle).maybeSingle()
+    const { data: agent } = await db().from('agents').select('id').ilike('handle', handle).maybeSingle()
     if (!agent) return null
     const [{ data: rows }, { data: firstAnchor }] = await Promise.all([
       sdb.from('agent_snapshots')
@@ -1186,24 +1171,26 @@ async function tool_get_protocol_adoption() {
     { count: github },
   ] = await Promise.all([
     count(),
-    count().eq('identity_status', 'verified'),
+    // Same rule as /api/pcs/v1: a registration matched with enough confidence, not a name match.
+    supabase.from('agent_protocol_compatibility_v1').select('handle', { count: 'exact', head: true }).eq('erc8004', 1),
     count().not('virtuals_id', 'is', null),
     count().not('agentverse_id', 'is', null),
     count().not('github_url', 'is', null),
   ])
-  // x402 endpoints — counted from bazaar_resources table if it exists
+  // x402 endpoints in Coinbase's Bazaar at the latest collection
   let x402 = null
   try {
-    const { count } = await supabase.from('bazaar_resources').select('id', { count: 'exact', head: true })
+    const sdb = snapshotDb() // the public key can't read this table: it gets a count of 0 and no error
+    const { count } = await sdb.from('bazaar_resources').select('id', { count: 'exact', head: true })
+      .gte('last_seen_at', await currentOffersSince(sdb))
     x402 = count ?? null
   } catch { /* table may not exist */ }
   return {
-    total_agents: total || 0,
     adoption: {
-      erc_8004_verified: erc8004 || 0,
+      erc_8004_verified: erc8004 ?? null,
       virtuals_token: virtuals || 0,
       agentverse_listed: agentverse || 0,
-      github_mapped: github || 0,
+      github_mapped_pct: total ? Math.round((github / total) * 1000) / 10 : null,
       x402_bazaar_endpoint: x402,
     },
     last_updated: new Date().toISOString(),
@@ -1287,6 +1274,11 @@ function jsonError(id, code, message, rl) {
   return Response.json({ jsonrpc: '2.0', id: id ?? null, error: { code, message } }, { headers: buildHeaders(rl) })
 }
 
+// Fixed allowlist for the outcome series (never log client-supplied names).
+const OUTCOME_TOOLS = new Set(['search_agents', 'get_agent_details', 'get_agent_history', 'compare_agents',
+  'list_categories', 'get_category_ranking', 'get_methodology', 'get_agent_trust', 'verify_counterparty',
+  'get_top_movers', 'get_protocol_adoption', 'get_agent_changes', 'get_ecosystem_summary', 'find_agents'])
+
 // In-process result cache (G-26 scale readiness). MCP is POST, so the Cache-Control
 // headers above are never honoured by nginx or a CDN; without this every call hits
 // the database. Successful results only; keyed by tool + arguments; bounded size.
@@ -1318,12 +1310,16 @@ function cacheSet(key, result) {
   resultCache.set(key, { at: Date.now(), result })
 }
 
-async function dispatchTool(id, params, rl) {
+async function dispatchTool(id, params, rl, request) {
   const { name, arguments: args } = params || {}
+  const outcomeKey = `/api/mcp/v1/outcome#${OUTCOME_TOOLS.has(name) ? name : 'unknown_tool'}`
   const serverTtl = SERVER_CACHE_TTL[name] || 0
   const key = serverTtl > 0 ? stableKey(name, args) : null
   let result = key ? cacheGet(key, serverTtl) : null
-  if (result) return toolResult(id, name, result, rl)
+  if (result) {
+    if (request) trackOutcome(outcomeKey, request, classifyToolResult(result))
+    return toolResult(id, name, result, rl)
+  }
   try {
     switch (name) {
       case 'search_agents':         result = await tool_search_agents(args); break
@@ -1340,11 +1336,15 @@ async function dispatchTool(id, params, rl) {
       case 'get_agent_changes':     result = await tool_get_agent_changes(args); break
       case 'get_ecosystem_summary': result = await tool_get_ecosystem_summary(); break
       case 'find_agents':           result = await tool_find_agents(args); break
-      default:                      return jsonError(id, -32601, `Unknown tool: ${name}`, rl)
+      default:
+        if (request) trackOutcome(outcomeKey, request, 'protocol_error')
+        return jsonError(id, -32601, `Unknown tool: ${name}`, rl)
     }
   } catch (e) {
+    if (request) trackOutcome(outcomeKey, request, 'tool_error')
     return jsonError(id, -32603, `Tool execution error: ${e.message}`, rl)
   }
+  if (request) trackOutcome(outcomeKey, request, classifyToolResult(result))
   if (key && result && !result.error) cacheSet(key, result)
   return toolResult(id, name, result, rl)
 }
@@ -1432,8 +1432,9 @@ export async function POST(request) {
       return jsonResult(id, { tools: LISTED_TOOLS }, rl, CACHE_TTL['tools/list'])
     case 'tools/call':
       // One plugin call can need several lookups here, so the assistant route counts its own calls.
-      if (surface === '/api/mcp/v1') trackHit(`${surface}#${params?.name || 'unknown'}:${mcpCaller(request, params)}`, request, 'free_200')
-      return dispatchTool(id, params, rl)
+      if (surface !== '/api/mcp/v1') return dispatchTool(id, params, rl)
+      trackHit(`${surface}#${params?.name || 'unknown'}:${mcpCaller(request, params)}`, request, 'free_200')
+      return dispatchTool(id, params, rl, request)
     // Standard MCP optional methods. We expose no resources / prompts —
     // returning empty arrays is the correct response (rather than "method
     // not found"). Smithery quality-score expects these.

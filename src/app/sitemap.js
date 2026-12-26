@@ -2,6 +2,10 @@ import { createClient } from '@supabase/supabase-js'
 import { getAllUseCaseSlugs } from '@/lib/use-cases'
 
 const BASE_URL = 'https://agentcrush.xyz'
+const PAGE = 1000
+
+// Without this the file only changes when the site is deployed.
+export const revalidate = 86400
 
 const STATIC_PAGES = [
   { path: '/',              priority: 1.0, changeFrequency: 'daily'  },
@@ -70,28 +74,25 @@ export default async function sitemap() {
   // Agents
   let agentEntries = []
   if (supabase) {
-    // Latest snapshot date per agent as lastModified
-    const { data: snapshots } = await supabase
-      .from('agent_snapshots')
-      .select('agent_id, snapshot_date')
-      .order('snapshot_date', { ascending: false })
-      .limit(5000)
-
-    const latestSnapshotByAgent = {}
-    for (const row of snapshots ?? []) {
-      if (!latestSnapshotByAgent[row.agent_id]) {
-        latestSnapshotByAgent[row.agent_id] = new Date(row.snapshot_date)
-      }
+    // The database returns at most 1,000 rows per request, so read every page.
+    const agents = []
+    for (;;) {
+      const { data, error } = await supabase
+        .from('agents')
+        .select('id, handle, tier')
+        .eq('status', 'active')
+        .order('id')
+        .range(agents.length, agents.length + PAGE - 1)
+      // A shorter sitemap is better than a failed deploy.
+      if (error) console.error('sitemap: agents', error.message)
+      agents.push(...(data ?? []))
+      if (!data || data.length < PAGE) break
     }
 
-    const { data: agents } = await supabase
-      .from('agents')
-      .select('id, handle, tier')
-      .eq('status', 'active')
-
-    agentEntries = (agents ?? []).map((agent) => ({
+    // Every agent page gets a new day of its record each night.
+    agentEntries = agents.map((agent) => ({
       url: `${BASE_URL}/agent/${encodeURIComponent(agent.handle)}`,
-      lastModified: latestSnapshotByAgent[agent.id] ?? now,
+      lastModified: now,
       changeFrequency: 'daily',
       priority: agent.tier === 'evidence_ranked' ? 0.8 : 0.6,
     }))

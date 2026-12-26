@@ -13,6 +13,7 @@
 import RankingShell from '@/components/rankings/RankingShell'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
+import { currentOffersSince } from '@/lib/bazaar-current'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 3600
@@ -76,10 +77,12 @@ function networksOf(accepts) {
 export default async function X402MerchantsPage() {
   let rows = []
   try {
-    const { data } = await db()
+    const supabase = db()
+    const { data } = await supabase
       .from('bazaar_resources')
       .select('resource_url, description, accepts, quality')
       .is('removed_at', null)
+      .gte('last_seen_at', await currentOffersSince(supabase))
       .gt('quality->l30DaysTotalCalls', 0)
       .order('quality->l30DaysTotalCalls', { ascending: false })
       .limit(400)
