@@ -26,6 +26,9 @@ const agents = [
   agent(3, 'gone-agent', 'Gone Agent', 'archived', false),
   agent(4, 'new-agent', 'New Agent', 'indexed', true),
   agent(5, 'tool-server', 'Tool Server', 'evidence_ranked', true, { website_url: 'https://tool.example.org/', github_url: 'https://github.com/Acme/Tool-Server' }),
+  agent(7, 'twin', 'Twin Agent', 'evidence_ranked', true, { website_url: null }),
+  agent(8, 'twin_old', 'twin-agent', 'archived', false, { website_url: 'https://twin.example.org' }),
+  agent(9, 'closed', 'Closed Agent', 'archived', false, { website_url: 'https://closed.example.org' }),
   agent(6, 'old-tool-server', 'Old Tool Server', 'archived', false, { website_url: null, github_url: 'https://github.com/acme/tool-server' }),
   // Labelled active long ago, but we hold no dated signal for it.
   agent(7, 'silent-agent', 'Silent Agent', 'evidence_ranked', true, { github_url: null, github_pushed_at: null, github_checked_at: null }),

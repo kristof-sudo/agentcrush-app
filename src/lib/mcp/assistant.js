@@ -170,6 +170,20 @@ async function lookup(core, tool, raw, extra = {}) {
   if (address) {
     const { agents = [], error } = await core('search_agents', { query: `https://${address}` })
     if (error) throw new Error(error)
+    // Some agents are listed twice, with the address only on the archived copy. Rejecting on that copy would be
+    // wrong, and the same name alone doesn't prove it is the same agent, so the current entry is only suggested.
+    if (agents.length === 1 && agents[0].tier === 'archived') {
+      // Search on the longest word, because the copies may be spelled "Good Agent" and "good-agent".
+      const word = agents[0].name.split(/[^\p{L}\p{N}]+/u).sort((a, b) => b.length - a.length)[0]
+      const named = (await core('search_agents', { query: word, filters: { limit: 50 } })).agents || []
+      const current = named.filter((a) => a.tier !== 'archived' && norm(a.name) === norm(agents[0].name))
+      if (current.length) {
+        return {
+          missing: { tracked: false, handle: address, suggestions: current.map(tracked) },
+          why: 'This address is on an old, archived entry, and there is a current entry with the same name. Check that one by its handle.',
+        }
+      }
+    }
     const result = agents.length === 1 ? await attempt(agents[0].handle) : null
     if (result) return { result }
     if (agents.length || input.includes('/')) {
