@@ -87,5 +87,5 @@
     "https://agentcrush.xyz/api/badge/{handle}"
   ],
   "feedback_endpoint": "https://agentcrush.xyz/api/agent-feedback",
-  "maintainer": "kristof@patyi.co"
+  "maintainer": "contact@agentcrush.xyz"
 }
