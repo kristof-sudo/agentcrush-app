@@ -27,6 +27,8 @@
  *   --from-file PATH     use an already-downloaded items array (JSON) instead of fetching
  *   --run-key KEY        logical run key (default bazaar:<UTC start, minute>); reuse to retry
  *   --no-archive         rollback switch: skip the archive and restore the old removal rule
+ *   --no-soft-remove     compute removals but do not write them (also env BAZAAR_SOFT_REMOVE=0);
+ *                        used until the first live collection has been validated by hand
  *
  * Env:
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY  (write mode only)
@@ -55,6 +57,7 @@ const FROM_FILE = fromFileIdx !== -1 ? args[fromFileIdx + 1] : null;
 const runKeyIdx = args.indexOf('--run-key');
 const RUN_KEY_ARG = runKeyIdx !== -1 ? args[runKeyIdx + 1] : null;
 const NO_ARCHIVE = args.includes('--no-archive');
+const NO_SOFT_REMOVE = args.includes('--no-soft-remove') || process.env.BAZAAR_SOFT_REMOVE === '0';
 const RETRY_DIR = process.env.OFFER_HISTORY_RETRY_DIR || '/var/lib/agentcrush/offer-history-retry';
 
 if (!isDryRun && !isWrite) {
@@ -409,7 +412,9 @@ async function main() {
   } else {
     console.warn('[bazaar-adapter] archive unavailable — skipping soft-removal this run (unknown presence).');
   }
-  if (toRemove.length > 0) {
+  if (toRemove.length > 0 && NO_SOFT_REMOVE) {
+    console.log(`[bazaar-adapter] soft-removal DISABLED: would remove ${toRemove.length} (sample: ${toRemove.slice(0, 3).join(', ')})`);
+  } else if (toRemove.length > 0) {
     for (let i = 0; i < toRemove.length; i += batchSize) {
       const batch = toRemove.slice(i, i + batchSize);
       const { error } = await supabase
@@ -426,7 +431,7 @@ async function main() {
   console.log(`  changed:           ${changedCount}`);
   console.log(`  unchanged:         ${unchangedCount}`);
   console.log(`  revived:           ${revivedCount}`);
-  console.log(`  soft-removed:      ${toRemove.length}`);
+  console.log(`  soft-removed:      ${NO_SOFT_REMOVE ? 0 : toRemove.length}${NO_SOFT_REMOVE ? ` (disabled; ${toRemove.length} pending)` : ''}`);
   console.log(`  agentcrush rows:   ${ourEndpoints.length}`);
 }
 
