@@ -156,7 +156,7 @@ function toJsonl(records) {
 
 // ── Dataset card (README.md) ─────────────────────────────────────────────────
 
-function buildDatasetCard(agentCount, evidenceRankedCount) {
+function buildDatasetCard(agentCount, evidenceRankedCount, latestSnapshotDate) {
   return `---
 license: cc-by-4.0
 language:
@@ -193,38 +193,46 @@ configs:
 
 # AgentCrush Agent Index
 
-Evidence-ranked index of the AI agent economy. Updated daily from [agentcrush.xyz](https://agentcrush.xyz).
+Index of AI agents tracked by [agentcrush.xyz](https://agentcrush.xyz), exported daily.
 
 ## Overview
 
-- **${agentCount.toLocaleString()} agents** indexed across categories: developer tools, tokenized agents, service agents, model families
-- **${evidenceRankedCount.toLocaleString()} evidence-ranked** with verified multi-signal scores
-- Updated: **${TODAY}**
+- **${agentCount.toLocaleString()} agents** in this export, across categories: developer tools, service agents, MCP servers, tokenized agents, model families
+- **${evidenceRankedCount.toLocaleString()}** in the \`evidence_ranked\` tier (scored on several measured signals)
+- Export date: **${TODAY}** · latest snapshot date in this export: **${latestSnapshotDate || 'n/a'}**
 
 ## Configs
 
 | Config | Description | Rows |
 |---|---|---|
-| \`agents\` | All indexed agents with metadata | ~${agentCount.toLocaleString()} |
+| \`agents\` | All indexed agents with metadata and their latest snapshot | ~${agentCount.toLocaleString()} |
 | \`evidence_ranked\` | Evidence-ranked tier only | ~${evidenceRankedCount.toLocaleString()} |
-| \`snapshots_latest\` | Most recent snapshot per agent | ~${agentCount.toLocaleString()} |
+| \`snapshots_latest\` | Most recent snapshot per agent (score, rank, stars, followers) | ~${agentCount.toLocaleString()} |
 
-## Schema
+## Schema (\`agents\`, \`evidence_ranked\`)
 
 | Field | Type | Description |
 |---|---|---|
 | \`handle\` | string | Unique identifier (e.g. \`crewai\`, \`aixbt_agent\`) |
-| \`name\` | string | Display name |
-| \`category\` | string | \`developer\` \| \`tokenized\` \| \`service\` \| \`model_family\` |
-| \`tier\` | string | \`evidence_ranked\` \| \`indexed\` \| \`archived\` |
-| \`score\` | float | 0–100 composite score |
-| \`rank\` | int | Rank within category |
+| \`display_name\` | string | Display name |
+| \`bio\` | string | Short description (max 500 chars) |
+| \`primary_category\` | string | \`developer\` \\| \`service\` \\| \`mcp_server\` \\| \`tokenized\` \\| \`model_family\` |
+| \`tier\` | string | \`evidence_ranked\` \\| \`indexed\` \\| \`virtuals_economic\` \\| \`archived\` |
+| \`visibility_score\` | float | Visibility score, 0–100 |
+| \`score\` | int | Composite score from the latest snapshot (integer, higher is better; not on a 0–100 scale; see methodology) |
+| \`rank\` | int | Rank from the latest snapshot |
 | \`weekly_delta\` | int | Rank change vs previous week |
-| \`github_stars\` | int | GitHub stars (if applicable) |
-| \`follower_count\` | int | X/Farcaster follower count |
-| \`erc8004_verified\` | bool | On-chain ERC-8004 identity verified |
-| \`x402_enabled\` | bool | x402 payment endpoint active |
+| \`github_stars\` | int | GitHub stars at the latest snapshot (if applicable) |
+| \`follower_count\` | int | Follower count at the latest snapshot (if applicable) |
+| \`identity_type\` | string | \`agent\` \\| \`framework\` \\| \`organization\` \\| \`tool\` |
+| \`claim_status\` | string | Whether the operator has claimed the profile |
+| \`verified\` | bool | AgentCrush verified flag |
+| \`activity_status\` | string | \`active\` when we observed a recent signal; empty when we observed none (see limits) |
+| \`last_event_at\` | timestamp | Last signal we observed for the agent |
+| \`website_url\`, \`github_url\`, \`x_handle\`, \`hf_author\` | string | Public links, when known |
 | \`profile_url\` | string | Full profile URL on agentcrush.xyz |
+| \`snapshot_date\` | date | As-of date of \`score\`, \`rank\`, \`github_stars\`, \`follower_count\` |
+| \`_source\`, \`_license\`, \`_export_date\` | string | Provenance |
 
 ## Usage
 
@@ -232,10 +240,10 @@ Evidence-ranked index of the AI agent economy. Updated daily from [agentcrush.xy
 from datasets import load_dataset
 
 # All agents
-ds = load_dataset("agentcrush/agents-index", "agents")
+ds = load_dataset("AgentCrush/agents-index", "agents")
 
 # Evidence-ranked only
-top = load_dataset("agentcrush/agents-index", "evidence_ranked")
+top = load_dataset("AgentCrush/agents-index", "evidence_ranked")
 
 # Check a specific agent
 df = ds["train"].to_pandas()
@@ -244,14 +252,19 @@ agent = df[df["handle"] == "crewai"].iloc[0]
 
 \`\`\`python
 # Filter by category
-developer_agents = df[df["category"] == "developer"].sort_values("rank")
+developer_agents = df[df["primary_category"] == "developer"].sort_values("rank")
 
-# Top movers this week
-movers = df[df["weekly_delta"] > 5].sort_values("weekly_delta", ascending=False)
-
-# ERC-8004 verified agents
-verified = df[df["erc8004_verified"] == True]
+# Agents with a recent observed signal
+observed_active = df[df["activity_status"] == "active"]
 \`\`\`
+
+## Coverage and limits (read before citing)
+
+- **Current snapshot only.** Each export holds one row per agent as of \`snapshot_date\`. It holds no history, so rows from one export can't show a trend. Each daily export replaces the previous one; use the dataset's commit history for earlier exports.
+- **Sample selection.** Agents enter the index through AgentCrush's own discovery from public sources. The index grows over time, so counts in different exports are not the same population.
+- **Observed signals, not business status.** An empty \`activity_status\` means we observed no recent signal. It doesn't mean the agent or its operator stopped working. An agent missing from a later export was removed from the index; that is not evidence it shut down.
+- **Not every signal refreshes daily.** Some upstream sources are refreshed less often than the export, so a field can be older than \`snapshot_date\`.
+- **Not included:** x402 payment or payer data, and the daily on-chain anchors. To check an agent's record for a past day against the anchor AgentCrush publishes on Base, use \`https://agentcrush.xyz/api/verify/agent/{handle}?date=YYYY-MM-DD\`. An anchor proves the day's record has not changed since it was anchored; it doesn't prove the underlying signals are correct.
 
 ## Methodology
 
@@ -360,7 +373,9 @@ async function main() {
       github_stars: s.github_stars,
     }));
 
-  const datasetCard = buildDatasetCard(allRecords.length, evidenceRanked.length);
+  const latestSnapshotDate = snapshots.reduce(
+    (max, s) => (s.snapshot_date && s.snapshot_date > max ? s.snapshot_date : max), '') || null;
+  const datasetCard = buildDatasetCard(allRecords.length, evidenceRanked.length, latestSnapshotDate);
 
   if (DRY_RUN) {
     console.log(`\n[hf-exporter] DRY RUN — first 3 agents:`);
