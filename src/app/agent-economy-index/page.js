@@ -41,7 +41,7 @@ const TRACKED_SURFACES = [
   { name: 'Open-source / GitHub',                  status: 'Live',       note: 'commits, releases, stars, forks' },
   { name: 'npm / PyPI package usage',               status: 'Live',       note: 'download trends, weekly delta' },
   { name: 'Hacker News mentions',                   status: 'Live',       note: 'discourse signal, mention frequency' },
-  { name: 'x402 endpoints / Bazaar',                status: 'Live',       note: '46,888 resources indexed from CDP Bazaar; 7 are AgentCrush endpoints' },
+  { name: 'x402 endpoints / Bazaar',                status: 'Live',       note: '56,154 offers in the Coinbase Bazaar on 26 December 2026; collected daily' },
   { name: 'ERC-8004 on-chain registry',             status: 'Live',       note: 'daily multi-chain sync (Base + Ethereum); on-chain enumeration via mint logs' },
   { name: 'Machine-discoverability surfaces',       status: 'Live',       note: 'per-agent scan: .well-known/x402, agent-card, MCP manifest, OpenAPI, robots.txt' },
   { name: 'Dependency graph',                       status: 'Collecting', note: 'shadow signal — not yet in public scoring' },

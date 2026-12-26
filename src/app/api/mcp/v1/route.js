@@ -26,6 +26,7 @@ import { findByAddress } from '@/lib/agent-address'
 import { trackHit, trackOutcome } from '@/lib/telemetry'
 import { classifyToolResult } from '@/lib/mcp-outcome'
 import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
+import { currentOffersSince } from '@/lib/bazaar-current'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
@@ -1200,10 +1201,11 @@ async function tool_get_protocol_adoption() {
     count().not('agentverse_id', 'is', null),
     count().not('github_url', 'is', null),
   ])
-  // x402 endpoints — counted from bazaar_resources table if it exists
+  // x402 endpoints in Coinbase's Bazaar at the latest collection
   let x402 = null
   try {
     const { count } = await supabase.from('bazaar_resources').select('id', { count: 'exact', head: true })
+      .gte('last_seen_at', await currentOffersSince(supabase))
     x402 = count ?? null
   } catch { /* table may not exist */ }
   return {
