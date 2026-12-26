@@ -94,7 +94,7 @@ export async function GET() {
         {
           slug: 'developer',
           name: 'Developer Agents',
-          methodology_version: 'v2.c-public',
+          methodology_version: 'v2.d-measured-only',
           total_tracked: devTot || 0,
           evidence_ranked: devER || 0,
           ranking_url: 'https://agentcrush.xyz/rankings',

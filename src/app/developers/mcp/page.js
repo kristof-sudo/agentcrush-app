@@ -228,7 +228,7 @@ export default function McpDocsPage() {
           ))}
         </div>
         <p className="text-[13px] text-[#7a8296]">
-          Each category has its own methodology version (model_family v1.4-with-deployment, tokenized v1.1-tokenized-tvl, service v1.1-service-forks, developer v2.c-public, mcp_server v1.0-mcp). Call <code className="text-[#eef0f5]">get_methodology(category)</code> to retrieve weights, signals, evidence-ready rule, and limitations.
+          Each category has its own methodology version (model_family v1.4-with-deployment, tokenized v1.1-tokenized-tvl, service v1.1-service-forks, developer v2.d-measured-only, mcp_server v2.0-measured-only). Call <code className="text-[#eef0f5]">get_methodology(category)</code> to retrieve weights, signals, evidence-ready rule, and limitations.
         </p>
       </section>
 

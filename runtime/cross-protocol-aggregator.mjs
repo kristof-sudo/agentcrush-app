@@ -16,6 +16,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { currentOffersSince } from '../src/lib/bazaar-current.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -129,6 +130,7 @@ async function main() {
       let qb = sb.from(src.table).select(`${src.idCol}, ${src.columns.join(', ')}`);
       // Exclude self for agents source
       if (src.table === 'agents') qb = qb.neq('handle', a.handle);
+      if (src.table === 'bazaar_resources') qb = qb.gte('last_seen_at', await currentOffersSince(sb));
       qb = orILIKE(qb, src.columns, kw);
       qb = qb.limit(10000);
 

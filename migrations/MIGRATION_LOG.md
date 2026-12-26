@@ -14,8 +14,13 @@ Older historical DB changes existed before this process was formalized and may n
   puts one measured formula in `recompute_blended_rankings()`. `recalc_rankings()` (called by `canonkeeper_tick()`
   and by the GitHub job) no longer has a formula of its own. `create_daily_events()` is dropped. Old values are kept
   in `retired_manual_scores`; past snapshot rows are not touched. Needs `20261226_1000_activity_rule.sql`.
-  **STATUS: tested on a local PostgreSQL 16 with exported data, not applied. Apply on the change date in the file,
+  **STATUS: rehearsed on a full copy of the production database (26 December), not applied. Apply on the change date in the file,
   then deploy the code the same day.**
+
+## 2026-12-26: private offer history and check classes
+- `20261213_1200_offer_history_private.sql`, `20261213_1300_endpoint_check_classes.sql`: new private schemas
+  `offer_history` and `measurement`. They change no existing object, and the public roles can't read them.
+  Fresh full backup taken first. **STATUS: APPLIED to the server database 2026-12-26, before 14:57 UTC.**
 
 ## 2026-12-26: activity rule
 - `20261226_1000_activity_rule.sql`: adds `activity_rule` and `activity_rebuilt` to `agent_snapshots`,

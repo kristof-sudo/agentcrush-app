@@ -23,8 +23,10 @@
 import { createClient } from '@supabase/supabase-js'
 import { findAgents } from '@/lib/agent-find'
 import { findByAddress } from '@/lib/agent-address'
-import { trackHit } from '@/lib/telemetry'
+import { trackHit, trackOutcome } from '@/lib/telemetry'
+import { classifyToolResult } from '@/lib/mcp-outcome'
 import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
+import { currentOffersSince } from '@/lib/bazaar-current'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
@@ -1191,10 +1193,11 @@ async function tool_get_protocol_adoption() {
     count().not('agentverse_id', 'is', null),
     count().not('github_url', 'is', null),
   ])
-  // x402 endpoints — counted from bazaar_resources table if it exists
+  // x402 endpoints in Coinbase's Bazaar at the latest collection
   let x402 = null
   try {
     const { count } = await supabase.from('bazaar_resources').select('id', { count: 'exact', head: true })
+      .gte('last_seen_at', await currentOffersSince(supabase))
     x402 = count ?? null
   } catch { /* table may not exist */ }
   return {
@@ -1287,6 +1290,11 @@ function jsonError(id, code, message, rl) {
   return Response.json({ jsonrpc: '2.0', id: id ?? null, error: { code, message } }, { headers: buildHeaders(rl) })
 }
 
+// Fixed allowlist for the outcome series (never log client-supplied names).
+const OUTCOME_TOOLS = new Set(['search_agents', 'get_agent_details', 'get_agent_history', 'compare_agents',
+  'list_categories', 'get_category_ranking', 'get_methodology', 'get_agent_trust', 'verify_counterparty',
+  'get_top_movers', 'get_protocol_adoption', 'get_agent_changes', 'get_ecosystem_summary', 'find_agents'])
+
 // In-process result cache (G-26 scale readiness). MCP is POST, so the Cache-Control
 // headers above are never honoured by nginx or a CDN; without this every call hits
 // the database. Successful results only; keyed by tool + arguments; bounded size.
@@ -1318,12 +1326,16 @@ function cacheSet(key, result) {
   resultCache.set(key, { at: Date.now(), result })
 }
 
-async function dispatchTool(id, params, rl) {
+async function dispatchTool(id, params, rl, request) {
   const { name, arguments: args } = params || {}
+  const outcomeKey = `/api/mcp/v1/outcome#${OUTCOME_TOOLS.has(name) ? name : 'unknown_tool'}`
   const serverTtl = SERVER_CACHE_TTL[name] || 0
   const key = serverTtl > 0 ? stableKey(name, args) : null
   let result = key ? cacheGet(key, serverTtl) : null
-  if (result) return toolResult(id, name, result, rl)
+  if (result) {
+    if (request) trackOutcome(outcomeKey, request, classifyToolResult(result))
+    return toolResult(id, name, result, rl)
+  }
   try {
     switch (name) {
       case 'search_agents':         result = await tool_search_agents(args); break
@@ -1340,11 +1352,15 @@ async function dispatchTool(id, params, rl) {
       case 'get_agent_changes':     result = await tool_get_agent_changes(args); break
       case 'get_ecosystem_summary': result = await tool_get_ecosystem_summary(); break
       case 'find_agents':           result = await tool_find_agents(args); break
-      default:                      return jsonError(id, -32601, `Unknown tool: ${name}`, rl)
+      default:
+        if (request) trackOutcome(outcomeKey, request, 'protocol_error')
+        return jsonError(id, -32601, `Unknown tool: ${name}`, rl)
     }
   } catch (e) {
+    if (request) trackOutcome(outcomeKey, request, 'tool_error')
     return jsonError(id, -32603, `Tool execution error: ${e.message}`, rl)
   }
+  if (request) trackOutcome(outcomeKey, request, classifyToolResult(result))
   if (key && result && !result.error) cacheSet(key, result)
   return toolResult(id, name, result, rl)
 }
@@ -1432,8 +1448,9 @@ export async function POST(request) {
       return jsonResult(id, { tools: LISTED_TOOLS }, rl, CACHE_TTL['tools/list'])
     case 'tools/call':
       // One plugin call can need several lookups here, so the assistant route counts its own calls.
-      if (surface === '/api/mcp/v1') trackHit(`${surface}#${params?.name || 'unknown'}:${mcpCaller(request, params)}`, request, 'free_200')
-      return dispatchTool(id, params, rl)
+      if (surface !== '/api/mcp/v1') return dispatchTool(id, params, rl)
+      trackHit(`${surface}#${params?.name || 'unknown'}:${mcpCaller(request, params)}`, request, 'free_200')
+      return dispatchTool(id, params, rl, request)
     // Standard MCP optional methods. We expose no resources / prompts —
     // returning empty arrays is the correct response (rather than "method
     // not found"). Smithery quality-score expects these.
