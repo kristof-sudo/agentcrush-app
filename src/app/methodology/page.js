@@ -328,7 +328,7 @@ export default async function MethodologyHubPage() {
             <li>The evidence level was never taken away again. Under one rule for everyone, 60 agents lost it and 6 gained it.</li>
             <li>Every model family got the activity bonus, although we don&apos;t measure their activity.</li>
           </ul>
-          <p>As a result, many ranks moved at once. Claude Code went from 1st to about 6th and LangGraph from 5th to about 45th. OpenAI, Claude and Gemini as model families have no overall rank now, because we measure neither stars nor code activity for them. They are still in the model family ranking.</p>
+          <p>As a result, many ranks moved at once. Claude Code went from 1st to about 6th and LangGraph from 5th to about 43rd. OpenAI, Claude and Gemini as model families have no overall rank now, because we measure neither stars nor code activity for them. They are still in the model family ranking.</p>
           <p>Ranks before and after that day are not comparable. The daily record on the blockchain keeps the old days exactly as they were.</p>
         </div>
       </section>
