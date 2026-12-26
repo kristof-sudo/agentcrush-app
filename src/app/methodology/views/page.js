@@ -11,6 +11,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import Link from 'next/link'
+import { RULES_TEXT } from '@/lib/scoringRules'
 
 export const metadata = {
   title: 'Scoring views — open source · AgentCrush',
@@ -35,7 +36,30 @@ export const metadata = {
 const REPO_BASE = 'https://github.com/kristof-sudo/agentcrush-app/blob/main/migrations'
 
 // Canonical migration → display config
+const RULES_FILE = '20261227_0100_same_scoring_rules.sql'
 const VIEWS = [
+  {
+    slug: 'overall',
+    label: 'Overall rank',
+    accent: '#eef0f5',
+    file: RULES_FILE,
+    view: 'recompute_blended_rankings()',
+    methodology_version: 'measured-only-1',
+    weights: [['500 × log10(GitHub stars + 1)', 'points'], ['Code push within 30 days / 90 days / older / unknown', '3000 / 1200 / 0 / 300']],
+    evidence_rule: 'No rank and no score when neither stars nor a code push is measured.',
+    confidence_tiers: 'Not applicable.',
+  },
+  {
+    slug: 'evidence',
+    label: 'Evidence level and developer score',
+    accent: '#39ff14',
+    file: RULES_FILE,
+    view: 'agent_score_v2_rank_comparison',
+    methodology_version: 'v2.d-measured-only',
+    weights: [['GitHub activity', '20'], ['Package usage', '20'], ['Dependency adoption', '15'], ['Docs quality', '10'], ['Hacker News', '10'], ['Retired inputs, the same for everyone', '15']],
+    evidence_rule: RULES_TEXT.evidence,
+    confidence_tiers: 'Not applicable.',
+  },
   {
     slug: 'model-family',
     label: 'Model Family v1.4',
@@ -65,8 +89,8 @@ const VIEWS = [
       ['Liquidity + 24h volume', '20%'],
       ['Holders + concentration', '15%'],
       ['Price momentum (bounded ±50)', '10%'],
-      ['Cross-protocol presence', '15%'],
-      ['Social visibility', '15%'],
+      ['Total value locked', '15%'],
+      ['Social (not measured yet, empty for everyone)', '15%'],
     ],
     evidence_rule: '3-of-6 signals AND ≥1 economic signal (market cap, liquidity, or holders > 0).',
     confidence_tiers: '6/6 = high, 5/6 = medium, 4/6 = low, <4/6 = provisional.',
@@ -79,32 +103,26 @@ const VIEWS = [
     view: 'agent_score_service_v1',
     methodology_version: 'v1.1-service-forks',
     weights: [
-      ['GitHub stars (log-scaled)', '20%'],
-      ['Forks (downstream adoption)', '20%'],
-      ['Cross-protocol presence', '20%'],
-      ['Bot-fetch friendliness', '15%'],
-      ['Description/bio completeness', '15%'],
-      ['Social visibility', '10%'],
+      ['Adoption (GitHub stars or Agentverse interactions)', '25%'],
+      ['Source quality', '20%'],
+      ['Activity recency', '15%'],
+      ['Protocol breadth', '15%'],
+      ['Forks', '15%'],
+      ['Social (not measured yet, empty for everyone)', '10%'],
     ],
     evidence_rule: '3-of-6 signals AND ≥1 adoption signal (stars or forks > 0).',
     confidence_tiers: '6/6 = high, 5/6 = medium, 4/6 = low, <4/6 = provisional.',
   },
   {
     slug: 'mcp-server',
-    label: 'MCP Server v1',
+    label: 'MCP servers',
     accent: '#f97316',
-    file: '20260607_0900_mcp_server_category.sql',
+    file: RULES_FILE,
     view: 'agent_score_mcp_server_v1',
-    methodology_version: 'v1-mcp-server',
-    weights: [
-      ['GitHub stars', '30%'],
-      ['Tool count (mcp_server_metadata)', '25%'],
-      ['Registry listings (Glama / mcp.so / Smithery)', '20%'],
-      ['Forks (downstream adoption)', '15%'],
-      ['Followers (org / team)', '10%'],
-    ],
-    evidence_rule: 'Tool count > 0 AND (GitHub stars OR registry listings present).',
-    confidence_tiers: 'Not yet wrapped — v1.1 will add the confidence wrapper.',
+    methodology_version: 'v2.0-measured-only',
+    weights: [['Overall score (stars and code activity)', '100%']],
+    evidence_rule: 'Same as for every agent.',
+    confidence_tiers: 'Not applicable.',
   },
   {
     slug: 'confidence-tier',
@@ -147,7 +165,14 @@ function readMigration(file) {
   }
 }
 
-function extractCreateView(sql) {
+function extractCreateView(sql, name) {
+  // A named block, when the file creates several.
+  const start = sql.search(new RegExp(`CREATE OR REPLACE (VIEW|FUNCTION) ${name.replace('()', '\\(\\)')}`))
+  if (start >= 0) {
+    const rest = sql.slice(start)
+    return rest.slice(0, rest.search(rest.startsWith('CREATE OR REPLACE FUNCTION') ? /\$\$;/ : /;\s*\n/) + 3).trim()
+  }
+
   // Pull the first CREATE [OR REPLACE] VIEW … ; block. Keep prior comments
   // immediately above it for context. Falls back to full file if no match.
   const match = sql.match(/(?:--[^\n]*\n)*(CREATE\s+(?:OR\s+REPLACE\s+)?VIEW[\s\S]+?;\s*\n)/i)
@@ -157,7 +182,7 @@ function extractCreateView(sql) {
 export default function ScoringViewsPage() {
   const viewsWithSql = VIEWS.map(v => ({
     ...v,
-    sql:    extractCreateView(readMigration(v.file)),
+    sql:    extractCreateView(readMigration(v.file), v.view),
     rawUrl: `${REPO_BASE}/${v.file}`,
   }))
 

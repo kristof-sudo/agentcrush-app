@@ -25,6 +25,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
+import { SCORING_RULE_SINCE } from '../src/lib/scoringRules.js'
 
 const DRY = process.argv.includes('--dry-run')
 const WRITE = process.argv.includes('--write')
@@ -146,7 +147,8 @@ const n = agentRows.length
 // ── 2. load last 90 days of snapshots ─────────────────────────────────────────────────
 const cutoff = new Date()
 cutoff.setDate(cutoff.getDate() - LOOKBACK_DAYS)
-const cutoffStr = cutoff.toISOString().slice(0, 10)
+// ranks from before the last change of the scoring rule are not comparable
+const cutoffStr = [cutoff.toISOString().slice(0, 10), SCORING_RULE_SINCE].sort()[1]
 
 // Supabase has a 1000-row default limit; use fetchAllPages for safety.
 async function fetchAllSnapshots() {

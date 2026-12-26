@@ -47,7 +47,7 @@ const CATEGORIES = [
     signals: [
       { key: 'github_score',        label: 'GitHub',    color: '#00d4ff' },
       { key: 'package_usage_score', label: 'Packages',  color: '#a78bfa' },
-      { key: 'ecosystem_score',     label: 'Ecosystem', color: '#e91e80' },
+      { key: 'dependency_score',    label: 'Used by',   color: '#e91e80' },
     ],
     scoreKey: 'score_v2_c_public_candidate',
     rankKey:  'rank_v2_c_public',
@@ -173,7 +173,7 @@ export default async function RankingsHub() {
     { data: biggestMovers },
   ] = await Promise.all([
     supabase.from('agent_score_v2_top50_public_candidate')
-      .select('handle, display_name, rank_v2_c_public, score_v2_c_public_candidate, github_score, package_usage_score, ecosystem_score')
+      .select('handle, display_name, rank_v2_c_public, score_v2_c_public_candidate, github_score, package_usage_score, dependency_score')
       .eq('evidence_ready_for_public_rank', true)
       .order('rank_v2_c_public', { ascending: true })
       .limit(5),

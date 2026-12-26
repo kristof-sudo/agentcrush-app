@@ -34,7 +34,7 @@ async function fetchAgentFull(supabase, handle) {
   const { data: agent } = await supabase
     .from('agents')
     .select(`id, handle, display_name, archetype, avatar_url, custom_background_url,
-             visibility_score, reputation_score, weekly_delta, bio, tagline,
+             weekly_delta, bio, tagline,
              ecosystem_layer, tier, verified, claim_status, identity_status,
              github_url, website_url`)
     .ilike('handle', handle)
@@ -47,7 +47,7 @@ async function fetchAgentFull(supabase, handle) {
 
   const [rankingRes, eventsRes, historyRes, v2Res] = await Promise.all([
     supabase.from('rankings')
-      .select('global_rank, score_total, score_visibility, score_reputation')
+      .select('global_rank, score_total')
       .eq('agent_id', agent.id)
       .order('computed_at', { ascending: false })
       .limit(1)
@@ -79,8 +79,7 @@ async function fetchAgentFull(supabase, handle) {
 
   const isEvidenceRanked = !!v2
   const globalRank  = v2?.rank_v2_c_public ?? ranking?.global_rank ?? null
-  const scoreTotal  = v2?.score_v2_c_public_candidate ?? ranking?.score_total
-    ?? ((agent.visibility_score || 0) + (agent.reputation_score || 0))
+  const scoreTotal  = v2?.score_v2_c_public_candidate ?? ranking?.score_total ?? null
 
   let trend30d = 'flat'
   if (histFirst && histLast && histFirst.score_total > 0) {
@@ -95,15 +94,12 @@ async function fetchAgentFull(supabase, handle) {
     avatar_url:     toPublicImageUrl(agent.custom_background_url || agent.avatar_url),
     global_rank:    globalRank,
     score_total:    scoreTotal,
-    score_visibility: ranking?.score_visibility ?? agent.visibility_score ?? 0,
-    score_reputation: ranking?.score_reputation ?? agent.reputation_score ?? 0,
     recent_events:  eventsRes.data || [],
     is_evidence_ranked: isEvidenceRanked,
     coverage_tier:  v2?.coverage_tier ?? null,
     github_score:   v2?.github_score ?? null,
     pkg_score:      v2?.package_usage_score ?? null,
     dep_score:      v2?.dependency_score ?? null,
-    eco_score:      v2?.ecosystem_score ?? null,
     doc_score:      v2?.docs_quality_score ?? null,
     hn_score:       v2?.hn_score ?? null,
     history_days:   histRows.length,
@@ -128,7 +124,7 @@ export async function generateMetadata({ params }) {
   const name1 = r1.data?.display_name || cap(h1)
   const name2 = r2.data?.display_name || cap(h2)
   const title = `${name1} vs ${name2} — AI Agent Comparison | AgentCrush`
-  const description = `Compare ${name1} and ${name2} by rank, evidence signals, ecosystem context, and AgentCrush intelligence.`
+  const description = `Compare ${name1} and ${name2} by rank, evidence signals and recent activity.`
   return {
     title,
     description,
@@ -242,7 +238,6 @@ export default async function CompareSlugPage({ params }) {
   const maxGh     = Math.max(agentA.github_score || 0, agentB.github_score || 0, 1)
   const maxPkg    = Math.max(agentA.pkg_score || 0, agentB.pkg_score || 0, 1)
   const maxDep    = Math.max(agentA.dep_score || 0, agentB.dep_score || 0, 1)
-  const maxEco    = Math.max(agentA.eco_score || 0, agentB.eco_score || 0, 1)
   const maxDoc    = Math.max(agentA.doc_score || 0, agentB.doc_score || 0, 1)
   const maxHn     = Math.max(agentA.hn_score || 0, agentB.hn_score || 0, 1)
 
@@ -251,7 +246,7 @@ export default async function CompareSlugPage({ params }) {
     '@context': 'https://schema.org',
     '@type': 'TechArticle',
     headline: `${agentA.display_name || agentA.handle} vs ${agentB.display_name || agentB.handle}`,
-    description: `Side-by-side comparison of ${agentA.display_name || agentA.handle} and ${agentB.display_name || agentB.handle} across AgentCrush's public evidence signals. Activity, package usage, dependency adoption, docs quality, ecosystem links, discourse.`,
+    description: `Side-by-side comparison of ${agentA.display_name || agentA.handle} and ${agentB.display_name || agentB.handle} across AgentCrush's public evidence signals. Activity, package usage, dependency adoption, docs quality, discourse.`,
     url: `https://agentcrush.xyz/compare/${slug}`,
     dateModified: new Date().toISOString().slice(0, 10),
     author: { '@type': 'Organization', name: 'AgentCrush' },
@@ -284,7 +279,7 @@ export default async function CompareSlugPage({ params }) {
           {agentA.display_name} <span className="text-[#7a8296]">vs</span> {agentB.display_name}
         </h1>
         <p className="mt-1 font-mono text-[13px] text-[#7a8296]">
-          Compare ranking, evidence, ecosystem context, and trust signals.
+          Compare rank, evidence and activity.
         </p>
       </div>
 
@@ -302,7 +297,7 @@ export default async function CompareSlugPage({ params }) {
           </Link>
         </div>
         <p className="text-[13px] leading-relaxed text-[#a3a9b8]">
-          AgentCrush compares <strong className="text-[#eef0f5]">{agentA.display_name}</strong> and <strong className="text-[#eef0f5]">{agentB.display_name}</strong> across public evidence signals — GitHub activity, package usage, dependency adoption, docs quality, ecosystem links, and discourse. {hasV2 ? (
+          AgentCrush compares <strong className="text-[#eef0f5]">{agentA.display_name}</strong> and <strong className="text-[#eef0f5]">{agentB.display_name}</strong> across public evidence signals — GitHub activity, package usage, dependency adoption, docs quality and discourse. {hasV2 ? (
             <>At least one agent is <span className="text-[#4cc38a]">evidence-ranked</span> under multi-signal corroboration. </>
           ) : (
             <>Both are <span className="text-[#eef0f5]">indexed</span> but not yet evidence-ranked. </>
@@ -404,7 +399,6 @@ export default async function CompareSlugPage({ params }) {
                   <SignalBar label="Deps"      value={agent.dep_score}    max={maxDep} />
                   <SignalBar label="Docs"      value={agent.doc_score}    max={maxDoc} />
                   <SignalBar label="Discourse" value={agent.hn_score}     max={maxHn} />
-                  <SignalBar label="Ecosystem" value={agent.eco_score}    max={maxEco} />
                   {agent.coverage_tier && (
                     <div className="font-mono text-[12px] text-[#7a8296] pt-1">
                       Coverage: {agent.coverage_tier}
@@ -432,7 +426,7 @@ export default async function CompareSlugPage({ params }) {
         <div className="grid grid-cols-2 divide-x divide-white/[0.05]">
           {agents.map((agent, i) => {
             const erc = erc8004s[i]
-            const isVerified = agent.verified || agent.identity_status === 'verified' || agent.claim_status === 'verified'
+            const isVerified = agent.verified === true
             return (
               <div key={agent.handle} className="px-4 py-4 space-y-2">
                 <div className="flex items-center gap-2">

@@ -45,7 +45,7 @@ const ENDPOINTS = [
     method: 'GET',
     path: '/api/agent/{handle}/history',
     price: '$0.02',
-    description: 'Rank and score history over the last 30 days. One row per day with visibility, reputation, and weekly delta. Includes a 30-day trend summary. This endpoint exposes part of AgentCrush\'s time-series activity and ranking history.',
+    description: 'Rank and score history over the last 30 days. One row per day with rank and score. Includes a 30-day trend summary. This endpoint exposes part of AgentCrush\'s time-series activity and ranking history.',
     responseExample: `{
   "handle": "autogpt",
   "name": "AutoGPT",
@@ -55,8 +55,6 @@ const ENDPOINTS = [
       "date": "2026-04-21",
       "rank": 2,
       "score_total": 9220,
-      "score_visibility": 93,
-      "score_reputation": 73,
       "weekly_delta": 0
     }
   ],
@@ -216,7 +214,7 @@ export default function ApiDocsPage() {
           </p>
           <div className="space-y-2">
             {[
-              { value: 'evidence_ranked', color: '#39ff14', border: 'rgba(57,255,20,0.25)', bg: 'rgba(57,255,20,0.04)', desc: 'Verified GitHub activity, ecosystem relationships, sufficient signal coverage. Full ranking and evidence context.' },
+              { value: 'evidence_ranked', color: '#39ff14', border: 'rgba(57,255,20,0.25)', bg: 'rgba(57,255,20,0.04)', desc: 'We hold enough measured data from several sources. Full ranking and evidence context.' },
               { value: 'indexed', color: 'rgba(255,255,255,0.5)', border: 'rgba(255,255,255,0.1)', bg: 'rgba(255,255,255,0.02)', desc: 'Tracked but limited evidence. Score and rank may be absent or low-confidence.' },
               { value: 'archived', color: 'rgba(255,255,255,0.3)', border: 'rgba(255,255,255,0.07)', bg: 'rgba(0,0,0,0)', desc: 'Reserved for future use.' },
             ].map((t) => (

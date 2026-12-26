@@ -20,6 +20,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
 import { activityOf, ACTIVITY_RULE } from '../src/lib/activity.js'
+import { crossesRuleChange } from '../src/lib/scoringRules.js'
 
 // This script runs under plain cron (no EnvironmentFile), so load the worker
 // env file into process.env if the keys aren't already present. Mirrors the
@@ -80,7 +81,7 @@ async function fetchAllRows(table, columns, orderCol, ascending = true, filterFn
 
 const { data: agents, error: agentsErr } = await fetchAllRows(
   'agents',
-  'id, visibility_score, reputation_score, weekly_delta, claim_status, identity_type, github_url, github_pushed_at, github_checked_at, last_event_at',
+  'id, weekly_delta, claim_status, identity_type, github_url, github_pushed_at, github_checked_at, last_event_at',
   'id'
 )
 
@@ -93,12 +94,12 @@ console.log(`[snapshot] agents loaded: ${agents.length}`)
 
 // ── 2. Load latest ranking per agent ──────────────────────────────────────
 
-// Pull all rankings and keep the highest-ranked (lowest global_rank) per agent.
+// One row per agent. A NULL rank means that nothing measured can rank it; it is stored as NULL.
 // This avoids a per-agent query loop.
 const { data: rankings, error: rankingsErr } = await fetchAllRows(
   'rankings',
-  'agent_id, global_rank, score_total, score_visibility, score_reputation',
-  'global_rank'
+  'agent_id, global_rank, score_total',
+  'agent_id'
 )
 
 if (rankingsErr) {
@@ -108,7 +109,6 @@ if (rankingsErr) {
 
 const rankByAgent = {}
 for (const r of (rankings || [])) {
-  // First occurrence = best rank (already sorted ascending)
   if (!rankByAgent[r.agent_id]) rankByAgent[r.agent_id] = r
 }
 
@@ -156,8 +156,8 @@ for (const agent of agents) {
 
     score:         ranking?.score_total      ?? null,
     rank:          ranking?.global_rank      ?? null,
-    visibility:    ranking?.score_visibility ?? agent.visibility_score ?? null,
-    reputation:    ranking?.score_reputation ?? agent.reputation_score ?? null,
+    visibility:    null, // retired hand-typed points (20261227_0100_same_scoring_rules.sql)
+    reputation:    null,
     weekly_delta:  agent.weekly_delta        ?? null,
 
     github_stars:  null,
@@ -223,7 +223,9 @@ const { data: oldSnaps, error: oldErr } = await fetchAllRows(
   'agent_snapshots', 'agent_id, rank', 'agent_id', true, (q) => q.eq('snapshot_date', SEVEN_DAYS_AGO)
 )
 
-if (oldErr) {
+if (crossesRuleChange(SEVEN_DAYS_AGO, TODAY)) {
+  console.log('[snapshot] weekly_delta skipped: the scoring rule changed inside this window')
+} else if (oldErr) {
   console.warn('[snapshot] Could not load 7-day-old snapshots — weekly_delta skipped:', oldErr.message)
 } else {
   const rankMap7d = {}

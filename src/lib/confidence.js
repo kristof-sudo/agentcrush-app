@@ -2,8 +2,6 @@ export function getConfidenceLevel(input = {}) {
   let score = 0
 
   const total = Number(input.score_total || 0)
-  const visibility = Number(input.visibility_score || 0)
-  const reputation = Number(input.reputation_score || 0)
   const weeklyDelta = Number(input.weekly_delta || 0)
   const eventCount = Number(input.eventCount || 0)
   const hasSignal = Boolean(input.latest_event_type || input.trending?.latest_event_type)
@@ -12,8 +10,7 @@ export function getConfidenceLevel(input = {}) {
   if (total >= 700) score += 2
   else if (total > 0) score += 1
 
-  if (visibility > 0) score += 1
-  if (reputation > 0) score += 1
+  if (input.tier === 'evidence_ranked') score += 2
   if (Math.abs(weeklyDelta) > 0) score += 1
   if (hasSignal) score += 1
   if (eventCount >= 3) score += 1

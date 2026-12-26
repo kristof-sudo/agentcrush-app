@@ -9,6 +9,7 @@
 
 import { apiOk, apiNotFound, corsPreflight } from '@/lib/api-response'
 import { FLOOR } from '@/lib/stats'
+import { RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -30,6 +31,7 @@ const METHODOLOGY = {
     evidence_ready_rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
     limitations: [
       'Currently 5 seeded model families (Qwen, Gemini, DeepSeek, Llama, Hermes). View covers all model_family agents; seed set is curated.',
+      'The five sources of this ranking were last refreshed on 15 to 16 May 2026. Until that is repaired, read it as a May 2026 result.',
       'Citation backfill depends on Semantic Scholar API; some papers may have 0 cites due to S2 indexing delay.',
       'Deployment signal is volume-based; high counts can indicate generic model adoption rather than specific deployment of one variant.',
     ],
@@ -44,12 +46,12 @@ const METHODOLOGY = {
       { key: 'holders_basket_score',   label: 'Holders',            weight: 15, note: 'Holder count (55%) + inverse top-10 concentration (45%).', formula: 'holders_count_score × 0.55 + (100 − top10_pct) × 0.45' },
       { key: 'price_momentum_score',   label: 'Price Momentum 24h', weight: 10, note: 'Bounded around neutral 50. Extreme volatility (>±100%) treated neutral.', formula: 'GREATEST(0, LEAST(100, 50 + price_change_pct))' },
       { key: 'tvl_score',              label: 'TVL',                weight: 15, note: 'Total value locked in token contracts.', formula: 'LEAST(100, ROUND(LOG10(tvl_usd) × 14))' },
-      { key: 'social_score',           label: 'Social Visibility',  weight: 15, note: 'v1.1 binary curated flag. v1.2 will integrate X follower count + Farcaster engagement.', formula: 'socially_visible ? 100 : 0' },
+      { key: 'social_score',           label: 'Social Visibility',  weight: 15, note: 'Not measured yet, so it adds nothing. It was a hand-set flag on one agent until 27 December 2026.', formula: 'currently NULL' },
     ],
     evidence_ready_rule: '3 of 6 signals AND ≥1 economic signal (mc, liquidity, holders, or TVL > 0).',
     limitations: [
       'Cross-protocol presence signal is tracked but currently unweighted — agent economy has not penetrated cross-protocol descriptions enough yet.',
-      'Social signal in v1.1 is binary; aixbt is the only socially-flagged agent.',
+      'The social signal is not measured yet and is empty for every agent.',
       'Only covers Virtuals Protocol agents (16 promoted). Other tokenized ecosystems not yet integrated.',
     ],
   },
@@ -73,22 +75,18 @@ const METHODOLOGY = {
   },
   developer: {
     name: 'Developer Agent',
-    version: 'v2.c-public',
-    description: 'Scores developer-tool agents (frameworks, runtimes, dev tools) on GitHub activity, package usage, dependency adoption, ecosystem links, docs, discourse, trust signals. Dynamic per-agent weights.',
+    version: 'v2.d-measured-only',
+    description: 'Scores developer agents (frameworks, runtimes, dev tools) on five measured sources: GitHub activity, package usage, dependency adoption, docs quality and Hacker News discussion.',
     signals: [
-      { key: 'github_score',        label: 'GitHub Activity',         weight: null, note: 'Stars, commits, contributors, recency.' },
-      { key: 'package_usage_score', label: 'Package Usage',           weight: null, note: 'npm/PyPI download volume.' },
-      { key: 'dependency_score',    label: 'Dependency Adoption',     weight: null, note: 'Reverse-dependencies — how many other projects depend on this.' },
-      { key: 'docs_quality_score',  label: 'Docs Quality',            weight: null, note: 'README depth, API docs, examples coverage.' },
-      { key: 'ecosystem_score',     label: 'Ecosystem Relationships', weight: null, note: 'Cross-referenced with other indexed agents.' },
-      { key: 'hn_score',            label: 'Discourse (HN)',          weight: null, note: 'Hacker News story / comment activity.' },
-      { key: 'trust_score',         label: 'Trust Signals',           weight: null, note: 'Registry context, identity attestation.' },
+      { key: 'github_score', label: 'GitHub Activity',     weight: 20, note: 'Stars, forks, how recent the last push is, and whether there are releases.' },
+      { key: 'package_usage_score', label: 'Package Usage',       weight: 20, note: 'npm / PyPI download volume.' },
+      { key: 'dependency_score', label: 'Dependency Adoption', weight: 15, note: 'How many other projects depend on this.' },
+      { key: 'docs_quality_score', label: 'Docs Quality',        weight: 10, note: 'README depth, API docs, examples coverage.' },
+      { key: 'hn_score', label: 'Discourse (HN)',      weight: 10, note: 'Hacker News story / comment activity.' },
+      { key: 'retired_inputs', label: 'Retired inputs',      weight: 15, note: 'Hand-linked relationships and claim status. Not measurements, so the same for every agent.' },
     ],
-    evidence_ready_rule: 'Multi-signal coverage threshold OR top-100 ranked OR single signal ≥ 90 with ≥ 2 corroborating signals > 50.',
-    limitations: [
-      'Methodology weights computed dynamically per agent (active_weight_total) rather than fixed.',
-      `Universal ranking includes ${FLOOR.indexed}+ agents; evidence_ready subset is the public-rank list.`,
-    ],
+    evidence_ready_rule: RULES_TEXT.evidence,
+    limitations: DEVELOPER_LIMITATIONS,
   },
 }
 

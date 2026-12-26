@@ -71,7 +71,7 @@ export async function GET(req, { params }) {
     const supabase = db()
     const { data: agent } = await supabase
       .from('agents')
-      .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, github_url, website_url, socially_visible')
+      .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, github_url, website_url')
       .ilike('handle', handle)
       .maybeSingle()
 
@@ -162,9 +162,8 @@ export async function GET(req, { params }) {
       tier: agent.tier,
       archetype: agent.archetype,
       ecosystem_layer: agent.ecosystem_layer,
-      verified: Boolean(agent.verified || agent.identity_status === 'verified'),
+      verified: agent.verified === true,
       erc8004_registered: agent.identity_status === 'verified',
-      socially_visible: agent.socially_visible || false,
       identity: {
         hf_author: agent.hf_author || null,
         lmarena_model_keys: agent.lmarena_model_keys || [],

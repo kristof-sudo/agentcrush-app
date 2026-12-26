@@ -5,10 +5,9 @@ export const DIMS = [
   { key: 'dep', label: 'Used by other projects', short: 'Deps' },
   { key: 'doc', label: 'Docs quality',    short: 'Docs' },
   { key: 'dis', label: 'Discussion',      short: 'Discussion' },
-  { key: 'eco', label: 'Ecosystem',       short: 'Ecosystem' },
 ]
 
-// scores: { gh, pkg, dep, doc, dis, eco } — values 0-100, null = no data
+// scores: { gh, pkg, dep, doc, dis } — values 0-100, null = no data
 export default function ScoreBreakdown({ scores = {}, compact = false, showThreshold = false }) {
   if (compact) {
     return (

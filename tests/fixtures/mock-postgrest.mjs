@@ -13,7 +13,7 @@ const day = (n) => iso(today - n * DAY).slice(0, 10)
 const agent = (id, handle, display_name, tier, active, extra = {}) => ({
   id, handle, display_name, tier, verified: false, claim_status: null, identity_status: null,
   archetype: null, bio: null, tagline: `${display_name} test agent`, primary_category: 'developer', secondary_categories: null,
-  ecosystem_layer: null, visibility_score: 100 - id, reputation_score: 0, weekly_delta: 1,
+  ecosystem_layer: null, github_stars_live: 1000 - id, weekly_delta: 1,
   activity_status: active ? 'active' : 'inactive', last_event_at: null,
   github_url: `https://github.com/example/${id}`, github_pushed_at: iso(today - (active ? 1 : 90) * DAY), github_checked_at: iso(today),
   payment_rails_supported: [{ rail: 'x402', status: 'live', evidence_tier: 'a' }],

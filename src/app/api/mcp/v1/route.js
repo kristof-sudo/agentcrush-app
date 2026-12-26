@@ -26,6 +26,7 @@ import { trackHit } from '@/lib/telemetry'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { FLOOR } from '@/lib/stats'
+import { comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -72,6 +73,7 @@ const METHODOLOGY = {
     ],
     evidence_ready_rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
     limitations: [
+      'The five sources of this ranking were last refreshed on 15 to 16 May 2026. Until that is repaired, read it as a May 2026 result.',
       'Citations API (Semantic Scholar) free tier rate-limited; some papers may have 0 cites due to indexing delay.',
       'Deployment signal is volume-based; high counts can indicate generic model adoption rather than specific deployment.',
       'Currently 5 seeded model families (Qwen, Gemini, DeepSeek, Llama, Hermes). View covers all model_family agents but seed set is curated.',
@@ -87,12 +89,12 @@ const METHODOLOGY = {
       { key: 'holders_basket_score',   label: 'Holders',            weight: 15, note: 'Holder count (55%) + inverse top-10 concentration (45%). More distributed = higher score.' },
       { key: 'price_momentum_score',   label: 'Price Momentum 24h', weight: 10, note: 'Bounded around neutral 50. Extreme volatility (>±100%) treated as neutral.' },
       { key: 'tvl_score',              label: 'TVL',                weight: 15, note: 'Total value locked in token-related contracts. Capital commitment beyond market cap or liquidity.' },
-      { key: 'social_score',           label: 'Social Visibility',  weight: 15, note: 'v1.0 binary curated flag. v1.2 will integrate X follower count + Farcaster engagement.' },
+      { key: 'social_score',           label: 'Social Visibility',  weight: 15, note: 'Not measured yet, so it adds nothing. It was a hand-set flag on one agent until 27 December 2026.' },
     ],
     evidence_ready_rule: '3 of 6 signals AND ≥1 economic signal (mc, liquidity, holders, or TVL > 0).',
     limitations: [
       'Cross-protocol presence signal is tracked but currently unweighted — agent economy hasn\'t penetrated cross-protocol descriptions enough yet.',
-      'Social signal in v1.1 is binary; aixbt is the only socially-flagged agent.',
+      'The social signal is not measured yet and is empty for every agent.',
       'Only covers Virtuals Protocol agents (16 promoted). Other tokenized ecosystems (Daos.fun, Bittensor) not yet integrated.',
     ],
   },
@@ -117,40 +119,32 @@ const METHODOLOGY = {
   },
   mcp_server: {
     name: 'MCP Server',
-    version: 'v1.0-mcp',
-    description: 'Scores Model Context Protocol servers on tool count, GitHub stars/forks, registry listings (Smithery, mcp.so, Official, Glama, Continue.dev), and community adoption. The first evidence-based ranking for the MCP ecosystem.',
+    version: 'v2.0-measured-only',
+    description: 'Ranks Model Context Protocol servers by the overall score that every agent gets: GitHub stars and recent code activity.',
     signals: [
-      { key: 'github_stars',      label: 'GitHub Stars',       weight: 30, note: 'Proxy for developer trust + discoverability. Capped at 50k.' },
-      { key: 'tool_count',        label: 'Tool Count',         weight: 25, note: 'Number of tools the MCP server exposes. Capped at 30.' },
-      { key: 'registry_listings', label: 'Registry Listings',  weight: 20, note: 'Presence on Smithery, mcp.so, Official registry, Glama, Continue.dev. Each = verified quality signal.' },
-      { key: 'github_forks',      label: 'GitHub Forks',       weight: 15, note: 'Actual integrations — fork = someone using it. Capped at 5k.' },
-      { key: 'follower_count',    label: 'Community Signal',   weight: 10, note: 'Follower count / social signal. Capped at 100k.' },
+      { key: 'score', label: 'Overall score', weight: 100, note: RULES_TEXT.rank },
     ],
-    evidence_ready_rule: 'At least 1 registry listing AND (github_stars > 0 OR tool_count > 0).',
+    evidence_ready_rule: RULES_TEXT.evidence,
     limitations: [
-      'Tool counts are hand-seeded in v1.0; automated tool-count fetching from registry APIs planned for v1.1.',
-      'Only covers MCP servers with a public GitHub repo or registry entry.',
-      'Seed set of 15 servers (June 2026). New servers added via evidence ingest pipeline.',
+      'Tool counts and registry listings are shown for information. They were entered by hand, so they no longer count.',
+      'Servers that share one repository share its stars.',
+      RULES_TEXT.unranked,
     ],
   },
   developer: {
     name: 'Developer Agent',
-    version: 'v2.c-public',
-    description: 'Scores developer agents (frameworks, tools, operators) on GitHub activity, package usage, dependency adoption, ecosystem links, docs, discourse, and trust signals.',
+    version: 'v2.d-measured-only',
+    description: 'Scores developer agents (frameworks, runtimes, dev tools) on five measured sources: GitHub activity, package usage, dependency adoption, docs quality and Hacker News discussion.',
     signals: [
-      { key: 'github_score',        label: 'GitHub Activity',       weight: null, note: 'Stars, commits, contributors, recency.' },
-      { key: 'package_usage_score', label: 'Package Usage',         weight: null, note: 'npm/PyPI download volume.' },
-      { key: 'dependency_score',    label: 'Dependency Adoption',   weight: null, note: 'Reverse dependencies — how many other projects depend on this.' },
-      { key: 'docs_quality_score',  label: 'Docs Quality',          weight: null, note: 'README depth, API docs, examples coverage.' },
-      { key: 'ecosystem_score',     label: 'Ecosystem Relationships', weight: null, note: 'Cross-referenced with other indexed agents.' },
-      { key: 'hn_score',            label: 'Discourse (HN)',        weight: null, note: 'Hacker News story/comment activity.' },
-      { key: 'trust_score',         label: 'Trust Signals',         weight: null, note: 'Registry context, verified claims, identity.' },
+      { key: 'github_score', label: 'GitHub Activity',     weight: 20, note: 'Stars, forks, how recent the last push is, and whether there are releases.' },
+      { key: 'package_usage_score', label: 'Package Usage',       weight: 20, note: 'npm / PyPI download volume.' },
+      { key: 'dependency_score', label: 'Dependency Adoption', weight: 15, note: 'How many other projects depend on this.' },
+      { key: 'docs_quality_score', label: 'Docs Quality',        weight: 10, note: 'README depth, API docs, examples coverage.' },
+      { key: 'hn_score', label: 'Discourse (HN)',      weight: 10, note: 'Hacker News story / comment activity.' },
+      { key: 'retired_inputs', label: 'Retired inputs',      weight: 15, note: 'Hand-linked relationships and claim status. Not measurements, so the same for every agent.' },
     ],
-    evidence_ready_rule: 'Multi-signal coverage threshold OR top-100 ranked OR single signal ≥ 90 with ≥ 2 corroborating signals > 50.',
-    limitations: [
-      'Methodology weights computed dynamically per agent (active_weight_total) rather than fixed.',
-      `Universal ranking includes ${FLOOR.indexed}+ agents; evidence_ready subset is the public-rank list.`,
-    ],
+    evidence_ready_rule: RULES_TEXT.evidence,
+    limitations: DEVELOPER_LIMITATIONS,
   },
 }
 
@@ -673,7 +667,7 @@ async function tool_search_agents(args) {
 
   let q = supabase
     .from('agents')
-    .select('handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer, visibility_score')
+    .select('handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer')
     .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
 
   if (filters.primary_category && isValidCategory(filters.primary_category)) {
@@ -683,7 +677,7 @@ async function tool_search_agents(args) {
     q = q.eq('tier', 'evidence_ranked')
   }
 
-  q = q.order('visibility_score', { ascending: false, nullsFirst: false }).limit(limit)
+  q = q.order('github_stars_live', { ascending: false, nullsFirst: false }).limit(limit)
   const { data, error } = await q
   if (error) return { error: 'Search unavailable', agents: [] }
 
@@ -711,7 +705,7 @@ async function tool_get_agent_details(args) {
   const supabase = db()
   const { data: agent } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, socially_visible')
+    .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name')
     .ilike('handle', handle)
     .maybeSingle()
 
@@ -754,7 +748,7 @@ async function tool_get_agent_details(args) {
     primary_category: agent.primary_category,
     secondary_categories: agent.secondary_categories || [],
     ecosystem_layer: agent.ecosystem_layer,
-    verified: agent.verified || agent.identity_status === 'verified',
+    verified: agent.verified === true,
     erc8004_registered: agent.identity_status === 'verified',
     bio: agent.bio || agent.tagline || null,
     profile_url: `https://agentcrush.xyz/agent/${agent.handle}`,
@@ -765,7 +759,6 @@ async function tool_get_agent_details(args) {
       virtuals_id: agent.virtuals_id,
       agentverse_id: agent.agentverse_id,
       github_full_name: agent.github_full_name,
-      socially_visible: agent.socially_visible,
     },
     scores: categoryScores,
   }
@@ -827,7 +820,7 @@ async function tool_get_agent_history(args) {
   const modern = (rows ?? []).map((r) => ({
     date: r.snapshot_date,
     rank: r.rank,
-    score_total: r.score ?? 0,
+    score_total: r.score ?? null,
     alive: recordedActivity(r),
   }))
 
@@ -851,7 +844,7 @@ async function tool_get_agent_history(args) {
 
   // Summary/trend from the current snapshot series only: legacy global_rank/score_total come from a
   // different table and may not be on the same scale (not verified), so they are never mixed into the trend.
-  const series = modern.length ? modern : legacy
+  const series = comparableRows(modern.length ? modern : legacy, 'date')
   const s0 = series[0]?.score_total ?? 0
   const sN = series[series.length - 1]?.score_total ?? 0
   let trend = 'flat'
@@ -870,8 +863,8 @@ async function tool_get_agent_history(args) {
     alive_days_pct: activity.pct,
     history,
     verify: `Days from ${MODERN_SNAPSHOTS_START} on are part of that day's Merkle root; proof for one day: https://agentcrush.xyz/api/verify/agent/${agent.handle}?date=YYYY-MM-DD (days without a stored anchor have no proof).`,
-    ...(legacy.length || activity.rebuilt
-      ? { coverage_note: [legacy.length ? LEGACY_COVERAGE_NOTE : null, activity.rebuilt ? REBUILT_ACTIVITY_NOTE : null].filter(Boolean).join(' ') }
+    ...(legacy.length || activity.rebuilt || series.length < modern.length
+      ? { coverage_note: [legacy.length ? LEGACY_COVERAGE_NOTE : null, activity.rebuilt ? REBUILT_ACTIVITY_NOTE : null, series.length < modern.length ? RULE_CHANGE_NOTE : null].filter(Boolean).join(' ') }
       : {}),
     activity_days_observed: activity.observed,
     summary: {
@@ -932,7 +925,7 @@ async function agentOnDate(agent, date) {
     date,
     observed: true,
     rank: row.rank,
-    score_total: row.score ?? 0,
+    score_total: row.score ?? null,
     alive: recordedActivity(row),
     ...(row.activity_rule == null ? { recorded_flag: row.is_alive, activity_note: REBUILT_ACTIVITY_NOTE } : {}),
     anchored: Boolean(anchor),

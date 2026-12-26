@@ -36,7 +36,7 @@ function railsOf(agent) {
 }
 
 const SELECT_COLS =
-  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, github_pushed_at, github_checked_at, last_event_at, visibility_score, reputation_score, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
+  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, github_pushed_at, github_checked_at, last_event_at, github_stars_live, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
 
 /**
  * @param {object} opts
@@ -68,10 +68,10 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
   const cappedLimit = Math.min(Math.max(limit, 1), 50)
   const fetchLimit = alive ? 50 : cappedLimit
 
-  // evidence_ranked first, then by visibility
+  // evidence_ranked first, then by GitHub stars
   query = query
     .order('tier', { ascending: true }) // 'evidence_ranked' < 'indexed' alphabetically — intentional
-    .order('visibility_score', { ascending: false, nullsFirst: false })
+    .order('github_stars_live', { ascending: false, nullsFirst: false })
     .limit(fetchLimit)
 
   const { data, count, error } = await query
@@ -93,8 +93,7 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
     payment_rails: railsOf(a),
     machine_readiness_score: a.bot_fetch_friendliness_score ?? null,
     scores: {
-      visibility: a.visibility_score,
-      reputation: a.reputation_score,
+      github_stars: a.github_stars_live ?? null,
       weekly_delta: a.weekly_delta,
     },
     profile_url: `https://agentcrush.xyz/agent/${a.handle}`,

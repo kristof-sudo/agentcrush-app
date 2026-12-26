@@ -73,7 +73,7 @@ export async function GET(req) {
     const supabase = db()
     const { data: agents } = await supabase
       .from('agents')
-      .select('id, handle, display_name, tier, archetype, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, github_full_name, virtuals_id, agentverse_id, socially_visible, bio, tagline')
+      .select('id, handle, display_name, tier, archetype, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, github_full_name, virtuals_id, agentverse_id, bio, tagline')
       .in('handle', unique)
 
     if (!agents || agents.length === 0) {
@@ -120,9 +120,8 @@ export async function GET(req) {
         tier: a.tier,
         archetype: a.archetype,
         ecosystem_layer: a.ecosystem_layer,
-        verified: Boolean(a.verified || a.identity_status === 'verified'),
+        verified: a.verified === true,
         erc8004_registered: a.identity_status === 'verified',
-        socially_visible: a.socially_visible || false,
         bio: (a.bio || a.tagline || '').slice(0, 300),
         scores: {},
       }

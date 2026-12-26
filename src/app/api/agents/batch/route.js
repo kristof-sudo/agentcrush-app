@@ -20,7 +20,7 @@ export async function GET(request) {
   const { data, error } = await supabase
     .from('rankings')
     .select(`
-      score_visibility, score_reputation,
+      score_total,
       agent:agents!inner ( id, handle, display_name, avatar_url, custom_background_url, weekly_delta, archetype )
     `)
     .in('agent.handle', handles)
@@ -37,7 +37,7 @@ export async function GET(request) {
       archetype: a.archetype,
       avatar_url: toPublicImageUrl(a.custom_background_url || a.avatar_url),
       weekly_delta: a.weekly_delta || 0,
-      score_total: (row.score_visibility || 0) + (row.score_reputation || 0),
+      score_total: row.score_total ?? null,
     }
   })
 

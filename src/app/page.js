@@ -5,6 +5,7 @@ import Image from 'next/image'
 import GhostCheck from '@/components/GhostCheck'
 import { latestAnchor } from '@/lib/anchorProof'
 import { activityOf, recordedActivity, summarizeActivity, ACTIVITY_COLUMNS } from '@/lib/activity'
+import { comparableRows } from '@/lib/scoringRules'
 
 // Homepage design: "unslop" pass (2026-12-11). Ink ramp, one accent (#e91e80), serif display headlines,
 // one rich moment per screen (archive scene + a real check result). Method: unslop by Damir Sokolovsky
@@ -169,14 +170,15 @@ function CheckPreview({ showcase, anchor }) {
   const days = history.length
   const { observed: observedDays, active: activeDays, pct: activePct } = summarizeActivity(history)
   const { active, last_signal_at: lastSignalAt } = showcase.activity
-  const ranks = history.map(h => h.rank).filter(r => r != null)
+  const scored = comparableRows(history)
+  const ranks = scored.map(h => h.rank).filter(r => r != null)
   const best = ranks.length ? Math.min(...ranks) : null
   const worst = ranks.length ? Math.max(...ranks) : null
   const verdict = active === false ? 'No-go' : active && (activePct === null || activePct >= 80) ? 'Go' : 'Caution'
   const rows = [
     { q: 'Can it do the job?', a: rank ? `Ranked #${rank} on evidence` : 'Tracked' },
     { q: 'Is it still active?', a: active ? `Yes, last seen active ${lastSignalAt.slice(0, 10)}` : active === false ? `No, last seen active ${lastSignalAt.slice(0, 10)}` : 'Unknown' },
-    { q: 'Is it reliable?', a: best == null ? 'Not enough history yet' : best === worst ? `Held #${best} for the last ${days} days` : `Ranked #${best}–#${worst} over the last ${days} days` },
+    { q: 'Is it reliable?', a: best == null ? 'Not enough history yet' : best === worst ? `Held #${best} for the last ${scored.length} days` : `Ranked #${best}–#${worst} over the last ${scored.length} days` },
   ]
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11141c]/95 shadow-[0_24px_64px_rgba(0,0,0,0.5)] backdrop-blur">

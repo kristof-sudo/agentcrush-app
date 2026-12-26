@@ -111,7 +111,7 @@ export default async function RankingsPage({ searchParams }) {
     handles.length > 0
       ? supabase
           .from('agents')
-          .select('id, handle, display_name, bio, archetype, avatar_url, custom_background_url, tagline, weekly_delta, verified, identity_status, website_url, github_url')
+          .select('id, handle, display_name, bio, archetype, avatar_url, custom_background_url, tagline, weekly_delta, verified, website_url, github_url')
           .in('handle', handles)
       : { data: [] },
     supabase
@@ -170,11 +170,9 @@ export default async function RankingsPage({ searchParams }) {
       tagline: agent.tagline || '',
       trending,
       rank_move_reason: getMovementReason(agent.weekly_delta, trending?.latest_event_type),
-      verified: agent.verified || agent.identity_status === 'verified',
+      verified: agent.verified === true,
       external_url: agent.website_url || agent.github_url || null,
       score_total: v2.score_v2_c_public_candidate ?? 0,
-      visibility_score: 0,
-      reputation_score: 0,
       // v2 signal scores — null when signal has no data for this agent
       github_score:        v2.github_score        ?? null,
       package_usage_score: v2.package_usage_score ?? null,

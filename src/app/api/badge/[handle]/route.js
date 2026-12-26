@@ -121,7 +121,7 @@ export async function GET(req, { params }) {
     const supabase = db()
     const { data: agent } = await supabase
       .from('agents')
-      .select('handle, display_name, tier, primary_category, weekly_delta, identity_status, github_url, github_pushed_at, github_checked_at, last_event_at')
+      .select('handle, display_name, tier, primary_category, weekly_delta, verified, github_url, github_pushed_at, github_checked_at, last_event_at')
       .ilike('handle', handle)
       .maybeSingle()
 
@@ -164,10 +164,10 @@ export async function GET(req, { params }) {
     if (style === 'trust') {
       // Fetch the trust score from our own endpoint (same DB, same logic).
       // Cheaper: replicate the minimal logic inline. For now we approximate
-      // from tier + identity_status as a fast placeholder.
+      // from tier + verified as a fast placeholder.
       let trustLabel
       let trustColor
-      if (agent.identity_status === 'verified' && agent.tier === 'evidence_ranked') { trustLabel = 'verified'; trustColor = COLORS.trust_verified }
+      if (agent.verified === true && agent.tier === 'evidence_ranked') { trustLabel = 'verified'; trustColor = COLORS.trust_verified }
       else if (agent.tier === 'evidence_ranked') { trustLabel = 'provisional'; trustColor = COLORS.trust_provisional }
       else if (agent.tier === 'indexed') { trustLabel = 'unverified'; trustColor = COLORS.trust_unverified }
       else { trustLabel = 'low trust'; trustColor = COLORS.trust_low }

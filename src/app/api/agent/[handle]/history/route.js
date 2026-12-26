@@ -53,7 +53,7 @@ async function handler(_req, context) {
   // History is sourced from the rankings table via computed_at timestamps.
   const { data: rows, error: rankErr } = await supabase
     .from('rankings')
-    .select('global_rank, score_total, score_visibility, score_reputation, computed_at')
+    .select('global_rank, score_total, computed_at')
     .eq('agent_id', agent.id)
     .gte('computed_at', since.toISOString())
     .order('computed_at', { ascending: true })
@@ -78,9 +78,7 @@ async function handler(_req, context) {
       return {
         date,
         rank:             row.global_rank      ?? null,
-        score_total:      row.score_total      ?? 0,
-        score_visibility: row.score_visibility ?? 0,
-        score_reputation: row.score_reputation ?? 0,
+        score_total:      row.score_total      ?? null,
         weekly_delta:     0, // not stored per rankings entry; see agents.weekly_delta for current value
       }
     })
