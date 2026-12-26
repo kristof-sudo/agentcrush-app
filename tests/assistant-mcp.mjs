@@ -11,9 +11,10 @@ import { startMock } from './fixtures/mock-postgrest.mjs'
 let base = process.argv[2]?.replace(/\/$/, '')
 const live = Boolean(base)
 let cleanup = () => {}
+let mock
 
 if (!live) {
-  const mock = await startMock()
+  mock = await startMock()
   const port = 3900 + Math.floor(Math.random() * 90)
   base = `http://localhost:${port}`
   const app = spawn('npx', ['next', 'dev', '-p', String(port)], {
@@ -24,9 +25,9 @@ if (!live) {
   cleanup = () => { try { process.kill(-app.pid) } catch { /* already gone */ } mock.close() }
 }
 
-const rpc = async (path, method, params) => {
+const rpc = async (path, method, params, agent = 'agentcrush-test/1') => {
   const res = await fetch(base + path, {
-    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'user-agent': agent, ...(!live && { 'x-forwarded-for': `10.0.0.${caller}` }) },
     body: JSON.stringify({ jsonrpc: '2.0', id: 7, method, params }),
   })
   return res.json()
@@ -48,7 +49,9 @@ function conforms(value, schema, at = '$') {
 }
 
 let failed = 0
+let caller = 0
 const test = async (name, fn) => {
+  caller++ // each local test is its own caller, so they don't share the 60 calls/minute limit
   try { await fn(); console.log(`ok    ${name}`) } catch (e) { failed++; console.log(`FAIL  ${name}\n      ${e.message}`) }
 }
 
@@ -94,10 +97,11 @@ try {
     assert.equal(r.structuredContent.tracked, false)
     assert.equal(r.structuredContent.decision, null)
   })
-  await test('a URL is refused with an explanation, never matched to an agent', async () => {
-    const r = (await call('verify_counterparty', { handle: `https://github.com/x/${known}` })).structuredContent
+  await test('an address we have no record of is unknown, even when it contains a tracked name', async () => {
+    const r = (await call('verify_counterparty', { handle: `https://github.com/zzqx/${known}` })).structuredContent
     assert.equal(r.tracked, false)
-    assert.match(r.reason, /name instead/)
+    assert.equal(r.decision, null)
+    assert.match(r.reason, /unknown, not bad/)
   })
   await test('bad input gives a useful error', async () => {
     assert.match((await call('verify_counterparty', {})).content[0].text, /handle is required/)
@@ -138,6 +142,33 @@ try {
       const loose = (await call('verify_counterparty', { handle: 'good' })).structuredContent
       assert.equal(loose.tracked, false)
       assert.equal(loose.suggestions[0].handle, 'good-agent')
+    })
+    await test('the address on record finds the tool, and an archived duplicate does not get in the way', async () => {
+      for (const handle of ['https://github.com/acme/tool-server.git', 'http://www.tool.example.org/?token=secret', 'tool.example.org']) {
+        const r = (await call('verify_counterparty', { handle })).structuredContent
+        assert.equal(r.handle, 'tool-server', handle)
+      }
+    })
+    await test('lookalike, deeper and shared addresses never get a verdict', async () => {
+      for (const handle of ['https://tool.example.org.evil.com', 'https://tool.example.org@evil.com/', 'https://github.com/acme/tool-server/tree/main/other', 'https://eviltool.example.org']) {
+        assert.equal((await call('verify_counterparty', { handle })).structuredContent.decision, null, handle)
+      }
+      const shared = (await call('verify_counterparty', { handle: 'https://example.com/' })).structuredContent
+      assert.equal(shared.decision, null)
+      assert.ok(shared.suggestions.length > 1)
+    })
+    await test('each check is counted once, with the assistant and never the raw client name', async () => {
+      const count = async (path, agent, meta) => {
+        mock.counted.length = 0
+        await rpc(path, 'tools/call', { name: 'verify_counterparty', arguments: { handle: 'Good Agent' }, ...(meta && { _meta: meta }) }, agent)
+        await new Promise((r) => setTimeout(r, 300))
+        return mock.counted.join()
+      }
+      const named = { 'io.modelcontextprotocol/clientInfo': { name: 'ChatGPT', version: '1' } }
+      assert.equal(await count(ASSISTANT, 'claude-code/2.1 (jane-laptop)'), '/api/mcp/assistant#verify_counterparty:personal:claude-code')
+      assert.equal(await count('/api/mcp/v1', 'node', named), '/api/mcp/v1#verify_counterparty:personal:chatgpt')
+      assert.equal(await count('/api/mcp/v1', 'jane-script/1'), '/api/mcp/v1#verify_counterparty:other')
+      assert.equal(await count(ASSISTANT), '/api/mcp/assistant#verify_counterparty:self')
     })
     await test('v1: every tool returns structured content that fits its schema', async () => {
       const v1 = (await rpc('/api/mcp/v1', 'tools/list')).result.tools

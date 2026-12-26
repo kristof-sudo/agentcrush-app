@@ -22,7 +22,9 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { findAgents } from '@/lib/agent-find'
+import { findByAddress } from '@/lib/agent-address'
 import { trackHit } from '@/lib/telemetry'
+import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { FLOOR } from '@/lib/stats'
@@ -118,7 +120,7 @@ const METHODOLOGY = {
   mcp_server: {
     name: 'MCP Server',
     version: 'v1.0-mcp',
-    description: 'Scores Model Context Protocol servers on tool count, GitHub stars/forks, registry listings (Smithery, mcp.so, Official, Glama, Continue.dev), and community adoption. The first evidence-based ranking for the MCP ecosystem.',
+    description: 'Scores Model Context Protocol servers on tool count, GitHub stars/forks, registry listings (Smithery, mcp.so, Official, Glama, Continue.dev), and community adoption.',
     signals: [
       { key: 'github_stars',      label: 'GitHub Stars',       weight: 30, note: 'Proxy for developer trust + discoverability. Capped at 50k.' },
       { key: 'tool_count',        label: 'Tool Count',         weight: 25, note: 'Number of tools the MCP server exposes. Capped at 30.' },
@@ -240,7 +242,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Search keyword or partial agent name (1-100 chars).' },
+        query: { type: 'string', description: 'Search keyword, partial agent name (1-100 chars), or the full https:// address of its website or code repository.' },
         filters: {
           type: 'object',
           description: 'Optional structured filters.',
@@ -580,7 +582,7 @@ const TOOLS = [
     name: 'find_agents',
     title: 'Find Payable Counterparty Agents',
     description:
-      'Counterparty discovery: "which agents can do X and are safe to pay?" Returns the top 3 ranked candidates with liveness (30-day Ghost Index rule), trust tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints, plus the total match count. The full ranked list (up to 50) is at https://agentcrush.xyz/api/agents/find/full — $0.05 via x402 on Base, or free with an AgentCrush Pro key.',
+      'Counterparty discovery: "which agents match X, and what should I know before I pay?" Returns the top 3 ranked candidates with liveness (30-day Ghost Index rule), trust tier, verified payment rails (x402/MCP/ERC-8004), scores, and endpoints, plus the total match count. The full ranked list (up to 50) is at https://agentcrush.xyz/api/agents/find/full — $0.05 via x402 on Base, or free with an AgentCrush Pro key.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -663,7 +665,15 @@ async function tool_find_agents(args) {
   }
 }
 
+const SEARCH_COLUMNS = 'handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer, visibility_score'
+
 async function tool_search_agents(args) {
+  // A full address is matched against the website and repository on record, never as text.
+  if (/^\s*[a-z]+:\/\//i.test(args?.query || '')) {
+    const { address, agents, error } = await findByAddress(db(), args.query, SEARCH_COLUMNS)
+    if (error) return { error, agents: [] }
+    return { query: address || '', filters: {}, count: agents.length, agents: agents.map(searchResult) }
+  }
   const query = sanitizeSearch(args?.query)
   if (!query) return { error: 'query is required', agents: [] }
 
@@ -673,7 +683,7 @@ async function tool_search_agents(args) {
 
   let q = supabase
     .from('agents')
-    .select('handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer, visibility_score')
+    .select(SEARCH_COLUMNS)
     .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
 
   if (filters.primary_category && isValidCategory(filters.primary_category)) {
@@ -691,18 +701,20 @@ async function tool_search_agents(args) {
     query,
     filters,
     count: data?.length ?? 0,
-    agents: (data || []).map((a) => ({
-      handle: a.handle,
-      name: a.display_name || a.handle,
-      primary_category: a.primary_category,
-      secondary_categories: a.secondary_categories || [],
-      tier: a.tier,
-      archetype: a.archetype,
-      ecosystem_layer: a.ecosystem_layer,
-      profile_url: `https://agentcrush.xyz/agent/${a.handle}`,
-    })),
+    agents: (data || []).map(searchResult),
   }
 }
+
+const searchResult = (a) => ({
+  handle: a.handle,
+  name: a.display_name || a.handle,
+  primary_category: a.primary_category,
+  secondary_categories: a.secondary_categories || [],
+  tier: a.tier,
+  archetype: a.archetype,
+  ecosystem_layer: a.ecosystem_layer,
+  profile_url: `https://agentcrush.xyz/agent/${a.handle}`,
+})
 
 async function tool_get_agent_details(args) {
   const handle = sanitizeHandle(args?.handle)
@@ -981,8 +993,10 @@ async function tool_list_categories() {
       evidenceCount = er ?? 0
     } else {
       const view = CATEGORY_VIEW[cat]
-      const { count: tot } = await supabase.from(view).select('agent_id', { count: 'exact', head: true })
-      const { count: er } = await supabase.from(view).select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
+      const { count: tot } = await supabase.from(view).select('handle', { count: 'exact', head: true })
+      // The mcp_server view has no evidence_ready_for_public_rank column; the tier on the entry says the same.
+      const ranked = supabase.from(view).select('handle', { count: 'exact', head: true })
+      const { count: er } = await (cat === 'mcp_server' ? ranked.eq('tier', 'evidence_ranked') : ranked.eq('evidence_ready_for_public_rank', true))
       totalCount = tot ?? 0
       evidenceCount = er ?? 0
     }
@@ -1355,18 +1369,6 @@ function toolResult(id, name, result, rl) {
 // Newest first. Our tools only use features common to all of these (tools/list, tools/call, JSON responses).
 const SUPPORTED_PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
-// Known personal-assistant / IDE MCP clients get their own bucket; everything else is 'other' (keeps the
-// telemetry table small and avoids logging arbitrary strings). Directory/liveness bots usually send their own name.
-const PERSONAL_CLIENTS = ['claude-code', 'claude-ai', 'claude', 'codex', 'openai', 'chatgpt', 'cursor', 'windsurf',
-  'vscode', 'visual-studio-code', 'copilot', 'cline', 'roo', 'goose', 'zed', 'hermes', 'openclaw', 'grok', 'gemini',
-  'continue', 'jetbrains', 'warp', 'lm-studio', 'msty', 'librechat', 'n8n']
-function mcpClientBucket(name) {
-  const n = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
-  if (!n) return 'unknown'
-  const hit = PERSONAL_CLIENTS.find((c) => n === c || n.startsWith(c + '-') || (c.length >= 5 && n.startsWith(c)))
-  return hit ? `personal:${hit}` : 'other'
-}
-
 export async function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS })
 }
@@ -1381,7 +1383,7 @@ export async function GET(request) {
     api_version: 'v1',
     protocol: 'MCP',
     protocolVersion: '2024-11-05',
-    description: 'Read-only AI agent market intelligence. Evidence-ranked across 5 category rankings: model families, tokenized agents, service agents, developer agents, MCP servers. Live deployment, citation, on-chain, and adoption signals.',
+    description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
     tools: TOOLS.map((t) => ({ name: t.name, description: t.description })),
     endpoint: 'POST https://agentcrush.xyz/api/mcp/v1',
     docs: 'https://agentcrush.xyz/developers/mcp',
@@ -1424,7 +1426,7 @@ export async function POST(request) {
         capabilities: { tools: {}, resources: {}, prompts: {} },
         serverInfo: { name: 'AgentCrush', title: 'AgentCrush: the background check for AI agents', version: '1.4.1', api_version: 'v1',
           websiteUrl: 'https://agentcrush.xyz' },
-        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a go / caution / no-go with reasons, find_agents to discover vetted candidates for a task, and get_agent_history for its track record. Read-only, free, no API key.',
+        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a go / caution / no-go with reasons, find_agents to find candidates that match a task, and get_agent_history for its track record. Read-only, free, no API key.',
       }, rl, CACHE_TTL['initialize'])
     case 'initialized':
     case 'notifications/initialized':
@@ -1434,7 +1436,8 @@ export async function POST(request) {
     case 'tools/list':
       return jsonResult(id, { tools: LISTED_TOOLS }, rl, CACHE_TTL['tools/list'])
     case 'tools/call':
-      trackHit(`${surface}#${params?.name || 'unknown'}`, request, 'free_200')
+      // One plugin call can need several lookups here, so the assistant route counts its own calls.
+      if (surface === '/api/mcp/v1') trackHit(`${surface}#${params?.name || 'unknown'}:${mcpCaller(request, params)}`, request, 'free_200')
       return dispatchTool(id, params, rl)
     // Standard MCP optional methods. We expose no resources / prompts —
     // returning empty arrays is the correct response (rather than "method

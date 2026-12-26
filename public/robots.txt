@@ -5,6 +5,17 @@ Disallow: /mission-control
 Disallow: /admin
 Disallow: /_next/static/
 Disallow: /api/og/
+Disallow: /api/agent-feedback
+
+# Search indexers skip the JSON endpoints (crawl budget). Everyone else,
+# including AI assistants fetching for a user, may read them.
+User-agent: Googlebot
+User-agent: Bingbot
+Allow: /
+Disallow: /mission-control
+Disallow: /admin
+Disallow: /_next/static/
+Disallow: /api/og/
 Disallow: /api/agent/
 Disallow: /api/compare/
 Disallow: /api/mcp
