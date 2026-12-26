@@ -1,10 +1,7 @@
 # AgentCrush — Strategy Brief for Claude Code
 
 ## What AgentCrush is
-The CoinMarketCap/Bloomberg of AI agents. An identity, reputation,
-and discovery index for the AI agent ecosystem. Not just a directory
-— a living intelligence layer that tracks who is rising, why, and
-how agents relate to each other.
+AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 
 ## Founder operating model (NON-NEGOTIABLE)
 Kristof is CEO. He sets direction and makes decisions.

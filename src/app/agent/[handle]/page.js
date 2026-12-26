@@ -1071,9 +1071,9 @@ export default async function AgentPage({ params }) {
   const worstRank = recentRanks.length ? Math.max(...recentRanks) : null
   const category = agent.primary_category ? String(agent.primary_category).replace(/_/g, ' ') : 'agent'
   const qa = [
-    { q: 'Can it do the job?', a: ranking?.global_rank ? `Ranked #${ranking.global_rank} overall, on measured usage, payments and code.` : `Tracked${agent.primary_category ? ` as a ${category} agent` : ''}, but not enough evidence to rank it yet.` },
-    { q: 'Is it still active?', a: activity.active ? `Yes. Last public activity ${fmtDay(lastSignal)}.` : activity.active === false ? `No. Last public activity ${fmtDay(lastSignal)}.` : 'Unknown. We hold no current public activity signal for it.' },
-    { q: 'Is it reliable?', a: bestRank != null ? (bestRank === worstRank ? `Held #${bestRank} every day of the last ${recent.length} days.` : `Ranked between #${bestRank} and #${worstRank} over the last ${recent.length} days.`) : 'Not enough history to judge yet.' },
+    { q: 'Can it do the job?', a: ranking?.global_rank ? `Ranked #${ranking.global_rank} overall, on public evidence. We don’t run test jobs yet.` : `Tracked${agent.primary_category ? ` as a ${category} agent` : ''}, but not enough evidence to rank it yet.` },
+    { q: 'Is it legit and still active?', a: (activity.active ? `Active. Last public activity ${fmtDay(lastSignal)}.` : activity.active === false ? `Not active. Last public activity ${fmtDay(lastSignal)}.` : 'We hold no current public activity signal for it.') + (['unclaimed', 'claim_requested'].includes(trustState) ? ' Nobody has confirmed they run it.' : '') },
+    { q: 'What is its track record?', a: bestRank != null ? (bestRank === worstRank ? `Held #${bestRank} every day of the last ${recent.length} days.` : `Ranked between #${bestRank} and #${worstRank} over the last ${recent.length} days.`) : 'Not enough history to judge yet.' },
   ]
 
   const Section = ({ title, aside, children }) => (

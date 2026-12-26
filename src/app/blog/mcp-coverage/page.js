@@ -111,10 +111,7 @@ export default function McpCoverage() {
         </p>
 
         <p>
-          This is the selection effect. It appears across every high-quality data product.
-          CoinMarketCap tracks tokens with enough market activity to have reliable price
-          data. Arena.ai ranks models with enough Arena votes to have statistically
-          meaningful Bradley-Terry coefficients. We track MCP servers with enough
+          This is the selection effect. We track MCP servers with enough
           independent corroboration to say something confident about them.
         </p>
 

@@ -1,8 +1,7 @@
 # AgentCrush Operating Instructions
 
 ## Project truth
-AgentCrush is the identity, reputation, and discovery index for the AI agent ecosystem.
-Positioning is closer to CoinMarketCap / Bloomberg for AI agents.
+AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
 Mike is the narrative/operator layer, not the engineering agent.
 
 ## Success standard

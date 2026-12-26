@@ -11,7 +11,7 @@
  * All wording for assistants lives here and in plugins/listing.json.
  */
 
-import { normalizeAddress } from '@/lib/agent-address'
+import { normalizeAddress } from '../agent-address.js'
 
 const HISTORY_ROWS = 30
 
@@ -19,6 +19,31 @@ const nullable = (type, description) => ({ type: [type, 'null'], ...(description
 const HANDLE = { type: 'string', description: 'Name or AgentCrush handle, e.g. "crewai", or the https:// address of its website or code repository.' }
 // Reads our own index only: nothing is written and no outside system is contacted.
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
+
+const LIVE_OUTPUT = {
+  type: ['object', 'null'],
+  description: 'Only when tracked is false: what can be seen from outside right now. Facts, not a verdict. null = no such check was made, which says nothing about it.',
+  properties: {
+    summary: { type: 'string', description: 'The findings in plain sentences.' },
+    checked_at: { type: 'string' },
+    address: nullable('string', 'The address that was contacted. null for a plain name.'),
+    answers_as: nullable('string', 'tool_server, paid_service, website or unknown.'),
+    result: nullable('string', 'For example working, login, missing, unreachable.'),
+    tools_listed: nullable('number'),
+    publishers: {
+      type: 'array',
+      description: 'Who lists it in the official MCP registry. For a plain name: everyone using that name, because anyone can pick one.',
+      items: {
+        type: 'object',
+        properties: {
+          registry_name: nullable('string'), publisher: nullable('string', 'The domain or GitHub account they proved.'), address: nullable('string'),
+          runs_on_publisher_domain: { type: 'boolean', description: 'true = the server is on the domain its publisher proved. false = not proven that they run it.' },
+        },
+      },
+    },
+    not_checked: { type: 'string' },
+  },
+}
 
 const CHECK_OUTPUT = {
   tracked: { type: 'boolean', description: 'false = AgentCrush has no record of it. That means unknown, not bad.' },
@@ -35,6 +60,7 @@ const CHECK_OUTPUT = {
   checked_at: nullable('string'),
   profile_url: nullable('string'),
   suggestions: { type: 'array', items: { type: 'object' }, description: 'Tracked entries it may be instead, when there is no single match.' },
+  live_check: LIVE_OUTPUT,
 }
 const CHECK_REQUIRED = ['tracked', 'handle', 'decision', 'reason']
 
@@ -42,8 +68,9 @@ export const ASSISTANT_TOOLS = [
   {
     name: 'verify_counterparty',
     title: 'Check an AI agent or tool',
-    description: 'Looks up one AI agent or tool server (MCP server) and returns proceed, caution or reject with the reason, whether it has shown public activity in the last 30 days (or unknown), and a short track record. Use when the user asks whether a named agent or MCP server is active or reliable, or wants it checked before using or paying it. Covers what AgentCrush tracks; anything else returns tracked: false.',
-    annotations,
+    description: 'Looks up one AI agent or tool server (MCP server) and returns proceed, caution or reject with the reason, whether it has shown public activity in the last 30 days (or unknown), and a short track record. Use when the user asks whether a named agent or MCP server is active or reliable, or wants it checked before using or paying it. For anything AgentCrush does not track it returns tracked: false and, where possible, a live check: whether the address answers, how many tools it lists and who published it. It never calls a tool on the checked server.',
+    // The live check contacts the address the user gave.
+    annotations: { ...annotations, openWorldHint: true },
     inputSchema: { type: 'object', properties: { handle: HANDLE }, required: ['handle'], additionalProperties: false },
     outputSchema: { type: 'object', properties: CHECK_OUTPUT, required: CHECK_REQUIRED },
   },
@@ -142,10 +169,13 @@ const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
 const tracked = (a) => ({ handle: a.handle, name: a.name })
 const UNKNOWN = 'AgentCrush has no record of this one. That means unknown, not bad.'
 
-/** @param core (toolName, args) => result object of the /api/mcp/v1 tool; throws when the call itself failed */
-export async function runAssistantTool(core, name, args = {}) {
+/**
+ * @param core (toolName, args) => result object of the /api/mcp/v1 tool; throws when the call itself failed
+ * @param live (text) => liveCheck() result or null, for what we don't track
+ */
+export async function runAssistantTool(core, name, args = {}, live = async () => null) {
   switch (name) {
-    case 'verify_counterparty': return check(core, args.handle)
+    case 'verify_counterparty': return check(core, args.handle, live)
     case 'compare_agents': return compare(core, args.handles)
     case 'find_agents': return find(core, args)
     case 'get_agent_history': return history(core, args)
@@ -209,10 +239,36 @@ async function lookup(core, tool, raw, extra = {}) {
   }
 }
 
-async function check(core, raw) {
+const publisher = (e) => ({
+  registry_name: e.registry_name ?? null,
+  publisher: e.publisher?.id ?? null,
+  address: e.address ?? null,
+  runs_on_publisher_domain: e.runs_on_publisher_domain === true,
+})
+
+/** The parts of a live check an assistant needs. Prices stay out: store rules allow none on this server. */
+function liveResult(r) {
+  if (!r) return null
+  return {
+    summary: r.summary.replace(/asks for \$\S+ per call/, 'asks for payment per call'),
+    checked_at: r.checked_at,
+    address: r.live ? r.target : null,
+    answers_as: r.live?.type ?? null,
+    result: r.live?.result ?? null,
+    tools_listed: r.live?.tools_listed ?? null,
+    publishers: (r.publisher ? [r.publisher] : r.same_name || []).map(publisher),
+    not_checked: r.not_checked,
+  }
+}
+
+async function check(core, raw, live) {
   const { error, missing, why, result: r } = await lookup(core, 'verify_counterparty', raw)
   if (error) return { error }
-  if (missing) return { ...missing, decision: null, reason: why, reason_codes: ['not_tracked'] }
+  if (missing) {
+    // When we do hold entries for it, those are the answer, not a live check.
+    const seen = live && why.startsWith(UNKNOWN) ? liveResult(await live(raw)) : null
+    return { ...missing, decision: null, reason: why, reason_codes: ['not_tracked'], live_check: seen }
+  }
   return {
     tracked: true,
     handle: r.handle,
