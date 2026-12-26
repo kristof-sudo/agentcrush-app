@@ -9,10 +9,11 @@ WorkingDirectory=/opt/agentcrush
 EnvironmentFile=/opt/agentcrush/fetchers/.env
 Nice=10
 MemoryMax=600M
-# Two chains of at most 40 minutes each, plus the step that is running when the time is up.
+# Two chains of at most 35 minutes each, plus the step that is running when the time is up.
+# Starts about 06:00 UTC and must be done before the scoring run at 07:15.
 TimeoutStartSec=2h
 ExecStart=/usr/bin/flock --nonblock /run/agentcrush-erc8004-registry-sync.lock \
-    /usr/bin/node /opt/agentcrush/runtime/erc8004-registry-sync.mjs --write
+    /usr/bin/node /opt/agentcrush/runtime/erc8004-registry-sync.mjs --write --max-minutes 35
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=agentcrush-erc8004-registry-sync
