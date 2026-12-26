@@ -9,6 +9,11 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2026-12-26: private offer history and check classes
+- `20261213_1200_offer_history_private.sql`, `20261213_1300_endpoint_check_classes.sql`: new private schemas
+  `offer_history` and `measurement`. They change no existing object, and the public roles can't read them.
+  Fresh full backup taken first. **STATUS: APPLIED to the server database 2026-12-26, before 14:57 UTC.**
+
 ## 2026-12-26: activity rule
 - `20261226_1000_activity_rule.sql`: adds `activity_rule` and `activity_rebuilt` to `agent_snapshots`,
   rebuilds past activity from stored push dates, and points `agent_reliability_v1` at them. The daily

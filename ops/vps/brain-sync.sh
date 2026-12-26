@@ -15,6 +15,7 @@
 set -e
 BRAIN="/opt/agentcrush-brain"
 cd "$BRAIN"
+STASH_BEFORE=$(git rev-parse -q --verify refs/stash || true)
 
 # Files that are safe to auto-resolve via concatenation (append-only from both sides).
 APPEND_ONLY_FILES=(
@@ -56,6 +57,9 @@ if [ -n "$HAVE_LOCAL" ]; then
   git stash push --include-untracked --quiet -m "brain-sync-autostash-$(date -u +%s)" >/dev/null 2>&1 || true
 fi
 
+# Only restore a stash this run created, never an older leftover.
+[ "$(git rev-parse -q --verify refs/stash || true)" != "$STASH_BEFORE" ] || HAVE_LOCAL=""
+
 # Pull origin/main, rebase.
 if ! git pull --rebase --quiet origin main; then
   CONFLICTED=$(git diff --name-only --diff-filter=U)
@@ -69,13 +73,13 @@ if ! git pull --rebase --quiet origin main; then
            rebase --continue --quiet; then
       echo "[brain-sync] $(date -u +%FT%TZ) rebase --continue FAILED after auto-resolve" >&2
       git rebase --abort 2>/dev/null || true
-      git stash pop --quiet 2>/dev/null || true
+      [ -n "$HAVE_LOCAL" ] && git stash pop --quiet 2>/dev/null || true
       exit 1
     fi
   else
     echo "[brain-sync] $(date -u +%FT%TZ) pull/rebase FAILED — non-safe conflicts: $CONFLICTED" >&2
     git rebase --abort 2>/dev/null || true
-    git stash pop --quiet 2>/dev/null || true
+    [ -n "$HAVE_LOCAL" ] && git stash pop --quiet 2>/dev/null || true
     exit 1
   fi
 fi

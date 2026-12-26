@@ -1,0 +1,21 @@
+[Unit]
+Description=AgentCrush x402 Bazaar daily fetch + private offer history
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/agentcrush
+EnvironmentFile=-/opt/agentcrush/scanner/.env
+# Removals stay log-only until the first live collections are checked by hand.
+Environment=BAZAAR_SOFT_REMOVE=0
+Environment=NODE_OPTIONS=--max-old-space-size=700
+# The whole index is held in memory once; keep the site and database first in line.
+Nice=10
+MemoryMax=900M
+TimeoutStartSec=20min
+ExecStart=/usr/bin/flock --nonblock /run/agentcrush-bazaar-resources.lock \
+    /usr/bin/node /opt/agentcrush/runtime/bazaar-resources-adapter.mjs --write
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=agentcrush-bazaar-resources
