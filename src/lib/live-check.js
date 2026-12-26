@@ -274,7 +274,7 @@ const who = (p) => (p.type === 'github_account' ? `the GitHub account ${p.id}` :
 /** @param listings null = the registry could not be read */
 function publisherInWords(listings) {
   if (!listings) return 'The official MCP registry could not be read just now.'
-  if (!listings.length) return 'We did not find this address in the official MCP registry. That means unknown, not bad.'
+  if (!listings.length) return 'A quick search by name did not find this address in the official MCP registry. It may be listed under another name, so this means unknown, not bad.'
   const [first] = listings
   if (first.runs_on_publisher_domain) return `The official MCP registry confirmed that its publisher controls ${first.publisher.id}, where it runs.`
   return listings.length === 1 ? `In the official MCP registry it is listed by ${who(first.publisher)}, which doesn't prove that they run it.`
