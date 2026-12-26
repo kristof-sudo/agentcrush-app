@@ -248,6 +248,7 @@ export function rankMatches(servers, name) {
 const PROBLEM = {
   blocked: 'It is, or redirects to, an address we do not contact.', dns: 'Its name does not exist.', tls: 'Its security certificate is not valid.',
   refused: 'It refused the connection.', timeout: 'It did not answer in time.', reset: 'It broke off the connection.', other: 'We could not connect to it.',
+  no_ipv6: 'It can only be reached over IPv6, which our server does not have, so we cannot say whether it works.',
 }
 
 function inWords(live) {

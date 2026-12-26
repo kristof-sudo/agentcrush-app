@@ -11,7 +11,7 @@
  *   saved, well-known sites have to answer. If they do not, the batch is thrown away.
  * - A service that worked last time and now fails gets a second try later in the run.
  */
-import { STATES, STATE_NAMES } from '../../src/lib/serviceRecord.js'
+import { REASONS, STATES, STATE_NAMES } from '../../src/lib/serviceRecord.js'
 import { arg, connect, mode, must, pages, today } from './db.mjs'
 import { request } from './http.mjs'
 import { runPolitely } from './pool.mjs'
@@ -55,7 +55,7 @@ export async function runCheck(db, { write, day, limit = Infinity, minutes = 75,
   log(`[check] ${day}: ${listed} listed, ${services.length} to check`)
 
   const counts = {}
-  let checked = 0, dropped = 0
+  let checked = 0, dropped = 0, ipv6Only = 0
   let buffer = []
   let saving = Promise.resolve()
 
@@ -83,6 +83,7 @@ export async function runCheck(db, { write, day, limit = Infinity, minutes = 75,
   const again = []
   const visit = (final) => async (s) => {
     const r = await probe(s, opts)
+    if (r.reason === REASONS.no_ipv6) { ipv6Only++; return } // we cannot reach it, which says nothing about it
     if (!final && s.state === STATES.working && FAILED.includes(r.state)) { again.push([s, r]); return }
     buffer.push({ service_id: s.id, ...r })
     // Waiting here keeps a slow database from filling the memory.
@@ -100,7 +101,7 @@ export async function runCheck(db, { write, day, limit = Infinity, minutes = 75,
   await flush()
   process.off('SIGTERM', onSignal)
 
-  const run = { listed, checked, counts, note: [aborted, skipped && `${skipped} over the host limit`, unvisited && `${unvisited} left for lack of time`, dropped && `${dropped} not recorded`].filter(Boolean).join('; ') || null }
+  const run = { listed, checked, counts, note: [aborted, skipped && `${skipped} over the host limit`, unvisited && `${unvisited} left for lack of time`, dropped && `${dropped} not recorded`, ipv6Only && `${ipv6Only} only on IPv6`].filter(Boolean).join('; ') || null }
   if (write) {
     await applyDay(day)
     // The day's totals come from the record itself: an earlier run today may have added to it.
