@@ -91,7 +91,7 @@ async function setup(t, { mints, head = 100_000, checkpoint = 1000, burned = [],
 test('catches up in steps, waits when refused as too fast, and saves every agent', async (t) => {
   const mints = Array.from({ length: 300 }, (_, i) => [i + 1, 1001 + i * 300]);
   const { db, run } = await setup(t, { mints, burned: [7] });
-  const { code, log } = await run('--write');
+  const { code, log } = await run('--write', '--step', '20000');
   assert.equal(code, 0, log);
   assert.equal(db.rows.size, 300);
   assert.equal(db.rows.get(7).owner_address, `0x${'0'.repeat(40)}`, 'burned');

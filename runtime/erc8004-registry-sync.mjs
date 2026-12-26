@@ -33,7 +33,7 @@
  *   --max-blocks N   Blocks to scan per chain and run (default 10,000,000)
  *   --max-minutes N  Stop a chain at the next step after this long (default 40)
  *
- * Registrations are scanned in steps of --step blocks (default 20,000). Each step saves its agents and then
+ * Registrations are scanned in steps of --step blocks (default 5,000: a crowded one holds about 100,000 agents). Each step saves its agents and then
  * moves the checkpoint. Agents we already have are left as they are. The scan stays some blocks behind the
  * chain head: a service that is a little behind leaves out new mint events without an error.
  *
@@ -151,7 +151,7 @@ const MAX_BLOCKS_PER_RUN = (() => {
   return Number.isFinite(n) && n > 0 ? n : 10_000_000;
 })();
 const MAX_MINUTES = Number(argValue('--max-minutes', 40)) || 40;
-const STEP_BLOCKS = parseInt(argValue('--step', 20000), 10) || 20000;
+const STEP_BLOCKS = parseInt(argValue('--step', 5000), 10) || 5000;
 const CHAINS_TO_RUN = CHAIN_FILTER
   ? (CHAINS[CHAIN_FILTER]
       ? [CHAINS[CHAIN_FILTER]]
