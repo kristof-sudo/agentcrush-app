@@ -12,6 +12,7 @@ const nextConfig = {
       { source: '/how-we-rank', destination: '/methodology', permanent: true },
       { source: '/for-agents', destination: '/developers#for-agents', permanent: true },
       { source: '/api-docs', destination: '/developers#api', permanent: true },
+      { source: '/labs', destination: '/developers', permanent: false },
       { source: '/leaderboard', destination: '/rankings', permanent: true },
       { source: '/llm-summary', destination: '/methodology', permanent: true },
     ]

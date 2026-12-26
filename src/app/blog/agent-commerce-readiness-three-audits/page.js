@@ -107,7 +107,7 @@ export default function AgentCommerceReadinessThreeAudits() {
         </p>
 
         <p>
-          Case Study #3 is the third in our public series demonstrating the Agent Commerce Readiness Audit methodology that backs Labs Offer 1. The first two — the{' '}
+          Case Study #3 is the third in our public series demonstrating the Agent Commerce Readiness Audit methodology. The first two — the{' '}
           <Link href="/blog/x402-discovery-postmortem" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">x402 discovery post-mortem</Link>{' '}
           and the{' '}
           <Link href="/blog/first-cross-protocol-agent" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">first cross-protocol agent</Link>{' '}
@@ -481,26 +481,6 @@ const network = (process.env.NETWORK as Network) || "base-sepolia";`}
           Where evidence was not verifiable from public data, the audit says so explicitly. Anything any of the three teams ships after this audit date is naturally out of scope.
         </p>
 
-        {/* CTA */}
-        <h2 className="text-[17px] font-medium text-[#eef0f5] pt-8 pb-1">Want one of these for your project?</h2>
-
-        <p>
-          The Agent Commerce Readiness Audit is{' '}
-          <Link href="/labs" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Labs Offer 1</Link>. Same methodology, same seven areas, applied to your stack with a prioritized roadmap and an explicit skip-list.
-        </p>
-
-        <ul className="mt-2 space-y-2 list-disc pl-6 text-[15px] text-[#a3a9b8]">
-          <li><span className="text-[#eef0f5]">$299</span> for startups (5–8 page report).</li>
-          <li><span className="text-[#eef0f5]">$1,000+</span> for an implementation roadmap with cost/effort estimates.</li>
-          <li>Custom for build support.</li>
-        </ul>
-
-        <p>
-          See{' '}
-          <Link href="/labs" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/labs</Link>{' '}
-          for the full offer, or reply to any of our public channels.
-        </p>
-
         <hr className="my-8 border-white/[0.08]" />
 
         <p className="text-[13px] text-[#7a8296] italic">
@@ -524,12 +504,6 @@ const network = (process.env.NETWORK as Network) || "base-sepolia";`}
           className="text-[13px] font-mono text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors"
         >
           x402 discovery post-mortem →
-        </Link>
-        <Link
-          href="/labs"
-          className="text-[13px] font-mono text-[#a3a9b8] hover:text-[#a3a9b8] transition-colors"
-        >
-          Labs Offer 1 →
         </Link>
       </div>
 

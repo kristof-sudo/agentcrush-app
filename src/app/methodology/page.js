@@ -552,7 +552,6 @@ export default async function MethodologyHubPage() {
 
       <div className="border-t border-white/[0.08] pt-6 flex flex-wrap gap-4 text-[13px] text-[#7a8296]">
         <Link href="/rankings" className="hover:text-[#a3a9b8] transition-colors">All Rankings →</Link>
-        <Link href="/labs" className="hover:text-[#a3a9b8] transition-colors">Labs →</Link>
         <Link href="/developers" className="hover:text-[#a3a9b8] transition-colors">Developer docs →</Link>
       </div>
 

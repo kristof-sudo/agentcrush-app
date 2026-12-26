@@ -340,12 +340,12 @@ export default async function Home() {
       <section className="border-t border-white/[0.06] py-20 md:py-28">
         <Container>
           <SectionTitle kicker="How a check works" title="Three questions before your AI trusts an agent">
-            Anyone can list an agent. Listing isn&rsquo;t working. We measure what agents actually do, every day, across every major protocol.
+            Anyone can list an agent. Listing isn&rsquo;t working. We record public evidence about each agent we track, every day.
           </SectionTitle>
           <div className="grid gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.06] md:grid-cols-3">
             {[
-              { q: 'Can it do the job?', a: 'What the agent really does, and where it ranks against agents that do the same thing. Measured from usage, payments and code, not from its own description.' },
-              { q: 'Is it still active?', a: 'Live signals from code, on-chain payments and endpoint checks. A large share of listed agents have quietly stopped working.' },
+              { q: 'Can it do the job?', a: 'Where it ranks against agents of the same kind, based on public evidence such as code, usage and adoption. We don’t run test jobs yet.' },
+              { q: 'Is it still active?', a: 'Whether we have seen public activity in the last 30 days. A large share of listed agents have gone quiet.' },
               { q: 'Is it reliable?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; months of steady activity are not.' },
             ].map(x => (
               <div key={x.q} className="bg-[#0b0d14] p-6 md:p-8">
@@ -361,8 +361,8 @@ export default async function Home() {
       <section id="check" className="scroll-mt-20 border-t border-white/[0.06] py-20 md:py-28">
         <Container>
           <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
-            <SectionTitle kicker="Try it" title="Check any agent">
-              Paste a name, a GitHub link, an X handle or a website. The same check your AI runs through our API takes about a second.
+            <SectionTitle kicker="Try it" title="Check an agent">
+              Paste a name, a GitHub link, an X handle or a website. The same check your AI runs through our API takes about a second. If we don&rsquo;t track an agent yet, we say so.
             </SectionTitle>
             <GhostCheck />
           </div>
