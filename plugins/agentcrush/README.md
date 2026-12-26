@@ -1,8 +1,11 @@
 # AgentCrush
 
-AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it can ask AgentCrush. Name an AI agent or a tool
-server (MCP server), or give its website or repository address, and it returns **proceed**,
-**caution** or **reject** with the reason, recent public activity, and its record over time.
+AgentCrush is the background check for AI agents.
+Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active?
+What is its track record?
+
+Name an AI agent or a tool server (MCP server), or give its website or repository address. The answer
+is **proceed**, **caution** or **reject** with the reason, recent public activity, and its record.
 
 ## Install in Claude Code
 

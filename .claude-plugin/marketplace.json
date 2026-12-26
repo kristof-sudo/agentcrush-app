@@ -5,13 +5,13 @@
     "url": "https://agentcrush.xyz"
   },
   "metadata": {
-    "description": "Check an AI agent or tool server before you rely on it: proceed, caution or reject, with the reason and its track record."
+    "description": "AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?"
   },
   "plugins": [
     {
       "name": "agentcrush",
       "source": "./plugins/agentcrush",
-      "description": "Check an AI agent or tool server before you rely on it: proceed, caution or reject, with the reason and its track record.",
+      "description": "AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?",
       "category": "productivity",
       "homepage": "https://agentcrush.xyz/developers/integrations"
     }

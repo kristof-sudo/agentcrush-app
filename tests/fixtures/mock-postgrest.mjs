@@ -54,7 +54,11 @@ export function startMock(port = 0) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x')
     const name = url.pathname.replace('/rest/v1/', '')
-    if (name.startsWith('rpc/')) { res.writeHead(204); return res.end() }
+    if (name.startsWith('rpc/')) {
+      let body = ''
+      req.on('data', (d) => { body += d }).on('end', () => { server.counted.push(JSON.parse(body).p_endpoint); res.writeHead(204).end() })
+      return
+    }
     let rows = TABLES[name]
     if (!rows) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end('{"message":"no such table"}') }
     for (const [k, v] of url.searchParams) {
@@ -77,6 +81,7 @@ export function startMock(port = 0) {
     res.writeHead(200, { 'content-type': 'application/json', 'content-range': `0-${rows.length}/${total}` })
     res.end(req.method === 'HEAD' ? undefined : JSON.stringify(single ? rows[0] : rows))
   })
+  server.counted = [] // endpoint names sent to the usage counters
   return new Promise((ok) => server.listen(port, '127.0.0.1', () => ok(server)))
 }
 

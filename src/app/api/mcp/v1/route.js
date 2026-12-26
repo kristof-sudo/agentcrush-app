@@ -24,6 +24,7 @@ import { createClient } from '@supabase/supabase-js'
 import { findAgents } from '@/lib/agent-find'
 import { findByAddress } from '@/lib/agent-address'
 import { trackHit } from '@/lib/telemetry'
+import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { FLOOR } from '@/lib/stats'
 
@@ -1361,18 +1362,6 @@ function toolResult(id, name, result, rl) {
 // Newest first. Our tools only use features common to all of these (tools/list, tools/call, JSON responses).
 const SUPPORTED_PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 
-// Known personal-assistant / IDE MCP clients get their own bucket; everything else is 'other' (keeps the
-// telemetry table small and avoids logging arbitrary strings). Directory/liveness bots usually send their own name.
-const PERSONAL_CLIENTS = ['claude-code', 'claude-ai', 'claude', 'codex', 'openai', 'chatgpt', 'cursor', 'windsurf',
-  'vscode', 'visual-studio-code', 'copilot', 'cline', 'roo', 'goose', 'zed', 'hermes', 'openclaw', 'grok', 'gemini',
-  'continue', 'jetbrains', 'warp', 'lm-studio', 'msty', 'librechat', 'n8n']
-function mcpClientBucket(name) {
-  const n = String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
-  if (!n) return 'unknown'
-  const hit = PERSONAL_CLIENTS.find((c) => n === c || n.startsWith(c + '-') || (c.length >= 5 && n.startsWith(c)))
-  return hit ? `personal:${hit}` : 'other'
-}
-
 export async function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS })
 }
@@ -1387,7 +1376,7 @@ export async function GET(request) {
     api_version: 'v1',
     protocol: 'MCP',
     protocolVersion: '2024-11-05',
-    description: 'Read-only AI agent market intelligence. Evidence-ranked across 5 category rankings: model families, tokenized agents, service agents, developer agents, MCP servers. Live deployment, citation, on-chain, and adoption signals.',
+    description: 'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
     tools: TOOLS.map((t) => ({ name: t.name, description: t.description })),
     endpoint: 'POST https://agentcrush.xyz/api/mcp/v1',
     docs: 'https://agentcrush.xyz/developers/mcp',
@@ -1440,7 +1429,8 @@ export async function POST(request) {
     case 'tools/list':
       return jsonResult(id, { tools: LISTED_TOOLS }, rl, CACHE_TTL['tools/list'])
     case 'tools/call':
-      trackHit(`${surface}#${params?.name || 'unknown'}`, request, 'free_200')
+      // One plugin call can need several lookups here, so the assistant route counts its own calls.
+      if (surface === '/api/mcp/v1') trackHit(`${surface}#${params?.name || 'unknown'}:${mcpCaller(request, params)}`, request, 'free_200')
       return dispatchTool(id, params, rl)
     // Standard MCP optional methods. We expose no resources / prompts —
     // returning empty arrays is the correct response (rather than "method
