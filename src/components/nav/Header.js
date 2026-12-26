@@ -8,7 +8,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#0b0d14]/85 backdrop-blur-md">
       <Container>
-        <div className="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-6">
+        <div className="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-6 md:grid-cols-[auto_1fr]">
 
           {/* Logo */}
           <Link
@@ -23,7 +23,6 @@ export default function Header() {
           <nav className="hidden items-center justify-end gap-7 md:flex">
             {[
               { href: '/rankings', label: 'Rankings' },
-              { href: '/ghost-index', label: 'Ghost Index' },
               { href: '/methodology', label: 'Methodology' },
               { href: '/developers', label: 'Developers' },
               { href: '/blog', label: 'Research' },
