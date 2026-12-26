@@ -74,6 +74,7 @@ async function getGhosts() {
   const { data, error } = await sb
     .from('agents')
     .select('handle, display_name, github_stars_live, github_pushed_at, github_checked_at, last_event_at, primary_category, github_url')
+    .eq('status', 'active')
     .neq('tier', 'archived')
     .not('github_stars_live', 'is', null)
     .gte('github_stars_live', MIN_STARS)

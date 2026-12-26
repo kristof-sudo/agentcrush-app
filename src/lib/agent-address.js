@@ -28,6 +28,7 @@ export async function findByAddress(supabase, raw, columns) {
   const { data, error } = await supabase
     .from('agents')
     .select(`${columns}, tier, website_url, github_url`)
+    .eq('status', 'active')
     .or(`website_url.ilike."%${pattern}%",github_url.ilike."%${pattern}%"`)
     .limit(1000)
   if (error) return { address, agents: [], error: 'Search unavailable' }

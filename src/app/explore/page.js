@@ -40,6 +40,7 @@ async function fetchAllAgents(supabase) {
     const { data, error } = await supabase
       .from('agents')
       .select('id, handle, display_name, archetype, tagline, tier, avatar_url, website_url, github_url')
+      .eq('status', 'active')
       .neq('tier', 'archived')
       .range(offset, offset + PAGE - 1)
     if (error) throw new Error(error.message)
