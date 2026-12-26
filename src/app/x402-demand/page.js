@@ -9,7 +9,7 @@
  */
 
 import Link from 'next/link'
-import { demandLeaderboard } from '@/lib/x402demand'
+import { demandLeaderboard, DEMAND_METHODOLOGY } from '@/lib/x402demand'
 
 export const revalidate = 3600
 
@@ -52,6 +52,15 @@ const jsonLd = {
   },
 }
 
+const METHOD_ROWS = [
+  ['Coverage', 'coverage'],
+  ['Which services are included', 'sample'],
+  ['Payers', 'unique_payers'],
+  ['30d calls', 'calls_30d'],
+  ['Missing is not the same as inactive', 'disappearance_vs_inactivity'],
+  ['What the Base anchor covers', 'base_anchor'],
+]
+
 const nf = (n) => Number(n).toLocaleString('en-US')
 
 export default async function X402DemandPage() {
@@ -87,7 +96,7 @@ export default async function X402DemandPage() {
               <Stat label="Active operators" value={nf(operators.length)} />
               <Stat label="Resources scanned" value={nf(data.resources_scanned)} />
               <Stat label="Chains" value={nf((data.chain_breakdown || []).length)} />
-              <Stat label="Window" value={`${data.window_days}d`} />
+              <Stat label="Active within" value={`${data.window_days}d`} />
             </div>
 
             {data.chain_breakdown?.length > 0 && (
@@ -133,11 +142,24 @@ export default async function X402DemandPage() {
             </div>
 
             <p className="mt-6 text-[13px] text-[#7a8296] leading-relaxed">
-              <strong className="text-[#a3a9b8]">Payers</strong> = peak unique-wallet count across an
-              operator&apos;s endpoints (wallets recur, so they&apos;re not summed). Source: Coinbase CDP
-              Bazaar quality metrics. Machine-readable at{' '}
+              <strong className="text-[#a3a9b8]">Payers</strong> = unique paying wallets as reported by
+              Coinbase&apos;s CDP Bazaar (rolling 30 days), peak endpoint count per operator, not
+              customers. As of {data.bazaar_fetched_at ? `${data.bazaar_fetched_at.slice(0, 16).replace('T', ' ')} UTC` : 'unknown'}.
+              Machine-readable at{' '}
               <Link href="/api/x402/demand/v1" className="underline">/api/x402/demand/v1</Link>.
             </p>
+
+            <section className="mt-8 rounded-2xl border border-white/[0.08] bg-[#11141c] px-4 py-5 md:px-6">
+              <h2 className="text-[15px] font-medium text-[#eef0f5] mb-3">Methodology and limits</h2>
+              <dl className="space-y-3 text-[13px] leading-relaxed text-[#a3a9b8]">
+                {METHOD_ROWS.map(([label, key]) => (
+                  <div key={key}>
+                    <dt className="text-[#eef0f5]">{label}</dt>
+                    <dd>{DEMAND_METHODOLOGY[key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           </>
         )}
       </main>

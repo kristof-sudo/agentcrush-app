@@ -280,6 +280,26 @@ async function cachedBazaarIndex({ maxPages }) {
   return { ...value, fetched_at: new Date(entry.at).toISOString() }
 }
 
+/**
+ * Methodology and limits of the demand leaderboard, shared by /x402-demand and
+ * /api/x402/demand/v1 so both say the same thing (Playbook/08 §3 disclosures).
+ * Text only; changes no number.
+ */
+export const DEMAND_METHODOLOGY = {
+  coverage:
+    'Live view, not an archive. Each response reflects one fetch of the Coinbase CDP Bazaar index (as-of time in bazaar_fetched_at). AgentCrush has not archived these readings yet, so earlier readings are not stored and no history or trend is shown.',
+  sample:
+    'Only x402 resources listed in Coinbase\'s CDP Bazaar discovery index (x402 services not in the Bazaar are missing). Known testnets are excluded. A resource counts if Coinbase reports at least one paying wallet for it and its last call falls inside the activity window (window_days, default 14). Resources are grouped into operators by host name.',
+  unique_payers:
+    'Unique paying wallets as reported by Coinbase\'s CDP Bazaar (l30DaysUniquePayers, a rolling 30-day count per endpoint). For an operator we show the peak endpoint count. It is not operator-wide unique customers: we cannot de-duplicate wallets across endpoints, and a wallet is not a person or a business.',
+  calls_30d:
+    'Sum of Coinbase\'s reported 30-day call counts (l30DaysTotalCalls) across the operator\'s counted endpoints. Reported by Coinbase, not verified on-chain by AgentCrush; calls can include tests or the operator\'s own wallets.',
+  disappearance_vs_inactivity:
+    'An operator missing from the list may have had no call inside the window, fallen below the top N, or been removed from the Bazaar. We cannot tell these apart. No observed payment signal is not proof that a business stopped.',
+  base_anchor:
+    'The daily Base anchor (/api/verify) covers AgentCrush agent-index snapshots (agent ID, rank, score, liveness). It does not cover this demand data.',
+}
+
 /** Convenience: fetch + rank in one call. */
 export async function demandLeaderboard({ days = 14, top = 25, maxPages = 300, chain = null } = {}) {
   const { items, total, scanned, fetched_at } = await cachedBazaarIndex({ maxPages })
