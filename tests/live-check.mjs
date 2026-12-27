@@ -145,12 +145,13 @@ for (const broken of [async () => { throw new Error('down') }, () => new Promise
   assert.deepEqual([r.publisher.registry_name, r.record], ['com.notion/mcp', null], 'our database is down: the registry is asked instead')
 }
 
-// A paid service that only answers to POST must not be called missing after a GET.
+// On the first night paid services were asked with GET only, and one that only answers to POST isn't missing.
 const row = (kind, state) => describeService({ kind, service_key: `${kind}:a.example`, state, last_checked_on: '2026-12-27', days_checked: 1, days_working: 0 }, [{ day: '2026-12-27', state }])
 for (const state of [3, 4, 5]) assert.deepEqual([row('x402', state).checked, row('x402', state).recent_days, row('mcp', state).checked.days_checked], [null, undefined, 1])
 assert.deepEqual([1, 2, 6, 7].map((state) => row('x402', state).checked.result), ['working', 'login', 'unreachable', 'limited'])
 const later = describeService({ kind: 'x402', service_key: 'x402:a.example', state: 1, last_checked_on: '2026-12-28', days_checked: 2, days_working: 1 }, [{ day: '2026-12-28', state: 1 }, { day: '2026-12-27', state: 4 }])
 assert.deepEqual([later.checked.days_checked, later.recent_days.length], [1, 1], 'the day we asked the wrong way does not count')
+assert.equal(describeService({ kind: 'x402', service_key: 'x402:a.example', state: 4, last_checked_on: '2026-12-28', days_checked: 2, days_working: 1 }).checked.result, 'missing', 'later nights ask both ways, so their result is shown')
 
 // ── agents we track at the address; like the database, this table refuses columns it does not have ──
 const agentsTable = (rows) => ({ from: () => {

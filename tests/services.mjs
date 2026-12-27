@@ -12,7 +12,7 @@ import http from 'node:http'
 import { mcpService, serviceDayRoot, STATES as S, REASONS as R } from '../src/lib/serviceRecord.js'
 import { isPublicIp, request, setServers } from '../runtime/services/http.mjs'
 import { probe } from '../runtime/services/probes.mjs'
-import { runPolitely } from '../runtime/services/pool.mjs'
+import { providerOf, runPolitely } from '../runtime/services/pool.mjs'
 import { groupOffers, servicesOf } from '../runtime/services/sync.mjs'
 
 // ── identity ──
@@ -142,15 +142,24 @@ assert.equal((await request(`${base}/trap`, { ...opts, method: 'POST', body: '{}
   assert(cut.body.length < 400000)
 }
 
-// ── one call at a time per host, host limit, nobody forgotten ──
+// ── one call at a time per provider, daily limit, nobody forgotten ──
 {
   const items = [...Array(40)].map((_, i) => ({ host: `h${i % 4}`, i }))
   const busy = new Set(), done = []
   const r = await runPolitely(items, async (it) => {
     assert(!busy.has(it.host)); busy.add(it.host)
     await new Promise((ok) => setTimeout(ok, 1)); busy.delete(it.host); done.push(it.i)
-  }, { concurrency: 8, gapMs: 1, perHost: 7 })
+  }, { concurrency: 8, gapMs: 1, perProvider: 7 })
   assert.deepEqual([done.length, r.skipped, r.unvisited], [28, 12, 0])
+}
+
+// one provider with many subdomains shares one pace; customers of a shared platform don't
+assert.deepEqual(['a.useful.io', 'b.useful.io', 'x.shop.co.uk', 'me.workers.dev', 'a.me.workers.dev', '8.8.8.8'].map(providerOf), ['useful.io', 'useful.io', 'shop.co.uk', 'me.workers.dev', 'a.me.workers.dev', '8.8.8.8'])
+{
+  const items = [1, 2, 3, 4].map((i) => ({ host: `s${i}.useful.io` }))
+  let now = 0, most = 0
+  const r = await runPolitely(items, async () => { most = Math.max(most, ++now); await new Promise((ok) => setTimeout(ok, 2)); now-- }, { concurrency: 4, gapMs: 1, perProvider: 3 })
+  assert.deepEqual([most, r.skipped], [1, 1])
 }
 
 // ── fingerprint: anyone can repeat it from the published lines ──

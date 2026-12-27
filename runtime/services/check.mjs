@@ -5,7 +5,7 @@
  *   node runtime/services/check.mjs --dry-run|--write [--limit N] [--minutes 75] [--concurrency 64]
  *
  * - Longest-unchecked first, so whatever does not fit today comes first tomorrow.
- * - At most 600 services per host and day, one at a time, a second apart.
+ * - At most 600 services per provider (main domain) and day, one at a time, a second apart.
  * - A day's first reading stands. Running again the same day only adds services not yet checked.
  * - Our own network trouble must never be recorded as other people's downtime: before a batch is
  *   saved, well-known sites have to answer. If they do not, the batch is thrown away.
@@ -22,7 +22,7 @@ const CONTROLS = (process.env.SERVICE_CONTROL_URLS || 'https://registry.modelcon
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const FAILED = [STATES.error, STATES.unreachable, STATES.missing]
 
-export async function runCheck(db, { write, day, limit = Infinity, minutes = 75, concurrency = 64, gapMs = 1000, perHost = 600, opts = {}, retryAfterMs = 60000, controls = CONTROLS, waitMs = 30000, log = console.log } = {}) {
+export async function runCheck(db, { write, day, limit = Infinity, minutes = 75, concurrency = 64, gapMs = 1000, perProvider = 600, opts = {}, retryAfterMs = 60000, controls = CONTROLS, waitMs = 30000, log = console.log } = {}) {
   const t0 = Date.now()
   const started_at = new Date().toISOString()
   const deadline = t0 + minutes * 60000
@@ -89,19 +89,19 @@ export async function runCheck(db, { write, day, limit = Infinity, minutes = 75,
     // Waiting here keeps a slow database from filling the memory.
     if (buffer.length >= BATCH) await flush()
   }
-  const { skipped, unvisited } = await runPolitely(services, visit(false), { concurrency, gapMs, perHost, stop })
+  const { skipped, unvisited } = await runPolitely(services, visit(false), { concurrency, gapMs, perProvider, stop })
   if (again.length && !stop()) {
     await flush()
     await sleep(retryAfterMs)
     const seen = new Set()
-    await runPolitely(again.map(([s]) => s), async (s) => { seen.add(s.id); await visit(true)(s) }, { concurrency, gapMs, perHost, stop })
+    await runPolitely(again.map(([s]) => s), async (s) => { seen.add(s.id); await visit(true)(s) }, { concurrency, gapMs, perProvider, stop })
     // Out of time for the second try: leave these unrecorded, they come first tomorrow.
     dropped += again.length - seen.size
   } else dropped += again.length
   await flush()
   process.off('SIGTERM', onSignal)
 
-  const run = { listed, checked, counts, note: [aborted, skipped && `${skipped} over the host limit`, unvisited && `${unvisited} left for lack of time`, dropped && `${dropped} not recorded`, ipv6Only && `${ipv6Only} only on IPv6`].filter(Boolean).join('; ') || null }
+  const run = { listed, checked, counts, note: [aborted, skipped && `${skipped} over the limit per provider`, unvisited && `${unvisited} left for lack of time`, dropped && `${dropped} not recorded`, ipv6Only && `${ipv6Only} only on IPv6`].filter(Boolean).join('; ') || null }
   if (write) {
     await applyDay(day)
     // The day's totals come from the record itself: an earlier run today may have added to it.
