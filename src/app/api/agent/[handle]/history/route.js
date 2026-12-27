@@ -1,8 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { paid, paidPreflight } from '@/lib/x402Gate'
+import { readSnapshots, summarizeHistory } from '@/lib/agentHistory'
 
 export const runtime = 'nodejs'
+
+const DAYS = 30
 
 function ok(data) {
   return NextResponse.json(data, {
@@ -17,7 +20,7 @@ function err(message, status) {
 
 function getSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) return null
   return createClient(url, key)
 }
@@ -35,6 +38,7 @@ async function handler(_req, context) {
   const { data: agent, error: agentErr } = await supabase
     .from('agents')
     .select('id, handle, display_name, tier')
+    .eq('status', 'active')
     .ilike('handle', handle.trim())
     .maybeSingle()
 
@@ -46,68 +50,22 @@ async function handler(_req, context) {
     return err('Agent not found.', 404)
   }
 
-  const since = new Date()
-  since.setDate(since.getDate() - 30)
-
-  // Note: agent_daily_snapshots does not exist in this schema.
-  // History is sourced from the rankings table via computed_at timestamps.
-  const { data: rows, error: rankErr } = await supabase
-    .from('rankings')
-    .select('global_rank, score_total, computed_at')
-    .eq('agent_id', agent.id)
-    .gte('computed_at', since.toISOString())
-    .order('computed_at', { ascending: true })
-
-  if (rankErr) {
-    console.error('[history] rankings lookup error:', rankErr)
+  const { data: rows, error: rowsErr } = await readSnapshots(supabase, agent.id, DAYS)
+  if (rowsErr) {
+    console.error('[history] snapshot lookup error:', rowsErr)
     return err('Database error fetching history.', 500)
   }
 
-  // Deduplicate to one entry per calendar day — rows are ASC so later entries
-  // overwrite earlier ones for the same date, keeping the most recent per day.
-  const byDate = {}
-  for (const row of rows ?? []) {
-    const date = row.computed_at.slice(0, 10) // YYYY-MM-DD
-    byDate[date] = row
-  }
-
-  const history = Object.keys(byDate)
-    .sort()
-    .map((date) => {
-      const row = byDate[date]
-      return {
-        date,
-        rank:             row.global_rank      ?? null,
-        score_total:      row.score_total      ?? null,
-        weekly_delta:     0, // not stored per rankings entry; see agents.weekly_delta for current value
-      }
-    })
-
-  const first = history[0]                   ?? null
-  const last  = history[history.length - 1]  ?? null
-
-  const score30dAgo  = first?.score_total ?? 0
-  const scoreCurrent = last?.score_total  ?? 0
-
-  let trend = 'flat'
-  if (score30dAgo > 0) {
-    if (scoreCurrent > score30dAgo * 1.05)      trend = 'rising'
-    else if (scoreCurrent < score30dAgo * 0.95) trend = 'falling'
-  }
+  const { history, summary, note } = summarizeHistory(rows)
 
   return ok({
     handle: agent.handle,
     name:   agent.display_name,
     tier:   agent.tier ?? null,
+    window_days: DAYS,
     history,
-    summary: {
-      days_tracked:  history.length,
-      rank_30d_ago:  first?.rank ?? null,
-      rank_current:  last?.rank  ?? null,
-      score_30d_ago: score30dAgo,
-      score_current: scoreCurrent,
-      trend,
-    },
+    summary,
+    ...(note ? { note } : {}),
     source: `https://agentcrush.xyz/agent/${agent.handle}`,
   })
 }

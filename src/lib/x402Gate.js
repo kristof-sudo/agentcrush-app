@@ -174,7 +174,7 @@ const ROUTES = {
       },
     ],
     description:
-      'Rank and score history for an AI agent on AgentCrush. Daily snapshots including visibility, reputation, and weekly delta. Coverage varies by agent.',
+      'Rank and score history for an AI agent on AgentCrush: one row per recorded day of the last 30 days, and the trend once 7 days can be compared.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {
@@ -193,20 +193,15 @@ const ROUTES = {
               handle: 'example-agent',
               name: 'Example Agent',
               tier: 'evidence_ranked',
-              history: [
-                {
-                  date: '2026-04-01',
-                  rank: 2,
-                  score_total: 138,
-                  weekly_delta: 0,
-                },
-              ],
+              window_days: 30,
+              history: [{ date: '2027-02-28', rank: 120, score_total: 138 }],
               summary: {
-                days_tracked: 30,
-                rank_30d_ago: 2,
-                rank_current: 1,
-                score_30d_ago: 138,
-                score_current: 142,
+                days_recorded: 30,
+                compared_from: '2027-01-30',
+                rank_start: 122,
+                rank_current: 120,
+                score_start: 128,
+                score_current: 138,
                 trend: 'rising',
               },
               source: 'https://agentcrush.xyz/agent/example-agent',

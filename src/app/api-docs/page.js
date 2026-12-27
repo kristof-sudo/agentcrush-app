@@ -45,28 +45,25 @@ const ENDPOINTS = [
     method: 'GET',
     path: '/api/agent/{handle}/history',
     price: '$0.02',
-    description: 'Rank and score history over the last 30 days. One row per day with rank and score. Includes a 30-day trend summary. This endpoint exposes part of AgentCrush\'s time-series activity and ranking history.',
+    description: 'Rank and score for each recorded day of the last 30 days. The summary gives the trend once at least 7 days can be compared, and null before that.',
     responseExample: `{
-  "handle": "autogpt",
-  "name": "AutoGPT",
+  "handle": "example-agent",
+  "name": "Example Agent",
   "tier": "evidence_ranked",
+  "window_days": 30,
   "history": [
-    {
-      "date": "2026-04-21",
-      "rank": 2,
-      "score_total": 9220,
-      "weekly_delta": 0
-    }
+    { "date": "2027-02-28", "rank": 120, "score_total": 138 }
   ],
   "summary": {
-    "days_tracked": 1,
-    "rank_30d_ago": 2,
-    "rank_current": 2,
-    "score_30d_ago": 9220,
-    "score_current": 9220,
-    "trend": "flat"
+    "days_recorded": 30,
+    "compared_from": "2027-01-30",
+    "rank_start": 122,
+    "rank_current": 120,
+    "score_start": 128,
+    "score_current": 138,
+    "trend": "rising"
   },
-  "source": "https://agentcrush.xyz/agent/autogpt"
+  "source": "https://agentcrush.xyz/agent/example-agent"
 }`,
   },
   {
@@ -76,8 +73,8 @@ const ENDPOINTS = [
     price: '$0.005',
     description: 'Tier and verification state for a single agent — verified flag, claim status, and since when it is evidence-ranked. Lightweight status check.',
     responseExample: `{
-  "handle": "autogpt",
-  "name": "AutoGPT",
+  "handle": "example-agent",
+  "name": "Example Agent",
   "tier": "evidence_ranked",
   "verified": false,
   "claim_status": "unclaimed",
