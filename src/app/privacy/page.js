@@ -38,6 +38,13 @@ export default function PrivacyPage() {
             official MCP registry. The request comes from us and says nothing about you.</li>
           <li><b className="text-[#eef0f5] font-medium">Agent submissions.</b> If you submit an agent, we store the submitted details,
             any uploaded image and your email address, to review the submission and contact you about it.</li>
+          <li><b className="text-[#eef0f5] font-medium">Profile claims and feedback.</b> If you claim an agent&apos;s
+            profile, we store the contact and note you give. If you or your software send us feedback, we store the message,
+            the contact if you give one, the user-agent and a scrambled (hashed) form of the IP address, to prevent
+            abuse.</li>
+          <li><b className="text-[#eef0f5] font-medium">Checks between agents.</b> Our agent-to-agent check stores which agent was
+            checked, the result, and what the calling agent says about itself (such as its name, wallet address or payment
+            reference). The connector for AI assistants doesn&apos;t use this.</li>
           <li><b className="text-[#eef0f5] font-medium">Alerts and webhooks.</b> If you create an alert subscription, we store the
             agents you follow and your webhook URL to send the alerts.</li>
           <li><b className="text-[#eef0f5] font-medium">Payments.</b> Card payments are processed by Stripe; we never see your full card
@@ -45,6 +52,19 @@ export default function PrivacyPage() {
             reference). Crypto payments (x402) happen on a public blockchain; wallet addresses and transactions are public
             by nature.</li>
           <li><b className="text-[#eef0f5] font-medium">Email.</b> If you write to us, we keep the conversation to reply and follow up.</li>
+        </ul>
+
+        <H>How long we keep it</H>
+        <ul className="list-disc pl-5 space-y-2">
+          <li><b className="text-[#eef0f5] font-medium">Server logs:</b> 14 days, then deleted.</li>
+          <li><b className="text-[#eef0f5] font-medium">Questions from AI assistants:</b> not stored as such. Our counters keep only
+            the tool, the client application and the day. A request address can appear in the server logs for 14 days.</li>
+          <li><b className="text-[#eef0f5] font-medium">Submissions, claims, feedback, alerts and checks between agents:</b> until
+            we delete them. Nothing here is deleted automatically. We delete your personal data when you ask us to, unless
+            the law requires us to keep it. You can also delete an alert yourself.</li>
+          <li><b className="text-[#eef0f5] font-medium">Email:</b> until we delete it, or until you ask us to.</li>
+          <li><b className="text-[#eef0f5] font-medium">Payments:</b> as long as tax and accounting law requires. What is on a public
+            blockchain can&apos;t be deleted by us or anyone else.</li>
         </ul>
 
         <H>What we don&apos;t do</H>
