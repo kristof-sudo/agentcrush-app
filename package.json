@@ -10,6 +10,7 @@
     "test": "node tests/view-contracts.mjs",
     "test:rules": "node tests/verdict.mjs && node tests/activity.mjs && node tests/scoring-rules.mjs && node tests/agent-history.mjs",
     "test:services": "node tests/services.mjs",
+    "test:evidence": "node tests/evidence.mjs",
     "test:plugin": "node tools/build-plugin.mjs --check && node tests/assistant-mcp.mjs",
     "test:check": "node tests/live-check.mjs && node tests/tool-list.mjs && node tests/tool-search.mjs",
     "build:plugin": "node tools/build-plugin.mjs",
