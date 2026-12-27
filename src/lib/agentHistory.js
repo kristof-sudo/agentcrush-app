@@ -1,4 +1,5 @@
 import { comparableRows, RULE_CHANGE_NOTE } from './scoringRules.js'
+import { snapshotDb } from './snapshot-db.js'
 
 /** Fewer comparable days than this say nothing about a direction. The agent pages use the same number. */
 export const MIN_TREND_DAYS = 7
@@ -33,9 +34,9 @@ export function summarizeHistory(rows) {
 }
 
 /** The daily snapshots of one agent. The rankings table can't answer this: it holds only the latest row. */
-export function readSnapshots(db, agentId, days) {
+export async function readSnapshots(agentId, days) {
   const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10)
-  return db
+  return snapshotDb()
     .from('agent_snapshots')
     .select('snapshot_date, rank, score')
     .eq('agent_id', agentId)
