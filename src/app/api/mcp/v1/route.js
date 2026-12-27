@@ -26,6 +26,7 @@ import { findByAddress } from '@/lib/agent-address'
 import { trackHit, trackOutcome } from '@/lib/telemetry'
 import { classifyToolResult } from '@/lib/mcp-outcome'
 import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
+import { dualEra, LEGACY_PROTOCOLS } from '@/lib/mcp/dual-era'
 import { currentOffersSince } from '@/lib/bazaar-current'
 import { snapshotDb } from '@/lib/snapshot-db'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
@@ -1238,7 +1239,7 @@ async function tool_get_ecosystem_summary() {
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, MCP-Protocol-Version, Mcp-Method, Mcp-Name',
 }
 
 // Cache TTLs per method (seconds). 0 = no cache.
@@ -1362,7 +1363,8 @@ function toolResult(id, name, result, rl) {
 // ── Route handlers ────────────────────────────────────────────────────────────
 
 // Newest first. Our tools only use features common to all of these (tools/list, tools/call, JSON responses).
-const SUPPORTED_PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
+// 2026-07-28 and its server/discover are handled around this in src/lib/mcp/dual-era.js.
+const SUPPORTED_PROTOCOLS = LEGACY_PROTOCOLS
 
 export async function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS })
@@ -1386,7 +1388,9 @@ export async function GET(request) {
   }, { headers: buildHeaders(rl, 3600) })
 }
 
-export async function POST(request) {
+export const POST = dualEra(handlePost, SUPPORTED_PROTOCOLS)
+
+async function handlePost(request) {
   const ip = getIp(request)
   maybeGc()
   const rl = rateLimit(ip)

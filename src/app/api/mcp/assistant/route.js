@@ -10,6 +10,7 @@ import { ASSISTANT_INSTRUCTIONS, ASSISTANT_TOOLS, runAssistantTool } from '@/lib
 import { liveCheck } from '@/lib/live-check'
 import { lookupOwnRecord } from '@/lib/service-db'
 import { mcpCaller } from '@/lib/mcp/client'
+import { dualEra, LEGACY_PROTOCOLS } from '@/lib/mcp/dual-era'
 import { trackHit } from '@/lib/telemetry'
 
 export const dynamic = 'force-dynamic'
@@ -45,7 +46,9 @@ export async function GET(request) {
   }, { headers: { 'Access-Control-Allow-Origin': '*' } })
 }
 
-export async function POST(request) {
+export const POST = dualEra(handlePost, LEGACY_PROTOCOLS)
+
+async function handlePost(request) {
   const message = await request.clone().json().catch(() => null)
   const { id, method, params } = message || {}
 
