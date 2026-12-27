@@ -77,15 +77,24 @@ function describeReading(row, onProfile, shared, now) {
     else say.push(`The public OSV database lists no known security problem in ${what}, which doesn't prove that it is safe.`)
     if (s.earlier_version_listed_as_malicious) say.push('It lists an earlier version of that package as malicious.')
   }
-  return { upkeep, security, say }
+  return { upkeep, security, say, archived: typeof row.repo.archived === 'boolean' ? row.repo.archived : null }
+}
+
+/**
+ * Without a usable detailed reading, the daily activity job's reading still gives the stars and the last code change.
+ * It is taken straight from the address on the profile. It doesn't say whether the repository is archived, so that stays null.
+ */
+function dailyReading(name, daily, now) {
+  if (!name || !daily || !(now - Date.parse(daily.github_checked_at) <= MAX_AGE_DAYS * DAY)) return null
+  return { github_full_name: name, stars: daily.github_stars_live, pushed_at: daily.github_pushed_at, snapshot_time: daily.github_checked_at }
 }
 
 /** Turns the stored rows into the public answer. Null when there is nothing to show. */
-export function describeEvidence({ githubUrl, repo, downloads = [], reading = null, shared = false }, now = Date.now()) {
+export function describeEvidence({ githubUrl, repo, daily, downloads = [], reading = null, shared = false }, now = Date.now()) {
   // The worker reads the repository by a stored name. If that isn't the one on the profile, the reading is about another project.
   const onProfile = parseGithubRepo(githubUrl)
   const fresh = repo && now - Date.parse(repo.snapshot_time) <= MAX_AGE_DAYS * DAY
-  const r = fresh && (same(onProfile, repo.github_full_name) || same(onProfile, repo.full_name)) ? repo : null
+  const r = fresh && (same(onProfile, repo.github_full_name) || same(onProfile, repo.full_name)) ? repo : dailyReading(onProfile, daily, now)
   const packages = downloads
     .filter((d) => d.downloads > 0 && safe(d.package_name) && now - Date.parse(d.period_end) <= MAX_AGE_DAYS * DAY)
     .map((d) => ({ registry: d.registry, name: d.package_name, weekly_downloads: d.downloads, week_ending: d.period_end }))
@@ -96,7 +105,7 @@ export function describeEvidence({ githubUrl, repo, downloads = [], reading = nu
     name: safe(r.full_name) || safe(r.github_full_name),
     owner: safe(r.owner),
     owner_type: ['Organization', 'User'].includes(r.owner_type) ? r.owner_type.toLowerCase() : null,
-    archived: typeof r.archived === 'boolean' ? r.archived : null,
+    archived: typeof r.archived === 'boolean' ? r.archived : more?.archived ?? null,
     created_on: day(r.created_at),
     last_push_on: day(r.pushed_at),
     stars: Number.isFinite(r.stars) ? r.stars : null,
@@ -121,7 +130,7 @@ export function describeEvidence({ githubUrl, repo, downloads = [], reading = nu
   return { summary: say.join(' '), repository, packages, upkeep: more?.upkeep ?? null, security: more?.security ?? [] }
 }
 
-/** Fail-soft: a check without this block is still a check. */
+/** Fail-soft: a check without this block is still a check. `agent` needs id, github_url, github_pushed_at, github_checked_at and github_stars_live. */
 export async function evidenceOf(agent) {
   try {
     const db = snapshotDb()
@@ -138,7 +147,7 @@ export async function evidenceOf(agent) {
           .or(['', '/', '.git', '/tree/*'].map((end) => `github_url.ilike."https://github.com/${name.replace(/[_%\\]/g, '\\\\$&')}${end}"`).join(','))
         : { count: 0 },
     ])
-    return describeEvidence({ githubUrl: agent.github_url, repo: repo.data?.[0], downloads: downloads.data || [], reading: reading.data?.[0], shared: sharing.count > 0 })
+    return describeEvidence({ githubUrl: agent.github_url, repo: repo.data?.[0], daily: agent, downloads: downloads.data || [], reading: reading.data?.[0], shared: sharing.count > 0 })
   } catch {
     return null
   }

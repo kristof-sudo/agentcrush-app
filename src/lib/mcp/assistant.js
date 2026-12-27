@@ -77,7 +77,8 @@ const EVIDENCE_OUTPUT = {
   },
 }
 
-const CHECK_OUTPUT = {
+/** What the index says about one entry. Only the single check adds a live check of the address. */
+const INDEX_OUTPUT = {
   tracked: { type: 'boolean', description: 'false = it is not in the AgentCrush index, so there is no verdict. That means unknown, not bad.' },
   handle: { type: 'string' },
   name: nullable('string'),
@@ -93,8 +94,8 @@ const CHECK_OUTPUT = {
   checked_at: nullable('string'),
   profile_url: nullable('string'),
   suggestions: { type: 'array', items: { type: 'object' }, description: 'Tracked entries it may be instead, when there is no single match.' },
-  live_check: LIVE_OUTPUT,
 }
+const CHECK_OUTPUT = { ...INDEX_OUTPUT, live_check: LIVE_OUTPUT }
 const CHECK_REQUIRED = ['tracked', 'handle', 'decision', 'reason']
 
 export const ASSISTANT_TOOLS = [
@@ -144,7 +145,7 @@ export const ASSISTANT_TOOLS = [
   {
     name: 'compare_agents',
     title: 'Compare AI agents and tools',
-    description: 'Runs the same check on 2 to 5 AI agents or tool servers (MCP servers) and returns the results side by side. Use when the user is choosing between specific ones.',
+    description: 'Looks up 2 to 5 AI agents or tool servers (MCP servers) in the AgentCrush index and returns the stored results side by side. It reads only that index and contacts none of them. Use when the user is choosing between specific ones.',
     annotations,
     inputSchema: {
       type: 'object',
@@ -154,7 +155,7 @@ export const ASSISTANT_TOOLS = [
     },
     outputSchema: {
       type: 'object',
-      properties: { agents: { type: 'array', items: { type: 'object', properties: CHECK_OUTPUT, required: CHECK_REQUIRED } } },
+      properties: { agents: { type: 'array', items: { type: 'object', properties: INDEX_OUTPUT, required: CHECK_REQUIRED } } },
       required: ['agents'],
     },
   },
@@ -303,8 +304,8 @@ async function check(core, raw, live) {
   if (error) return { error }
   if (missing) {
     // When we do hold entries for it, those are the answer, not a live check.
-    const seen = live && why.startsWith(UNKNOWN) ? liveResult(await live(raw)) : null
-    return { ...missing, decision: null, reason: why, reason_codes: ['not_tracked'], live_check: seen }
+    const answer = { ...missing, decision: null, reason: why, reason_codes: ['not_tracked'] }
+    return live ? { ...answer, live_check: why.startsWith(UNKNOWN) ? liveResult(await live(raw)) : null } : answer
   }
   return {
     tracked: true,

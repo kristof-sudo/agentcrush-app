@@ -43,7 +43,7 @@ export default function AlertSubscribe({ handles = [] }) {
         Push alerts — webhook
       </h2>
       <p style={{ fontSize: 12, color: 'rgba(226,232,240,0.4)', marginBottom: 12 }}>
-        We check hourly and POST signed alerts (deaths, resurrections, rank moves, promotions)
+        We check hourly and POST signed alerts (deaths, rank moves, promotions)
         for your {handles.length} watched agent{handles.length === 1 ? '' : 's'} to your endpoint.
         HTTPS only; payloads carry an HMAC signature you can verify.
       </p>

@@ -31,7 +31,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     .from('agents')
     .select(`
       id, handle, display_name, bio, primary_category, tier,
-      github_pushed_at, github_checked_at, last_event_at, claim_status, verified,
+      github_pushed_at, github_checked_at, github_stars_live, last_event_at, claim_status, verified,
       identity_type, payment_rails_supported, website_url, github_url,
       x_handle, weekly_delta
     `)
