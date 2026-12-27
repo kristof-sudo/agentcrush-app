@@ -50,7 +50,7 @@ export function describeService(s, allDays = [], names = []) {
           meaning: MEANING[s.kind][state] || MEANING.any[state],
           same_result_since: s.state_since,
           last_working_day: s.last_working_on,
-          days_checked: s.days_checked,
+          days_checked: s.days_checked - (allDays.length - days.length),
           days_working: s.days_working,
         }
       : null,
