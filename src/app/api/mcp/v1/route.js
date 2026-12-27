@@ -628,7 +628,7 @@ function tolerant(schema) {
   if (out.items) out.items = tolerant(out.items)
   return out
 }
-const LISTED_TOOLS = TOOLS.map((t) => ({ ...t, outputSchema: { ...tolerant(t.outputSchema), type: 'object' } }))
+const LISTED_TOOLS = TOOLS.map((t) => ({ ...t, annotations: { title: t.title, ...t.annotations }, outputSchema: { ...tolerant(t.outputSchema), type: 'object' } }))
 
 // ── Tool implementations ──────────────────────────────────────────────────────
 
