@@ -4,7 +4,7 @@ Allow: /
 Disallow: /mission-control
 Disallow: /admin
 Disallow: /_next/static/
-Disallow: /api/og/
+# Link pictures (/api/og/) stay open here: X and others read this group.
 Disallow: /api/agent-feedback
 
 # Search indexers skip the JSON endpoints (crawl budget). Everyone else,

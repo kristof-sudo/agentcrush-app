@@ -505,13 +505,13 @@ export async function generateMetadata({ params }) {
       type: 'profile',
       siteName: 'AgentCrush',
       url: agentUrl,
-      images: [{ url: ogImageUrl, width: 1200, height: 800, alt: `${name} on AgentCrush` }],
+      images: [{ url: `${ogImageUrl}?shape=wide`, width: 1200, height: 630, alt: `${name} on AgentCrush` }],
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description: description.slice(0, 160),
-      images: [ogImageUrl],
+      images: [`${ogImageUrl}?shape=wide`],
     },
     other: {
       'fc:miniapp': miniappEmbed,

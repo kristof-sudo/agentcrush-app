@@ -35,14 +35,14 @@ export const metadata = {
     description: 'Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
     url: 'https://agentcrush.xyz',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH', width: 1200, height: 630, alt: 'AgentCrush — The background check for AI agents' }],
+    images: [{ url: 'https://agentcrush.xyz/og-default.png', width: 1200, height: 630, alt: 'AgentCrush — The background check for AI agents' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'AgentCrush — The background check for AI agents',
     description: 'Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?',
-    images: ['https://agentcrush.xyz/api/og?title=The%20background%20check%20for%20AI%20agents&kicker=AGENTCRUSH'],
+    images: ['https://agentcrush.xyz/og-default.png'],
   },
   other: {
     'fc:miniapp': JSON.stringify({
