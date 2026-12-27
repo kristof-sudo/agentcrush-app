@@ -26,12 +26,21 @@ const same = (a, b) => Boolean(a && b) && a.toLowerCase() === b.toLowerCase()
 const words = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const count = (n) => n.toLocaleString('en-US')
 
+/**
+ * Without a usable detailed reading, the daily activity job's reading still gives the stars and the last code change.
+ * It is taken straight from the address on the profile. It doesn't say whether the repository is archived, so that stays null.
+ */
+function dailyReading(name, daily, now) {
+  if (!name || !daily || !(now - Date.parse(daily.github_checked_at) <= MAX_AGE_DAYS * DAY)) return null
+  return { github_full_name: name, stars: daily.github_stars_live, pushed_at: daily.github_pushed_at, snapshot_time: daily.github_checked_at }
+}
+
 /** Turns the stored rows into the public answer. Null when there is nothing to show. */
-export function describeEvidence({ githubUrl, repo, downloads = [] }, now = Date.now()) {
+export function describeEvidence({ githubUrl, repo, daily, downloads = [] }, now = Date.now()) {
   // The worker reads the repository by a stored name. If that isn't the one on the profile, the reading is about another project.
   const onProfile = parseGithubRepo(githubUrl)
   const fresh = repo && now - Date.parse(repo.snapshot_time) <= MAX_AGE_DAYS * DAY
-  const r = fresh && (same(onProfile, repo.github_full_name) || same(onProfile, repo.full_name)) ? repo : null
+  const r = fresh && (same(onProfile, repo.github_full_name) || same(onProfile, repo.full_name)) ? repo : dailyReading(onProfile, daily, now)
   const packages = downloads
     .filter((d) => d.downloads > 0 && safe(d.package_name) && now - Date.parse(d.period_end) <= MAX_AGE_DAYS * DAY)
     .map((d) => ({ registry: d.registry, name: d.package_name, weekly_downloads: d.downloads, week_ending: d.period_end }))
@@ -65,7 +74,7 @@ export function describeEvidence({ githubUrl, repo, downloads = [] }, now = Date
   return { summary: say.join(' '), repository, packages }
 }
 
-/** Fail-soft: a check without this block is still a check. */
+/** Fail-soft: a check without this block is still a check. `agent` needs id, github_url, github_pushed_at, github_checked_at and github_stars_live. */
 export async function evidenceOf(agent) {
   try {
     const db = snapshotDb()
@@ -76,7 +85,7 @@ export async function evidenceOf(agent) {
         .eq('agent_id', agent.id).eq('download_window', 'weekly').eq('mapping_status', 'high_auto')
         .order('downloads', { ascending: false }).limit(3),
     ])
-    return describeEvidence({ githubUrl: agent.github_url, repo: repo.data?.[0], downloads: downloads.data || [] })
+    return describeEvidence({ githubUrl: agent.github_url, repo: repo.data?.[0], daily: agent, downloads: downloads.data || [] })
   } catch {
     return null
   }

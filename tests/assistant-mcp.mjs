@@ -124,7 +124,9 @@ try {
     assert.deepEqual([closed.decision, closed.active_last_30_days], ['caution', true])
     assert.ok(closed.reason_codes.includes('repository_archived'))
     assert.match(closed.reason, /makers have archived/)
-    assert.equal((await call('verify_counterparty', { handle: 'new-agent' })).structuredContent.evidence, null)
+    const light = (await call('verify_counterparty', { handle: 'new-agent' })).structuredContent.evidence
+    assert.deepEqual([light.repository.stars, light.repository.archived], [996, null], 'only the daily reading: stars, and nothing about archiving')
+    assert.equal((await call('verify_counterparty', { handle: 'silent-agent' })).structuredContent.evidence, null)
   })
   await test('something we do not track gets live facts, without a verdict or a price', async () => {
     const schema = tools.find((t) => t.name === 'verify_counterparty').outputSchema
@@ -174,6 +176,10 @@ try {
   await test('bad input gives a useful error', async () => {
     assert.match((await call('verify_counterparty', {})).content[0].text, /handle is required/)
     assert.match((await call('compare_agents', { handles: ['a'] })).content[0].text, /2 to 5/)
+    // comparing reads the index only, so it neither makes nor announces a live check
+    const compared = (await call('compare_agents', { handles: [known, 'https://nobody.example.net/mcp'] })).structuredContent.agents
+    assert.equal(compared[1].tracked, false)
+    assert.ok(!/live_check/.test(JSON.stringify([compared, tools.find((t) => t.name === 'compare_agents')])))
     assert.match((await call('get_agent_history', { handle: known, date: 'yesterday' })).content[0].text, /YYYY-MM-DD/)
   })
   await test('a share or trend is only given with at least 7 days behind it', async () => {
