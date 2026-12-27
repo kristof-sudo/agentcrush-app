@@ -176,6 +176,10 @@ try {
   await test('bad input gives a useful error', async () => {
     assert.match((await call('verify_counterparty', {})).content[0].text, /handle is required/)
     assert.match((await call('compare_agents', { handles: ['a'] })).content[0].text, /2 to 5/)
+    // comparing reads the index only, so it neither makes nor announces a live check
+    const compared = (await call('compare_agents', { handles: [known, 'https://nobody.example.net/mcp'] })).structuredContent.agents
+    assert.equal(compared[1].tracked, false)
+    assert.ok(!/live_check/.test(JSON.stringify([compared, tools.find((t) => t.name === 'compare_agents')])))
     assert.match((await call('get_agent_history', { handle: known, date: 'yesterday' })).content[0].text, /YYYY-MM-DD/)
   })
   await test('a share or trend is only given with at least 7 days behind it', async () => {
