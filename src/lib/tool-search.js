@@ -2,13 +2,14 @@
  * "Give me one that works": tools for a job that answered in our nightly check, night after night.
  *
  * It never says which is best, because we don't run tools, and nobody can pay for a place. The order is public:
- *   1. how many of the asked words are in the tool's name, and how much of the name they are
+ *   1. how many of the asked words are in the tool's name
  *   2. publishers whose own name is one of the words, so that GitHub's tool comes before others called "GitHub".
  *      It proves nothing: anyone can own a domain with a known name in it.
- *   3. how many of the words are in the description
- *   4. the share of nights on which it answered
- *   5. publishers who proved control of the domain the tool runs on
- *   6. longest listed in the official registry
+ *   3. how much of the name the words are
+ *   4. how many of the words are in the description
+ *   5. the share of nights on which it answered
+ *   6. publishers who proved control of the domain the tool runs on
+ *   7. longest listed in the official registry
  * One result per host and per publisher, so that nobody can fill the list with copies.
  *
  * Names and descriptions are written by strangers and end up in front of an AI assistant, so they are only
@@ -103,14 +104,15 @@ export async function findTools(db, words, { exclude = null, minNights = MIN_NIG
       const listed = namesOf.get(r.service_key) || []
       const e = entry(r, listed.map((l) => l.native_id))
       const inName = hits(r.name, words)
+      const name = wordsOf(r.name)
       return {
         r, e, inName, inText: hits(r.description, words),
-        exact: inName / Math.max(wordsOf(r.name).length, inName, 1),
+        exact: name.filter((w) => words.includes(w)).length / Math.max(name.length, 1), // whole words: "notionscheduler" is not "notion"
         named: Boolean(e.publisher) && words.includes(ownName(e.publisher)),
         since: Math.min(...listed.map((l) => Date.parse(l.listed_at)).filter(Number.isFinite), Date.parse(r.first_listed_at)),
       }
     })
-    .sort((a, b) => b.inName - a.inName || b.exact - a.exact || b.named - a.named || b.inText - a.inText
+    .sort((a, b) => b.inName - a.inName || b.named - a.named || b.exact - a.exact || b.inText - a.inText
       || b.e.nights_answered / b.e.nights_checked - a.e.nights_answered / a.e.nights_checked
       || b.e.runs_on_publisher_domain - a.e.runs_on_publisher_domain
       || a.since - b.since || a.r.id - b.r.id)

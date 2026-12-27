@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic'
 
 const PATH = '/api/tools/find/v1'
 const ENDPOINT = `https://agentcrush.xyz${PATH}`
-const ORDER = 'Words in the name first and how much of the name they are, then publishers with that name, then words in the description, then the share of nights it answered, then publishers who proved control of the domain it runs on, then the longest listed. One per host and publisher. A publisher with a known name is not proof that it is the original. Nobody can pay for a place, and this is not a ranking by quality.'
+const ORDER = 'Words in the name first, then publishers with that name, then how much of the name the words are, then words in the description, then the share of nights it answered, then publishers who proved control of the domain it runs on, then the longest listed. One per host and publisher. A publisher with a known name is not proof that it is the original. Nobody can pay for a place, and this is not a ranking by quality.'
 const NOT_CHECKED = 'Whether it does the job well, whether its answers are correct, and whether it is safe with private data. We never ran these tools.'
 
 export async function OPTIONS() { return corsPreflight() }
