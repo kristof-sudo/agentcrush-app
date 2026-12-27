@@ -475,6 +475,7 @@ const TOOLS = [
         name:      { type: 'string' },
         decision:  { type: 'string', enum: ['proceed', 'caution', 'reject'] },
         reason:    { type: 'string' },
+        evidence:  { type: ['object', 'null'], description: 'Dated public facts we hold: summary, repository (owner account, created_on, stars, license, latest release, archived by its makers) and packages (weekly downloads). Not a quality score. null if none.' },
         trust:     { type: 'object', description: 'score, tier, verified, rank.' },
         liveness:  { type: 'object', description: 'alive (30d activity window), last_code_or_event_signal_at.' },
         checked_at:{ type: 'string' },
@@ -591,7 +592,7 @@ const TOOLS = [
       properties: {
         query: { type: 'string' },
         filters: { type: 'object' },
-        total_matches: { type: 'integer' },
+        total_matches: { type: 'integer', description: 'Matches among the 1,000 entries with the most GitHub stars that contain the longest asked word.' },
         candidates: {
           type: 'array',
           items: {
