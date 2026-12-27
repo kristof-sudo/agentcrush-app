@@ -4,6 +4,20 @@ export const metadata = {
   title: 'Corrections · AgentCrush',
   description: 'Mistakes in what AgentCrush published: what was wrong, what it affected and what we changed.',
   alternates: { canonical: 'https://agentcrush.xyz/corrections' },
+  openGraph: {
+    title: 'What AgentCrush got wrong',
+    description: 'Mistakes in what we published: what was wrong, what it affected and what we changed.',
+    url: 'https://agentcrush.xyz/corrections',
+    siteName: 'AgentCrush',
+    type: 'website',
+    images: [{ url: 'https://agentcrush.xyz/og/corrections.png', width: 1200, height: 630, alt: 'What we got wrong' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'What AgentCrush got wrong',
+    description: 'Mistakes in what we published: what was wrong, what it affected and what we changed.',
+    images: ['https://agentcrush.xyz/og/corrections.png'],
+  },
 }
 
 const SERIF = { fontFamily: 'var(--font-newsreader), Georgia, serif' }

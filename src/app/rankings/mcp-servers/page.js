@@ -7,14 +7,14 @@ export const metadata = {
     description: 'MCP servers ranked by GitHub stars and recent code activity.',
     url: 'https://agentcrush.xyz/rankings/mcp-servers',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=MCP%20Server%20Rankings&kicker=MCP&subtitle=GitHub%20stars%20and%20recent%20code%20activity', width: 1200, height: 630, alt: 'MCP Server Rankings — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/rankings-mcp-servers.png', width: 1200, height: 630, alt: 'MCP Server Rankings — AgentCrush' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'MCP Server Rankings · AgentCrush',
     description: 'MCP servers ranked by GitHub stars and recent code activity.',
-    images: ['https://agentcrush.xyz/api/og?title=MCP%20Server%20Rankings&kicker=MCP&subtitle=GitHub%20stars%20and%20recent%20code%20activity'],
+    images: ['https://agentcrush.xyz/og/rankings-mcp-servers.png'],
   },
 }
 
