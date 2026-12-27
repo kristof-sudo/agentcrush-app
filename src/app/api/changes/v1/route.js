@@ -3,7 +3,7 @@
  *
  * "What changed today" — the daily diff of the AgentCrush index.
  * Rank movers (day-over-day), new agents indexed, tier promotions,
- * deaths (30-day liveness window expired) and resurrections.
+ * and deaths (30-day liveness window expired).
  *
  * Query params:
  *   ?days=N   — window in days, 1–7 (default 1)
@@ -14,6 +14,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { NOT_REPORTED, reportedOnly } from '@/lib/changes'
 import { trackHit } from '@/lib/telemetry'
 
 export const runtime = 'nodejs'
@@ -44,9 +45,9 @@ export async function GET(req) {
   const since = new Date(Date.now() - days * 86400000).toISOString()
 
   try {
-    const { data, error } = await db()
+    const { data, error } = await reportedOnly(db()
       .from('changes_today_v1')
-      .select('change_type, handle, display_name, primary_category, tier, detail, happened_at')
+      .select('change_type, handle, display_name, primary_category, tier, detail, happened_at'))
       .gte('happened_at', since)
       .order('happened_at', { ascending: false })
       .limit(500)
@@ -66,8 +67,9 @@ export async function GET(req) {
       {
         window_days: days,
         as_of: new Date().toISOString(),
-        counts: Object.fromEntries(TYPES.map((t) => [t, changes[t].length])),
+        counts: Object.fromEntries(TYPES.map((t) => [t, t in NOT_REPORTED ? null : changes[t].length])),
         changes,
+        not_reported: NOT_REPORTED,
         methodology: 'https://agentcrush.xyz/methodology',
         source: 'https://agentcrush.xyz/changes',
       },
