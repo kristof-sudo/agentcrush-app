@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'paid-examples-real-agent-2026',
+    title: 'Examples of our paid checks showed wrong facts about CrewAI',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The example answers in our paid offers used the name CrewAI with values that were not its real ones. Three of them said that CrewAI had claimed its profile, and two that we had verified it. Neither is true. The $0.005 status answer also called the day an agent became evidence-ranked "last_updated".',
+    affected: 'The price offers of our paid x402 endpoints and their listing in the Coinbase Bazaar, since 3 December 2026 at the latest.',
+    change: 'The examples now show a made-up agent called Example Agent. The date is now called evidence_ranked_since, and read_at says when we read the facts. The Coinbase listing can show the old example until it reads our offer again.',
+    record: null,
+  },
+  {
     id: 'paid-services-get-only-2026',
     title: 'Working paid services were shown as missing or failing',
     from: '2026-12-27',

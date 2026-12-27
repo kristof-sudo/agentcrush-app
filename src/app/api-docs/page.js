@@ -74,14 +74,16 @@ const ENDPOINTS = [
     method: 'GET',
     path: '/api/agent/{handle}/verification-status',
     price: '$0.005',
-    description: 'Tier and verification state for a single agent — verified flag, claim status, and last tier update. Lightweight status check.',
+    description: 'Tier and verification state for a single agent — verified flag, claim status, and since when it is evidence-ranked. Lightweight status check.',
     responseExample: `{
   "handle": "autogpt",
   "name": "AutoGPT",
   "tier": "evidence_ranked",
   "verified": false,
   "claim_status": "unclaimed",
-  "last_updated": "2026-04-22T00:00:00Z",
+  "erc8004_registered": false,
+  "evidence_ranked_since": "2026-04-22T00:00:00Z",
+  "read_at": "2026-12-27T12:00:00Z",
   "source": "agentcrush"
 }`,
   },
