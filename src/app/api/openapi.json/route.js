@@ -167,7 +167,7 @@ export async function GET() {
         get: {
           tags: ['trust', 'paid'],
           summary: 'Verification status - $0.005 x402 or Pro key',
-          description: 'Tier, verified flag, claim status.',
+          description: 'Tier, verified flag, claim status, ERC-8004 registration, evidence_ranked_since (null when it is not evidence-ranked) and read_at.',
           operationId: 'getVerificationStatus',
           security: [{ ApiKeyAuth: [] }, {}],
           parameters: [

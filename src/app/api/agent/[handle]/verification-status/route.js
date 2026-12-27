@@ -69,7 +69,8 @@ async function handler(_req, context) {
     verified:          agent.verified === true,
     claim_status:      agent.claim_status ?? null,
     erc8004_registered: erc8004Registered,
-    last_updated:      agent.tier_promoted_at ?? null,
+    evidence_ranked_since: agent.tier === 'evidence_ranked' ? agent.tier_promoted_at ?? null : null,
+    read_at:           new Date().toISOString(),
     source:            'agentcrush',
   })
 }

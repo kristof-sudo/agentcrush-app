@@ -21,6 +21,8 @@ Do not use it for people, companies, ordinary libraries or ordinary websites.
 2. **None yet:** call `find_agents` with one keyword for the job (`q`). Then check the one the user prefers.
 3. **Choosing between several:** call `compare_agents` with 2 to 5 names or addresses.
 4. **Track record:** call `get_agent_history` when the stakes are high or the user asks how it has done over time.
+   If `trend` or `active_days_pct` is null, say there is not enough comparable history yet. Don't compare
+   ranks yourself across a rule change that the `note` mentions.
 
 ## How to read the answer
 - `proceed`: fine to continue. This is evidence, not a guarantee.
