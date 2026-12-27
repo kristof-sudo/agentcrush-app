@@ -12,6 +12,9 @@
 import { serviceDayRoot } from '../../src/lib/serviceRecord.js'
 import { arg, connect, mode, must, pages, today } from './db.mjs'
 
+/** On 27 December 2026, the first night, paid services were asked with GET only. That day is not fingerprinted. */
+const FIRST_DAY = '2026-12-28'
+
 async function sendOnChain(root) {
   if (process.env.ANCHOR_SERVICES_ENABLED !== '1') { console.log('[services-anchor] on-chain skipped: ANCHOR_SERVICES_ENABLED is not 1'); return null }
   const { CdpClient } = await import('@coinbase/cdp-sdk')
@@ -46,15 +49,16 @@ export async function anchorDay(db, day, { write, onchain = false, send = sendOn
 }
 
 /** Past days with a run but no fingerprint yet, oldest first, so one failed night is caught up. */
-export async function openDays(db) {
-  const last = must(await db.from('service_anchors').select('day').order('day', { ascending: false }).limit(1))[0]?.day || '1970-01-01'
-  return must(await db.from('service_runs').select('day').gt('day', last).lt('day', today()).or('checked.is.null,checked.gt.0').order('day').limit(60)).map((r) => r.day)
+export async function openDays(db, first = FIRST_DAY) {
+  const last = must(await db.from('service_anchors').select('day').order('day', { ascending: false }).limit(1))[0]?.day || ''
+  return must(await db.from('service_runs').select('day').gte('day', first).gt('day', last || '1970-01-01').lt('day', today()).or('checked.is.null,checked.gt.0').order('day').limit(60)).map((r) => r.day)
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const write = mode()
   let failed = false
   const db = connect()
+  if (arg('date') && arg('date') < FIRST_DAY) throw new Error(`the fingerprinted record starts on ${FIRST_DAY}`)
   const days = arg('date') ? [arg('date')] : await openDays(db)
   if (!days.length) console.log('[services-anchor] nothing to fingerprint')
   for (const day of days) {

@@ -2,10 +2,11 @@
 /**
  * check.mjs: contacts every listed service once a day and records what came back.
  *
- *   node runtime/services/check.mjs --dry-run|--write [--limit N] [--minutes 75] [--concurrency 64]
+ *   node runtime/services/check.mjs --dry-run|--write [--limit N] [--minutes 75] [--concurrency 64] [--kind mcp|x402]
+ *   node runtime/services/check.mjs --dry-run --hosts a.example,b.example   tries these now and prints what each says
  *
  * - Longest-unchecked first, so whatever does not fit today comes first tomorrow.
- * - At most 600 services per host and day, one at a time, a second apart.
+ * - At most 600 services per provider (main domain) and day, one at a time, a second apart.
  * - A day's first reading stands. Running again the same day only adds services not yet checked.
  * - Our own network trouble must never be recorded as other people's downtime: before a batch is
  *   saved, well-known sites have to answer. If they do not, the batch is thrown away.
@@ -22,7 +23,7 @@ const CONTROLS = (process.env.SERVICE_CONTROL_URLS || 'https://registry.modelcon
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const FAILED = [STATES.error, STATES.unreachable, STATES.missing]
 
-export async function runCheck(db, { write, day, limit = Infinity, minutes = 75, concurrency = 64, gapMs = 1000, perHost = 600, opts = {}, retryAfterMs = 60000, controls = CONTROLS, waitMs = 30000, log = console.log } = {}) {
+export async function runCheck(db, { write, day, kind, hosts, limit = Infinity, minutes = 75, concurrency = 64, gapMs = 1000, perProvider = 600, opts = {}, retryAfterMs = 60000, controls = CONTROLS, waitMs = 30000, log = console.log } = {}) {
   const t0 = Date.now()
   const started_at = new Date().toISOString()
   const deadline = t0 + minutes * 60000
@@ -46,16 +47,21 @@ export async function runCheck(db, { write, day, limit = Infinity, minutes = 75,
 
   const services = []
   let listed = 0
-  for await (const rows of pages(db, 'service_registry', 'id, kind, host, transport, probe_urls, state, last_checked_on', { filter: (q) => q.is('delisted_at', null) })) {
+  for await (const rows of pages(db, 'service_registry', 'id, kind, host, transport, probe_urls, stats, state, last_checked_on', { filter: (q) => {
+    q = q.is('delisted_at', null)
+    if (kind) q = q.eq('kind', kind)
+    return hosts ? q.in('host', hosts) : q
+  } })) {
     listed += rows.length
-    for (const r of rows) if (r.last_checked_on !== day) services.push(r)
+    for (const r of rows) if (hosts || r.last_checked_on !== day) services.push(r)
   }
   services.sort((a, b) => (a.last_checked_on || '').localeCompare(b.last_checked_on || '') || a.id - b.id)
   if (services.length > limit) services.length = limit
   log(`[check] ${day}: ${listed} listed, ${services.length} to check`)
 
   const counts = {}
-  let checked = 0, dropped = 0, ipv6Only = 0
+  let checked = 0, dropped = 0, ipv6Only = 0, unclear = 0
+  const tookPost = new Set()
   let buffer = []
   let saving = Promise.resolve()
 
@@ -82,26 +88,30 @@ export async function runCheck(db, { write, day, limit = Infinity, minutes = 75,
 
   const again = []
   const visit = (final) => async (s) => {
-    const r = await probe(s, opts)
+    const found = await probe(s, opts)
+    if (hosts) log(`[check] ${s.kind} ${s.host}: ${found ? `${STATE_NAMES[found.state]} ${found.http_status ?? ''}` : 'only a POST could tell'}`)
+    if (!found) { unclear++; return }
+    const { took_post, ...r } = found
+    if (took_post) tookPost.add(s.host)
     if (r.reason === REASONS.no_ipv6) { ipv6Only++; return } // we cannot reach it, which says nothing about it
     if (!final && s.state === STATES.working && FAILED.includes(r.state)) { again.push([s, r]); return }
     buffer.push({ service_id: s.id, ...r })
     // Waiting here keeps a slow database from filling the memory.
     if (buffer.length >= BATCH) await flush()
   }
-  const { skipped, unvisited } = await runPolitely(services, visit(false), { concurrency, gapMs, perHost, stop })
+  const { skipped, unvisited } = await runPolitely(services, visit(false), { concurrency, gapMs, perProvider, stop })
   if (again.length && !stop()) {
     await flush()
     await sleep(retryAfterMs)
     const seen = new Set()
-    await runPolitely(again.map(([s]) => s), async (s) => { seen.add(s.id); await visit(true)(s) }, { concurrency, gapMs, perHost, stop })
+    await runPolitely(again.map(([s]) => s), async (s) => { seen.add(s.id); await visit(true)(s) }, { concurrency, gapMs, perProvider, stop })
     // Out of time for the second try: leave these unrecorded, they come first tomorrow.
     dropped += again.length - seen.size
   } else dropped += again.length
   await flush()
   process.off('SIGTERM', onSignal)
 
-  const run = { listed, checked, counts, note: [aborted, skipped && `${skipped} over the host limit`, unvisited && `${unvisited} left for lack of time`, dropped && `${dropped} not recorded`, ipv6Only && `${ipv6Only} only on IPv6`].filter(Boolean).join('; ') || null }
+  const run = { listed, checked, counts, note: [aborted, skipped && `${skipped} over the limit per provider`, unvisited && `${unvisited} left for lack of time`, dropped && `${dropped} not recorded`, ipv6Only && `${ipv6Only} only on IPv6`, unclear && `${unclear} only a POST could tell`].filter(Boolean).join('; ') || null }
   if (write) {
     await applyDay(day)
     // The day's totals come from the record itself: an earlier run today may have added to it.
@@ -113,12 +123,15 @@ export async function runCheck(db, { write, day, limit = Infinity, minutes = 75,
     }
     must(await db.from('service_runs').update({ ...run, counts: total, checked: Object.values(total).reduce((a, b) => a + b, 0), finished_at: aborted ? null : new Date().toISOString() }).eq('day', day))
   }
+  if (tookPost.size) log(`[check] accepted an empty POST without a price, add to NO_POST in probes.mjs: ${[...tookPost].join(', ')}`)
   log(`[check] ${write ? 'saved' : 'DRY RUN'}: ${checked} checked in ${Math.round((Date.now() - t0) / 1000)} s, second try for ${again.length}, ${JSON.stringify(counts)}${run.note ? `, ${run.note}` : ''}`)
   return { ...run, aborted, retried: again.length }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const write = mode()
-  const r = await runCheck(connect(), { write, day: today(), limit: Number(arg('limit', Infinity)), minutes: Number(arg('minutes', 75)), concurrency: Number(arg('concurrency', 64)) })
+  const hosts = arg('hosts')?.split(',')
+  if (hosts && write) throw new Error('--hosts only works with --dry-run')
+  const r = await runCheck(connect(), { write, kind: arg('kind'), hosts, day: today(), limit: Number(arg('limit', Infinity)), minutes: Number(arg('minutes', 75)), concurrency: Number(arg('concurrency', 64)) })
   process.exit(r.aborted ? 1 : 0)
 }

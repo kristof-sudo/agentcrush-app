@@ -72,10 +72,11 @@ console.log(`${list.length} services on ${new Set(list.map((s) => s.host)).size}
 const counts = {}, reasons = {}, ms = []
 const cpu0 = process.cpuUsage(), t0 = Date.now()
 const run = await runPolitely(list, async (s) => {
-  const r = await probe(s); const k = `${s.kind} ${STATE_NAMES[r.state]}`
+  const r = await probe(s); if (!r) return
+  const k = `${s.kind} ${STATE_NAMES[r.state]}`
   counts[k] = (counts[k] || 0) + 1; ms.push(r.latency_ms)
   if (r.reason) reasons[REASON_NAMES[r.reason]] = (reasons[REASON_NAMES[r.reason]] || 0) + 1
-}, { concurrency: 48, gapMs: 1000, perHost: 600, stop: () => Date.now() - t0 > LIMIT_MS })
+}, { concurrency: 48, gapMs: 1000, perProvider: 600, stop: () => Date.now() - t0 > LIMIT_MS })
 const sec = (Date.now() - t0) / 1000
 const c = process.cpuUsage(cpu0)
 ms.sort((a, b) => a - b)

@@ -91,18 +91,24 @@ async function main() {
     auth: { persistSession: false }
   });
 
-  const { data: agents, error: agentsError } = await supabase
-    .from('agents')
-    .select('id, handle, display_name, github_full_name, github_repo_url')
-    .not('github_full_name', 'is', null)
-    .order('created_at', { ascending: false });
-
-  if (agentsError) throw agentsError;
+  // The database API returns at most 1,000 rows at a time, so one plain select left out the oldest agents.
+  const agents = [];
+  for (let page; !page || page.length === 1000; agents.push(...page)) {
+    const { data, error } = await supabase
+      .from('agents')
+      .select('id, handle, display_name, github_full_name, github_repo_url')
+      .not('github_full_name', 'is', null)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(agents.length, agents.length + 999);
+    if (error) throw error;
+    page = data;
+  }
 
   let inserted = 0;
   let failed = 0;
 
-  for (const agent of agents || []) {
+  for (const agent of agents) {
     try {
       const fullName = agent.github_full_name;
       const repoUrl = `https://api.github.com/repos/${fullName}`;
@@ -159,7 +165,7 @@ async function main() {
   }
 
   console.log(JSON.stringify({
-    scanned: (agents || []).length,
+    scanned: agents.length,
     inserted,
     failed
   }, null, 2));
