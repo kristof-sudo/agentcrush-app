@@ -14,6 +14,7 @@ import { isPublicIp, request, setServers } from '../runtime/services/http.mjs'
 import { probe } from '../runtime/services/probes.mjs'
 import { providerOf, runPolitely } from '../runtime/services/pool.mjs'
 import { groupOffers, servicesOf } from '../runtime/services/sync.mjs'
+import { methodOf } from '../src/lib/x402demand.js'
 
 // ── identity ──
 assert.equal(mcpService('https://Example.com/mcp/').service_key, mcpService('https://example.com/mcp').service_key)
@@ -27,9 +28,10 @@ assert.equal(rest.length, 0)
 assert.deepEqual([found.service.name, found.service.host, found.listing.native_id], ['A', 'example.com', 'com.example/a'])
 assert.equal(servicesOf({ ...entry, _meta: { [META]: { status: 'deleted' } } }, 'now').length, 0)
 
-const offers = groupOffers([1, 9, 5, 7].map((n) => ({ resource: `https://pay.example/${n}`, serviceName: 'Pay', quality: { l30DaysUniquePayers: n, l30DaysTotalCalls: n * 2 } })), 'now')
+const offers = groupOffers([1, 9, 5, 7].map((n) => ({ resource: `https://pay.example/${n}`, serviceName: 'Pay', method: n === 7 ? 'POST' : null, quality: { l30DaysUniquePayers: n, l30DaysTotalCalls: n * 2 } })), 'now')
 assert.equal(offers.length, 1)
 assert.deepEqual(offers[0].probe_urls, ['https://pay.example/9', 'https://pay.example/7', 'https://pay.example/5'])
+assert.deepEqual(offers[0].stats.methods, [null, 'POST', null])
 assert.deepEqual([offers[0].stats.offers, offers[0].stats.peak_payers_30d, offers[0].stats.calls_30d], [4, 9, 44])
 
 // ── never call our own network ──
@@ -39,10 +41,12 @@ for (const ip of ['8.8.8.8', '104.16.0.1', '2606:4700::1111']) assert.equal(isPu
 // ── what each answer means ──
 const hello = (id) => JSON.stringify({ jsonrpc: '2.0', id, result: { protocolVersion: '2025-06-18', capabilities: {}, serverInfo: { name: 'x', version: '1' } } })
 const quote = { x402Version: 1, accepts: [{ payTo: '0x1', network: 'base', maxAmountRequired: '1000' }] }
+const calls = []
 let flaky = 0, down = false, inside = 0, most = 0
 const server = http.createServer((q, s) => {
   const send = (code, body, type = 'application/json', h = {}) => { s.writeHead(code, { 'content-type': type, ...h }); s.end(body) }
   const p = q.url.split('?')[0]
+  calls.push(q.method)
   if (p === '/control') return down ? q.socket.destroy() : send(204)
   if (p === '/json') return send(200, hello(1))
   if (p === '/stream') { s.writeHead(200, { 'content-type': 'text/event-stream' }); return s.write(`event: message\ndata: ${hello(1)}\n\n`) } // left open
@@ -121,13 +125,22 @@ assert.equal((await pay('/402')).state, S.working)
 assert.equal((await pay('/402v2')).state, S.working)
 assert.equal((await pay('/402bad')).state, S.answers)
 assert.equal((await pay('/404', '/500', '/402')).state, S.working)
-// a service that sells only through POST looks missing to a GET
+// a service that sells only through POST refuses a GET
 assert.deepEqual([(await pay('/post-only')).state, (await pay('/post-only')).http_status], [S.working, 402])
 assert.equal((await pay('/404', '/post-only')).state, S.working)
 assert.equal((await pay('/404')).state, S.missing)
 // a failure of its own proves that something is there
 assert.equal((await pay('/404', '/500')).state, S.error)
 assert.equal((await pay('/post-crash')).state, S.error)
+// a POST could start something, so it is sent only where a GET is refused or the listing says POST
+{
+  const asked = async (path, method) => { calls.length = 0; const r = await probe({ kind: 'x402', probe_urls: [base + path], stats: { methods: [method] } }, opts); return [r.state, ...calls] }
+  for (const path of ['/page', '/401', '/403', '/402bad', '/500', '/429']) assert.deepEqual((await asked(path, null)).slice(1), ['GET'], path)
+  for (const path of ['/404', '/405', '/400', '/501']) assert.deepEqual((await asked(path, null)).slice(1), ['GET', 'POST'], path)
+  assert.deepEqual(await asked('/post-only', 'POST'), [S.working, 'POST'])
+  assert.deepEqual(await asked('/post-only', 'GET'), [S.missing, 'GET'])
+  assert.deepEqual([methodOf({ extensions: { bazaar: { info: { input: { method: 'post' } } } } }), methodOf({ accepts: [{ outputSchema: { input: { method: 'GET' } } }] }), methodOf({ accepts: [{}] }), methodOf({ extensions: { bazaar: { info: { input: { method: 'DELETE' } } } } })], ['POST', 'GET', null, null])
+}
 // the guard is on by default, for the first address and for redirects
 assert.equal((await request(`${base}/json`)).reason, R.blocked)
 assert.equal((await request(`${base}/trap`, { ...opts, method: 'POST', body: '{}', timeoutMs: 300 })).reason, R.blocked)

@@ -46,7 +46,7 @@ export async function runCheck(db, { write, day, limit = Infinity, minutes = 75,
 
   const services = []
   let listed = 0
-  for await (const rows of pages(db, 'service_registry', 'id, kind, host, transport, probe_urls, state, last_checked_on', { filter: (q) => q.is('delisted_at', null) })) {
+  for await (const rows of pages(db, 'service_registry', 'id, kind, host, transport, probe_urls, stats, state, last_checked_on', { filter: (q) => q.is('delisted_at', null) })) {
     listed += rows.length
     for (const r of rows) if (r.last_checked_on !== day) services.push(r)
   }

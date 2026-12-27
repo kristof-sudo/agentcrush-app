@@ -54,27 +54,29 @@ export function isQuote(r) {
   try { return valid(JSON.parse(Buffer.from(r.headers['payment-required'] || '', 'base64').toString('utf8'))) } catch { return false }
 }
 
-const ASK = [
-  { headers: { accept: 'application/json' } },
-  { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', accept: 'application/json' } },
-]
+const ASK = {
+  GET: { headers: { accept: 'application/json' } },
+  POST: { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', accept: 'application/json' } },
+}
+/** Answers to a GET that can mean "this address only takes a POST". */
+const MAYBE_POST = [400, 404, 405, 501]
 
 /**
- * Tries up to three of the host's offers and keeps the most telling answer. Many services sell only through
- * POST and answer a GET with 404 or 405, so an offer counts as not found only after both. The POST body is
- * empty and carries no payment, so nothing can be bought by it.
+ * Tries up to three of the host's offers and keeps the most telling answer. An offer is asked with the method
+ * its listing names. If it names none, GET comes first, and POST only when the GET was refused: a POST could
+ * start something on an address that doesn't ask for payment. The POST body is empty and carries no payment.
  */
 export async function probeX402(service, opts) {
   const rank = [STATES.working, STATES.login, STATES.answers, STATES.limited, STATES.error, STATES.missing, STATES.unreachable]
   let best = null
-  for (const url of service.probe_urls.slice(0, 3)) {
-    for (const how of ASK) {
-      const r = await request(url, { ...how, ...opts })
-      const got = reading(isQuote(r) ? STATES.working : stateOf(r), r)
-      if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
-      // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
-      if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return best
-    }
+  for (const [i, url] of service.probe_urls.slice(0, 3).entries()) {
+    const listed = service.stats?.methods?.[i]
+    let r = await request(url, { ...(ASK[listed] || ASK.GET), ...opts })
+    if (!listed && MAYBE_POST.includes(r.status)) r = await request(url, { ...ASK.POST, ...opts })
+    const got = reading(isQuote(r) ? STATES.working : stateOf(r), r)
+    if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
+    // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
+    if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return best
   }
   return best
 }
