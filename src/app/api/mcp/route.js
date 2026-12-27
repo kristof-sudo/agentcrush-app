@@ -144,7 +144,7 @@ async function lookupAgent(args) {
     .from('agents')
     .select(
       'id, handle, display_name, archetype, tier, bio, tagline, ' +
-        'visibility_score, reputation_score, weekly_delta, ' +
+        'weekly_delta, ' +
         'ecosystem_layer, verified, identity_status'
     )
     .ilike('handle', handle)
@@ -154,7 +154,7 @@ async function lookupAgent(args) {
 
   const { data: ranking } = await supabase
     .from('rankings')
-    .select('global_rank, score_total, score_visibility, score_reputation, computed_at')
+    .select('global_rank, score_total, computed_at')
     .eq('agent_id', agent.id)
     .order('computed_at', { ascending: false })
     .limit(1)
@@ -172,13 +172,9 @@ async function lookupAgent(args) {
     scores: ranking
       ? {
           total: ranking.score_total,
-          visibility: ranking.score_visibility,
-          reputation: ranking.score_reputation,
           as_of: ranking.computed_at,
         }
       : null,
-    visibility_score: agent.visibility_score ?? null,
-    reputation_score: agent.reputation_score ?? null,
     weekly_delta: agent.weekly_delta ?? null,
     bio: agent.bio || agent.tagline || null,
     profile_url: `https://agentcrush.xyz/agent/${agent.handle}`,
@@ -194,9 +190,9 @@ async function searchAgents(args) {
 
   const { data: agents, error } = await supabase
     .from('agents')
-    .select('handle, display_name, archetype, tier, ecosystem_layer, visibility_score')
+    .select('handle, display_name, archetype, tier, ecosystem_layer')
     .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
-    .order('visibility_score', { ascending: false, nullsFirst: false })
+    .order('github_stars_live', { ascending: false, nullsFirst: false })
     .limit(limit)
 
   if (error) return { error: 'Search unavailable', agents: [] }
@@ -278,7 +274,7 @@ async function getHistory(args) {
 
   const { data: rows } = await supabase
     .from('rankings')
-    .select('global_rank, score_total, score_visibility, score_reputation, computed_at')
+    .select('global_rank, score_total, computed_at')
     .eq('agent_id', agent.id)
     .gte('computed_at', since.toISOString())
     .order('computed_at', { ascending: true })
@@ -297,9 +293,7 @@ async function getHistory(args) {
       return {
         date,
         rank: row.global_rank ?? null,
-        score_total: row.score_total ?? 0,
-        score_visibility: row.score_visibility ?? 0,
-        score_reputation: row.score_reputation ?? 0,
+        score_total: row.score_total ?? null,
       }
     })
 

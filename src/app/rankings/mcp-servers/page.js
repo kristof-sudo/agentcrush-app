@@ -1,20 +1,20 @@
 export const metadata = {
   title: 'MCP Server Rankings · AgentCrush',
-  description: 'Evidence-ranked Model Context Protocol servers. Tool count, registry listings, install popularity, and real-world adoption across Smithery, mcp.so, and the official MCP registry.',
+  description: 'Evidence-ranked Model Context Protocol servers. Ranked by GitHub stars and recent code activity, by the same rule as every agent.',
   alternates: { canonical: 'https://agentcrush.xyz/rankings/mcp-servers' },
   openGraph: {
     title: 'MCP Server Rankings · AgentCrush',
-    description: 'Top MCP servers ranked by tool count, GitHub stars, registry listings, and install popularity.',
+    description: 'MCP servers ranked by GitHub stars and recent code activity.',
     url: 'https://agentcrush.xyz/rankings/mcp-servers',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=MCP%20Server%20Rankings&kicker=MCP&subtitle=Tool%20count%2C%20registry%20listings%2C%20install%20popularity', width: 1200, height: 630, alt: 'MCP Server Rankings — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/api/og?title=MCP%20Server%20Rankings&kicker=MCP&subtitle=GitHub%20stars%20and%20recent%20code%20activity', width: 1200, height: 630, alt: 'MCP Server Rankings — AgentCrush' }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'MCP Server Rankings · AgentCrush',
-    description: 'Top MCP servers ranked by tool count, GitHub stars, registry listings, and install popularity.',
-    images: ['https://agentcrush.xyz/api/og?title=MCP%20Server%20Rankings&kicker=MCP&subtitle=Tool%20count%2C%20registry%20listings%2C%20install%20popularity'],
+    description: 'MCP servers ranked by GitHub stars and recent code activity.',
+    images: ['https://agentcrush.xyz/api/og?title=MCP%20Server%20Rankings&kicker=MCP&subtitle=GitHub%20stars%20and%20recent%20code%20activity'],
   },
 }
 
@@ -269,7 +269,7 @@ export default async function MCPServersPage() {
       active="/rankings/mcp-servers"
       title="MCP servers"
       intro="The Model Context Protocol servers your assistant can plug into, ranked on what they offer and how widely they are used."
-      signalsNote="Signals: number of tools, adoption, and how many registries list the server (official registry, Smithery, mcp.so). Our own server is never ranked."
+      signalsNote="Ranked by the overall score: GitHub stars and recent code activity. Tools and registries are shown for information and don’t count."
     >
       <RankingList rows={listRows} signals={[{ key: 'tools', label: 'Tools' }, ...(hasStars ? [{ key: 'stars', label: 'Stars' }] : []), { key: 'reg', label: 'Registries' }]} />
     </RankingShell>

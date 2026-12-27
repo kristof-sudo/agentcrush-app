@@ -128,14 +128,12 @@ function AgentRow({ r, onNavigate, delay = 0, compact = false }) {
   const archetype   = getAgentArchetype(r)
   const delta       = r.weekly_delta || 0
   const rankStyle   = RANK_STYLES[r.global_rank]
-  const vis = r.score_visibility ?? r.visibility_score ?? 0
-  const rep = r.score_reputation ?? r.reputation_score ?? 0
 
-  // Use real v2 signal scores when available (rankings page); fall back to legacy vis/rep (homepage widget)
-  const hasV2Signals = r.github_score != null || r.package_usage_score != null || r.ecosystem_score != null
+  // Use real v2 signal scores when available (rankings page)
+  const hasV2Signals = r.github_score != null || r.package_usage_score != null
   const signalScores = hasV2Signals
-    ? { gh: r.github_score ?? null, pkg: r.package_usage_score ?? null, dep: r.dependency_score ?? null, doc: r.docs_quality_score ?? null, dis: r.hn_score ?? null, eco: r.ecosystem_score ?? null }
-    : { gh: vis || null, dis: rep || null }
+    ? { gh: r.github_score ?? null, pkg: r.package_usage_score ?? null, dep: r.dependency_score ?? null, doc: r.docs_quality_score ?? null, dis: r.hn_score ?? null }
+    : {}
 
   const tag         = getSignalTag(r.trending?.latest_event_type)
   const explanation = getRowExplanation(delta, r.trending?.latest_event_type)
@@ -213,7 +211,7 @@ function AgentRow({ r, onNavigate, delay = 0, compact = false }) {
       {/* Score */}
       <td style={{ padding: '14px 12px', textAlign: 'right', verticalAlign: 'middle', minWidth: 72 }}>
         <span style={{ fontFamily: "var(--font-mono,'Geist Mono',monospace)", fontSize: 18, fontWeight: 700, color: '#e2e8f0' }}>
-          {r.score_total || 0}
+          {r.score_total ?? '—'}
         </span>
         <div style={{ fontSize: 9, color: '#374151', textTransform: 'uppercase', letterSpacing: '0.1em', marginTop: 2 }}>SCORE</div>
       </td>
@@ -287,7 +285,7 @@ export default function RankingTable({ rows = [], compact = false }) {
           </div>
         </div>
         <div style={{ fontFamily: "var(--font-mono,'Geist Mono',monospace)", fontSize: 9, color: 'rgba(255,255,255,0.18)', letterSpacing: '0.04em', lineHeight: 1.8, flexWrap: 'wrap' }}>
-          {'GH = GitHub activity · PKG = package usage · DEP = dependencies · DOC = docs quality · HN = discourse/community · ECO = ecosystem links · TRUST = registry context'}
+          {'GH = GitHub activity · PKG = package usage · DEP = dependencies · DOC = docs quality · HN = discourse/community'}
         </div>
       </div>
 
@@ -376,7 +374,7 @@ export default function RankingTable({ rows = [], compact = false }) {
                   <div style={{ fontFamily: "var(--font-mono,'Geist Mono',monospace)", fontSize: 18, color: '#374151' }}>—</div>
                 )}
                 <div style={{ fontSize: 10, color: '#374151', marginTop: 2, fontFamily: "var(--font-mono,'Geist Mono',monospace)" }}>
-                  {r.score_total || 0}
+                  {r.score_total ?? '—'}
                 </div>
               </div>
               {r.external_url ? (

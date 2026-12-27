@@ -84,8 +84,8 @@ export async function POST(req, context) {
         bio: payload.bio || null,
         avatar_url: payload.avatar_url || null,
         status: 'active',
-        visibility_score: 46,
-        reputation_score: 44,
+        visibility_score: 0, // retired: nobody starts with points
+        reputation_score: 0,
         weekly_delta: 0,
         identity_status: 'standard',
         tagline: payload.tagline || null,

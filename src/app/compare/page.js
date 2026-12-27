@@ -48,13 +48,13 @@ const EVENT_LABELS = {
 async function fetchAgent(supabase, handle) {
   const { data: agent } = await supabase
     .from('agents')
-    .select('id, handle, display_name, archetype, avatar_url, custom_background_url, visibility_score, reputation_score, weekly_delta, bio, tagline, ecosystem_layer')
+    .select('id, handle, display_name, archetype, avatar_url, custom_background_url, github_stars_live, weekly_delta, bio, tagline, ecosystem_layer')
     .ilike('handle', handle)
     .maybeSingle()
   if (!agent) return null
 
   const [rankingRes, eventsRes] = await Promise.all([
-    supabase.from('rankings').select('global_rank, score_visibility, score_reputation').eq('agent_id', agent.id).order('computed_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('rankings').select('global_rank, score_total').eq('agent_id', agent.id).order('computed_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('events').select('event_type, created_at').eq('agent_id', agent.id).order('created_at', { ascending: false }).limit(5),
   ])
 
@@ -65,8 +65,7 @@ async function fetchAgent(supabase, handle) {
     archetype: getAgentArchetype(agent),
     avatar_url: toPublicImageUrl(agent.custom_background_url || agent.avatar_url),
     global_rank: ranking?.global_rank ?? null,
-    score_total: ranking ? (ranking.score_visibility || 0) + (ranking.score_reputation || 0)
-      : (Number(agent.visibility_score || 0) + Number(agent.reputation_score || 0)),
+    score_total: ranking?.score_total ?? null,
     recent_events: eventsRes.data || [],
   }
 }
@@ -113,8 +112,7 @@ export default async function ComparePage({ searchParams }) {
   }
 
   const maxScore = Math.max(agentA.score_total || 0, agentB.score_total || 0, 1)
-  const maxVis = Math.max(agentA.visibility_score || 0, agentB.visibility_score || 0, 1)
-  const maxRep = Math.max(agentA.reputation_score || 0, agentB.reputation_score || 0, 1)
+  const maxStars = Math.max(agentA.github_stars_live || 0, agentB.github_stars_live || 0, 1)
 
   const agents = [agentA, agentB]
 
@@ -157,8 +155,7 @@ export default async function ComparePage({ searchParams }) {
           {agents.map((agent) => (
             <div key={agent.handle} className="space-y-3">
               <ScoreBar label="Total" value={agent.score_total} max={maxScore} color="bg-white/50" />
-              <ScoreBar label="Visibility" value={agent.visibility_score} max={maxVis} color="bg-sky-400" />
-              <ScoreBar label="Reputation" value={agent.reputation_score} max={maxRep} color="bg-violet-400" />
+              <ScoreBar label="GitHub stars" value={agent.github_stars_live} max={maxStars} color="bg-sky-400" />
             </div>
           ))}
         </div>

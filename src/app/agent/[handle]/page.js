@@ -1,3 +1,4 @@
+import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
 import { notFound } from 'next/navigation'
@@ -15,6 +16,7 @@ import HistoryChart from '@/components/agent/HistoryChart'
 import EvidenceBadge from '@/components/ui/EvidenceBadge'
 import IndexedBadge from '@/components/ui/IndexedBadge'
 import ScoreBreakdown from '@/components/ui/ScoreBreakdown'
+import { comparableRows } from '@/lib/scoringRules'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co',
@@ -236,7 +238,7 @@ function buildAlternativeAgents(ecosystemConnections, fallbackAgents) {
           : relType === 'integrates_with'
           ? 'Works alongside this agent'
           : 'Related option',
-      score: Number(related.visibility_score || 0) + Number(related.reputation_score || 0),
+      score: Number(related.github_stars_live || 0),
     })
 
     if (items.length >= 4) return items
@@ -254,7 +256,7 @@ function buildAlternativeAgents(ecosystemConnections, fallbackAgents) {
       avatar_url: related.avatar_url,
       ecosystem_layer: related.ecosystem_layer,
       label: 'Similar profile',
-      score: Number(related.visibility_score || 0) + Number(related.reputation_score || 0),
+      score: Number(related.github_stars_live || 0),
     })
 
     if (items.length >= 4) break
@@ -515,8 +517,7 @@ export default async function AgentPage({ params }) {
       archetype,
       avatar_url,
       custom_background_url,
-      visibility_score,
-      reputation_score,
+      github_stars_live,
       weekly_delta,
       status,
       bio,
@@ -595,17 +596,14 @@ export default async function AgentPage({ params }) {
     .select(`
       agent_id,
       global_rank,
-      score_visibility,
-      score_reputation,
+      score_total,
       agent:agents!inner (
         id,
         handle,
         display_name,
         tagline,
         bio,
-        weekly_delta,
-        visibility_score,
-        reputation_score
+        weekly_delta
       )
     `)
     .order('global_rank', { ascending: true })
@@ -670,8 +668,7 @@ export default async function AgentPage({ params }) {
           avatar_url,
           custom_background_url,
           ecosystem_layer,
-          visibility_score,
-          reputation_score,
+          github_stars_live,
           network_name,
           framework_name
         `)
@@ -775,7 +772,7 @@ export default async function AgentPage({ params }) {
   const bioText = getAgentShortDescription(agent)
   const useCases = buildUseCases(agent, bioText)
   const isDemo = isDemoAgent(agent)
-  const isVerified = !isDemo && (agent.verified === true || agent.identity_status === 'verified' || agent.claim_status === 'verified')
+  const isVerified = !isDemo && agent.verified === true
 
   // Trust state: single source of truth for the trust badge row
   const trustState = isVerified
@@ -879,21 +876,19 @@ export default async function AgentPage({ params }) {
         display_name,
         archetype,
         avatar_url,
-        visibility_score,
-        reputation_score,
+        github_stars_live,
         ecosystem_layer
       `)
       .eq('archetype', agent.archetype)
       .neq('id', agent.id)
-      .order('visibility_score', { ascending: false })
+      .order('github_stars_live', { ascending: false, nullsFirst: false })
       .limit(4)
 
     fallbackAgents = data || []
   }
 
   const agentCrushScore =
-    ranking?.score_total ??
-    Number(agent.visibility_score || 0) + Number(agent.reputation_score || 0)
+    ranking?.score_total ?? null
 
   const imageUrl =
     resolveImageUrl(agent.custom_background_url) ||
@@ -910,9 +905,7 @@ export default async function AgentPage({ params }) {
         tagline: compareAgent.tagline || '',
         bio: compareAgent.bio || '',
         global_rank: row.global_rank ?? null,
-        score_total: (row.score_visibility || 0) + (row.score_reputation || 0),
-        visibility_score: compareAgent.visibility_score ?? row.score_visibility ?? 0,
-        reputation_score: compareAgent.reputation_score ?? row.score_reputation ?? 0,
+        score_total: row.score_total ?? null,
         weekly_delta: compareAgent.weekly_delta || 0,
       }
     })
@@ -1018,8 +1011,6 @@ export default async function AgentPage({ params }) {
         '@type': 'PropertyValue',
         name: 'agentcrush_score',
         value: String(agentCrushScore),
-        maxValue: 100,
-        minValue: 0,
       }] : []),
       ...(ranking?.global_rank ? [{
         '@type': 'PropertyValue',
@@ -1054,26 +1045,42 @@ export default async function AgentPage({ params }) {
     },
   }
 
-  // ── Background check summary (same rule as the homepage card) ──
+  // ── Background check summary (verdict rule: src/lib/verdict.js) ──
   const recent = (snapshotSeries || []).slice(-60)
   const { observed: recentObserved, active: recentActive } = summarizeActivity(recent)
   const activity = activityOf(agent)
-  const recentRanks = recent.map((r) => r.rank).filter((r) => r != null)
+  // ranks only from days scored by the current rule; activity covers all of them
+  const comparableRecent = comparableRows(recent)
+  const recentRanks = comparableRecent.map((r) => r.rank).filter((r) => r != null)
   const fmtDay = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
   const lastSignal = activity.last_signal_at ? activity.last_signal_at.slice(0, 10) : null
-  const verdict = activity.active === false ? 'nogo' : activity.active && (!recentObserved || recentActive / recentObserved >= 0.8) ? 'go' : 'caution'
+  const { decision, reason: verdictReason } = verdictFor({
+    tier: agent.tier,
+    verified: agent.verified === true,
+    alive: activity.active,
+    walletBinding: await walletBindingOf(createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ), agent.id),
+  })
   const VERDICT = {
-    go:      { label: 'Go',      color: '#4cc38a', line: 'Active and consistent. No red flags in the record.' },
-    caution: { label: 'Caution', color: '#d4a24c', line: activity.active ? 'Active now, but the record has gaps. Check before you pay.' : 'We can’t see whether it is active. Check before you pay.' },
-    nogo:    { label: 'No-go',   color: '#e5484d', line: 'No recent activity. Don’t hire or pay it without checking first.' },
-  }[verdict]
+    proceed: { label: 'Proceed', color: '#4cc38a' },
+    caution: { label: 'Caution', color: '#d4a24c' },
+    reject:  { label: 'Reject',  color: '#e5484d' },
+  }[decision]
   const bestRank = recentRanks.length ? Math.min(...recentRanks) : null
   const worstRank = recentRanks.length ? Math.max(...recentRanks) : null
   const category = agent.primary_category ? String(agent.primary_category).replace(/_/g, ' ') : 'agent'
+  // a rank held for a few days under a new rule says little, so say how active it was instead
+  const trackRecord = comparableRecent.length < 7
+    ? (recentObserved >= 7 ? `Active on ${recentActive} of the last ${recentObserved} recorded days.` : 'Not enough history to judge yet.')
+    : bestRank == null ? 'Not enough history to judge yet.'
+      : bestRank === worstRank ? `Held #${bestRank} every day of the last ${comparableRecent.length} days.`
+        : `Ranked between #${bestRank} and #${worstRank} over the last ${comparableRecent.length} days.`
   const qa = [
-    { q: 'Can it do the job?', a: ranking?.global_rank ? `Ranked #${ranking.global_rank} overall, on public evidence. We don’t run test jobs yet.` : `Tracked${agent.primary_category ? ` as a ${category} agent` : ''}, but not enough evidence to rank it yet.` },
+    { q: 'Can it do the job?', a: ranking?.global_rank ? `Ranked #${ranking.global_rank} overall, by GitHub stars and recent code activity. We don’t run test jobs.` : `Tracked${agent.primary_category ? ` as a ${category} agent` : ''}, but we measure nothing about it yet that could rank it.` },
     { q: 'Is it legit and still active?', a: (activity.active ? `Active. Last public activity ${fmtDay(lastSignal)}.` : activity.active === false ? `Not active. Last public activity ${fmtDay(lastSignal)}.` : 'We hold no current public activity signal for it.') + (['unclaimed', 'claim_requested'].includes(trustState) ? ' Nobody has confirmed they run it.' : '') },
-    { q: 'What is its track record?', a: bestRank != null ? (bestRank === worstRank ? `Held #${bestRank} every day of the last ${recent.length} days.` : `Ranked between #${bestRank} and #${worstRank} over the last ${recent.length} days.`) : 'Not enough history to judge yet.' },
+    { q: 'What is its track record?', a: trackRecord },
   ]
 
   const Section = ({ title, aside, children }) => (
@@ -1143,7 +1150,7 @@ export default async function AgentPage({ params }) {
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-4 text-[13px] md:px-6">
-            <span className="text-[#a3a9b8]">{VERDICT.line}</span>
+            <span className="text-[#a3a9b8]">{verdictReason}</span>
             {isAnchored && anchorRow ? (
               <a href={anchorRow.tx_hash ? `https://basescan.org/tx/${anchorRow.tx_hash}` : `/api/verify/agent/${encodeURIComponent(agent.handle)}`} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-[#7a8296] hover:text-[#a3a9b8]">
@@ -1164,8 +1171,8 @@ export default async function AgentPage({ params }) {
           {[
             { label: 'Rank', value: ranking?.global_rank ? `#${ranking.global_rank}` : '—' },
             { label: 'Score', value: agentCrushScore ? agentCrushScore.toLocaleString() : '—' },
-            { label: 'Visibility', value: String(agent.visibility_score ?? '—') },
-            { label: 'Reputation', value: String(agent.reputation_score ?? '—') },
+            { label: 'GitHub stars', value: agent.github_stars_live != null ? agent.github_stars_live.toLocaleString() : '—' },
+            { label: 'Evidence', value: agent.tier === 'evidence_ranked' ? 'Enough' : 'Not yet' },
           ].map((s) => (
             <div key={s.label}>
               <dt className="text-[13px] text-[#7a8296]">{s.label}</dt>
@@ -1179,14 +1186,13 @@ export default async function AgentPage({ params }) {
           aside={<Link href="/methodology" className="text-[13px] text-[#7a8296] underline decoration-white/20 underline-offset-2 hover:text-[#a3a9b8]">How we score</Link>}
         >
           <ScoreBreakdown
-            scores={agent.tier === 'evidence_ranked' && agentV2 ? {
+            scores={agentV2 ? {
               gh:  agentV2.github_score        ?? null,
               pkg: agentV2.package_usage_score ?? null,
               dep: agentV2.dependency_score    ?? null,
               doc: agentV2.docs_quality_score  ?? null,
               dis: agentV2.hn_score            ?? null,
-              eco: agentV2.ecosystem_score     ?? null,
-            } : { gh: agent.visibility_score ?? null, dis: agent.reputation_score ?? null }}
+            } : {}}
             compact={false}
             showThreshold={agent.tier !== 'evidence_ranked'}
           />

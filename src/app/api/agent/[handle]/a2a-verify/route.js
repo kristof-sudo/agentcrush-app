@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { trackHit } from '@/lib/telemetry'
-import { decide, decisionReason, reasonCodes } from '@/lib/verifyCounterparty'
+import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import { CORS_HEADERS, corsPreflight } from '@/lib/api-response'
 import { activityOf } from '@/lib/activity'
 
@@ -49,7 +49,7 @@ export async function GET(req, context) {
 
   const { data: agent, error: agentErr } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier, verified, visibility_score, reputation_score, github_url, github_pushed_at, github_checked_at, last_event_at')
+    .select('id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, last_event_at')
     .eq('status', 'active')
     .ilike('handle', handle.trim())
     .maybeSingle()
@@ -68,13 +68,12 @@ export async function GET(req, context) {
     .limit(1)
     .maybeSingle()
 
-  const score    = ranking?.score_total ?? (agent.visibility_score ?? 0) + (agent.reputation_score ?? 0)
+  const score    = ranking?.score_total ?? null
   const tier     = agent.tier ?? null
   const verified = agent.verified === true
   const { active: alive } = activityOf(agent)
-  // Shared liveness-aware decision core (also powers the verify_counterparty MCP tool)
-  const decision = decide({ tier, verified, alive })
-  const reason   = decisionReason({ decision, tier, verified, alive })
+  const walletBinding = await walletBindingOf(supabase, agent.id)
+  const { decision, reason, reason_codes } = verdictFor({ tier, verified, alive, walletBinding })
 
   // Log interaction — non-fatal if it fails
   try {
@@ -98,7 +97,7 @@ export async function GET(req, context) {
     name:     agent.display_name,
     decision,
     reason,
-    reason_codes: reasonCodes({ tier, verified, alive }),
+    reason_codes,
     trust: {
       score,
       tier,

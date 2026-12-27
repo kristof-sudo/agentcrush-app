@@ -83,7 +83,7 @@ const ROUTES = {
       },
     ],
     description:
-      'AgentCrush deep check: the background check for an AI agent before you hire or pay it. Verdict (go/caution/no-go), risk flags, raw signals, 90-day daily record (active days, rank range, score trend) and on-chain proof (latest day anchored on Base, inclusion flag). Free basic verdict at /api/trust/evaluate.',
+      'AgentCrush deep check: the background check for an AI agent before you hire or pay it. Verdict (proceed/caution/reject), risk flags, raw signals, 90-day daily record (active days, rank range, score trend) and on-chain proof (latest day anchored on Base, inclusion flag). Free basic verdict at /api/trust/evaluate.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {
@@ -101,7 +101,7 @@ const ROUTES = {
             example: {
               product: 'AgentCrush deep check',
               handle: 'crewai',
-              verdict: 'go',
+              verdict: 'proceed',
               record: { window_days: 90, days_recorded: 90, active_days: 88, best_rank: 3, worst_rank: 7, score_trend: 'flat' },
               proof: { anchored_day: '2026-12-10', agent_included: true, chain: 'base', tx_url: 'https://basescan.org/tx/0x…' },
             },
@@ -197,8 +197,6 @@ const ROUTES = {
                   date: '2026-04-01',
                   rank: 2,
                   score_total: 138,
-                  score_visibility: 78,
-                  score_reputation: 60,
                   weekly_delta: 0,
                 },
               ],
@@ -247,7 +245,7 @@ const ROUTES = {
               handle: 'crewai',
               display_name: 'CrewAI',
               indexed: true,
-              verdict: 'trusted',
+              verdict: 'proceed',
               confidence_tier: 'high',
               liveness: 'alive',
               risk_flags: [],
@@ -260,8 +258,6 @@ const ROUTES = {
                 github_stars: 38000,
                 github_forks: 4900,
                 follower_count: 12000,
-                visibility_score: 80,
-                reputation_score: 62,
                 weekly_delta: 3,
                 last_snapshot: '2026-06-09',
               },

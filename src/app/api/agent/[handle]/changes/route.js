@@ -23,6 +23,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { snapshotDb } from '@/lib/snapshot-db'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
+import { crossesRuleChange, RULE_CHANGE_NOTE } from '@/lib/scoringRules'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -44,6 +45,8 @@ const TRACKED_FIELDS = [
   'github_stars', 'github_forks', 'follower_count',
   'claim_status', 'identity_type',
 ]
+
+const RULE_FIELDS = ['score', 'rank', 'weekly_delta']
 
 function isMaterialChange(field, oldV, newV) {
   if (oldV === newV) return false
@@ -137,7 +140,9 @@ export async function GET(req, { params }) {
     for (let i = 1; i < rows.length; i++) {
       const prev = rows[i - 1]
       const curr = rows[i]
+      const ruleChanged = crossesRuleChange(prev.snapshot_date, curr.snapshot_date)
       for (const f of TRACKED_FIELDS) {
+        if (ruleChanged && RULE_FIELDS.includes(f)) continue // our change, not the agent's
         if (isMaterialChange(f, prev[f], curr[f])) {
           changes.push({
             observed_at: curr.snapshot_date,
@@ -163,6 +168,7 @@ export async function GET(req, { params }) {
       snapshots_examined: rows.length,
       change_count: changes.length,
       changes,
+      ...(rows.length && crossesRuleChange(rows[0].snapshot_date, rows[rows.length - 1].snapshot_date) ? { note: RULE_CHANGE_NOTE } : {}),
       tracked_fields: TRACKED_FIELDS,
       pagination_hint: changes.length >= limit ? `${limit} changes returned; query with later since= to continue.` : null,
       subscribe_url: `https://agentcrush.xyz/api/subscriptions/agent/${encodeURIComponent(agent.handle)}`, // R-4.13 advert

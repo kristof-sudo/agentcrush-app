@@ -34,15 +34,12 @@ export default async function InfrastructurePage({ params }) {
           display_name,
           avatar_url,
           custom_background_url,
-          identity_status,
-          premium_frame_enabled,
+          verified,
           tagline,
           archetype,
           entity_type,
           rankings (
             global_rank,
-            score_visibility,
-            score_reputation,
             score_total
           )
         )
@@ -64,12 +61,7 @@ export default async function InfrastructurePage({ params }) {
         return {
           ...agent,
           global_rank: ranking?.global_rank ?? null,
-          score_visibility: ranking?.score_visibility ?? null,
-          score_reputation: ranking?.score_reputation ?? null,
-          score_total:
-            ranking
-              ? (ranking.score_visibility || 0) + (ranking.score_reputation || 0)
-              : null,
+          score_total: ranking?.score_total ?? null,
         }
       })
       .filter(Boolean)
@@ -82,16 +74,13 @@ export default async function InfrastructurePage({ params }) {
         display_name,
         avatar_url,
         custom_background_url,
-        identity_status,
-        premium_frame_enabled,
+        verified,
         tagline,
         archetype,
         network_name,
         entity_type,
         rankings (
           global_rank,
-          score_visibility,
-          score_reputation,
           score_total
         )
       `)
@@ -108,12 +97,7 @@ export default async function InfrastructurePage({ params }) {
       return {
         ...agent,
         global_rank: ranking?.global_rank ?? null,
-        score_visibility: ranking?.score_visibility ?? null,
-        score_reputation: ranking?.score_reputation ?? null,
-        score_total:
-          ranking
-            ? (ranking.score_visibility || 0) + (ranking.score_reputation || 0)
-            : null,
+        score_total: ranking?.score_total ?? null,
       }
     })
   }

@@ -78,14 +78,14 @@ if (await wasPostedThisWeek(eventKey)) {
 
 const sb = createClient(SB_URL, SB_KEY);
 
-// Find top unclaimed agents by visibility_score
+// Find top unclaimed agents by GitHub stars
 const { data: agents, error } = await sb
   .from('agents')
-  .select('handle, display_name, primary_category, visibility_score, tier')
+  .select('handle, display_name, primary_category, github_stars_live, tier')
   .eq('claim_status', 'unclaimed')
-  .not('visibility_score', 'is', null)
-  .gt('visibility_score', 0)
-  .order('visibility_score', { ascending: false })
+  .not('github_stars_live', 'is', null)
+  .gt('github_stars_live', 0)
+  .order('github_stars_live', { ascending: false })
   .limit(5);
 
 if (error) {
@@ -108,7 +108,7 @@ const lines = [
 for (const a of agents) {
   const name    = a.display_name || a.handle;
   const catStr  = CAT_LABEL[a.primary_category] || a.primary_category || 'Unknown';
-  const scoreStr = a.visibility_score ? `score: ${a.visibility_score}` : '';
+  const scoreStr = a.github_stars_live ? `${a.github_stars_live.toLocaleString('en-US')} GitHub stars` : '';
   lines.push(`• ${name} — ${catStr}${scoreStr ? `, ${scoreStr}` : ''}`);
 }
 

@@ -103,7 +103,7 @@ const buildTerms = (s) => [
   {
     term: 'MCP Server Rankings',
     anchor: 'mcp-server-rankings',
-    definition: 'AgentCrush\'s 5th category ranking, launched W23 2026. Scores MCP servers on: GitHub stars (30%), tool count (25%), registry listings (20%), forks (15%), and followers (10%). The only cross-registry MCP server liveness index.',
+    definition: 'AgentCrush\'s 5th category ranking, launched W23 2026. Ranks MCP servers by the overall score: GitHub stars and recent code activity, by the same rule as every agent.',
     seeAlso: [{ label: 'MCP Rankings', href: '/rankings/mcp-servers' }],
   },
   {

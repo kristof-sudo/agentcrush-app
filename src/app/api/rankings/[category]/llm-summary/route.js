@@ -56,7 +56,7 @@ const CATEGORY_META = {
   },
   developer: {
     name: 'Developer Agent',
-    version: 'v2.c-public',
+    version: 'v2.d-measured-only',
     view: 'agent_score_v2_top50_public_candidate',
     rank_col: 'rank_v2_c_public',
     score_col: 'score_v2_c_public_candidate',

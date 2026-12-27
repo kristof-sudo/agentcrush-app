@@ -3,6 +3,30 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'paid-services-get-only-2026',
+    title: 'Working paid services were shown as missing or failing',
+    from: '2026-12-27',
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'In our first nightly check we asked every paid service in one way (GET). Some only answer in another way (POST). For about one in five of the paid services we checked, we said that they did not exist, failed or answered wrongly. Asked again that morning, about four in five of these returned a valid price.',
+    affected: 'The results for paid services in /api/services/v1 and /api/check/v1, for some hours on 27 December 2026. Tool servers were not affected.',
+    change: 'We no longer show these results of that night. The services that gave no price in the second test are unclear, not proven broken.',
+    record: 'These results were never written to the blockchain.',
+  },
+  {
+    id: 'hand-set-scores-2026',
+    title: 'Part of the ranking was typed in by hand',
+    from: null,
+    found: '2026-12-26',
+    fixed: '2026-12-27',
+    wrong:
+      'Some agents had points that were typed in or handed out by an old script, and some were marked as verified without proof. Well-known AI companies were among them, so they ranked higher than our own rules allowed.',
+    affected: 'Ranks, scores, evidence levels and verified marks, and the go or caution answers that used them.',
+    change: 'The same measured rules now apply to every agent. What changed, and for whom, is at https://agentcrush.xyz/methodology#rule-change.',
+    record: 'The values we published for past days are unchanged. Ranks before and after 27 December 2026 are not comparable.',
+  },
+  {
     id: 'activity-status-2026',
     title: 'The activity status stopped updating',
     from: '2026-06-26',
