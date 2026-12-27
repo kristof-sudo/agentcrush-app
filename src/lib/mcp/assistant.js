@@ -134,7 +134,7 @@ export const ASSISTANT_TOOLS = [
   {
     name: 'compare_agents',
     title: 'Compare AI agents and tools',
-    description: 'Runs the same check on 2 to 5 AI agents or tool servers (MCP servers) and returns the results side by side. Use when the user is choosing between specific ones.',
+    description: 'Looks up 2 to 5 AI agents or tool servers (MCP servers) in the AgentCrush index and returns the stored results side by side. It reads only that index and contacts none of them. Use when the user is choosing between specific ones.',
     annotations,
     inputSchema: {
       type: 'object',
