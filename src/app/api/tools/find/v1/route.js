@@ -10,14 +10,14 @@ import { createClient } from '@supabase/supabase-js'
 import { normalizeAddress } from '@/lib/agent-address'
 import { apiBadRequest, apiError, apiOk, corsPreflight } from '@/lib/api-response'
 import { trackHit } from '@/lib/telemetry'
-import { findTools, MIN_NIGHTS, readJob } from '@/lib/tool-search'
+import { findToolsCached, MIN_NIGHTS, readJob } from '@/lib/tool-search'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 const PATH = '/api/tools/find/v1'
 const ENDPOINT = `https://agentcrush.xyz${PATH}`
-const ORDER = 'Words in the name first, then in the description, then the share of nights it answered, then publishers who proved control of the domain it runs on, then the longest in our record. One per host. Nobody can pay for a place, and this is not a ranking by quality.'
+const ORDER = 'Words in the name first and how much of the name they are, then publishers with that name, then words in the description, then the share of nights it answered, then publishers who proved control of the domain it runs on, then the longest listed. One per host and publisher. A publisher with a known name is not proof that it is the original. Nobody can pay for a place, and this is not a ranking by quality.'
 const NOT_CHECKED = 'Whether it does the job well, whether its answers are correct, and whether it is safe with private data. We never ran these tools.'
 
 export async function OPTIONS() { return corsPreflight() }
@@ -38,17 +38,25 @@ export async function GET(req) {
   const preview = params.get('preview') === '1'
   try {
     const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
-    const found = await findTools(db, words, { exclude, ...(preview && { minNights: 1 }) })
+    // nginx sets x-real-ip itself; x-forwarded-for can start with anything the caller made up.
+    const caller = req.headers.get('x-real-ip') || req.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()
+    const found = await findToolsCached(db, words, { exclude, ...(preview && { minNights: 1 }) }, caller)
+    if (!found) {
+      trackHit(PATH, req, 'free_4xx')
+      const res = apiError({ status: 503, code: 'busy', message: 'Too many new searches at the moment. Try again in a minute.', endpointUrl: ENDPOINT })
+      res.headers.set('Retry-After', '60')
+      return res
+    }
     if (!found.ready) {
       trackHit(PATH, req, 'free_4xx')
       return apiError({ status: 503, code: 'not_enough_nights', message: `We only answer this once our nightly check has ${MIN_NIGHTS} complete nights, and it has ${found.nights} so far. To check a tool you already know, use /api/check/v1.`, endpointUrl: ENDPOINT })
     }
     trackHit(PATH, req, 'free_200')
-    const { tools, more } = found
+    const { tools, more, broad } = found
     return apiOk({
       job: words.join(' '),
       ...(preview && { preview: `This can rest on fewer than ${MIN_NIGHTS} nights, which proves little. See nights_checked.` }),
-      summary: tools.length ? `${more ? 'The first ' : ''}${tools.length} tool${tools.length === 1 ? '' : 's'} listed for this that answered in our nightly check. Check the one you pick again with check_now before you use it.` : 'No tool in our record matches this and answered reliably. Try other words.',
+      summary: tools.length ? `${more ? 'The first ' : ''}${tools.length} tool${tools.length === 1 ? '' : 's'} listed for this that answered in our nightly check. Check the one you pick again with check_now before you use it.${broad ? ' Very many tools match these words and we compared only a part, so add a word.' : ''}` : 'No tool in our record matches this and answered reliably. Try other words.',
       tools, more, order: ORDER, not_checked: NOT_CHECKED,
     }, { endpointUrl: ENDPOINT })
   } catch (e) {
