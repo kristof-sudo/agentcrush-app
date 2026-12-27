@@ -20,7 +20,7 @@ const rows = [
   tool('query.example/mcp', { service_key: 'mcp:query.example/mcp?actor=x' }),
   tool('proven.example/mcp', { name: 'Web search' }),
   tool('long.example/mcp', { name: 'Best web search agency report' }),
-  tool('copy.example/mcp', { name: 'Github' }), tool('api.original.example/mcp', { name: 'Github', first_listed_at: '2026-12-29T18:00:00Z' }),
+  tool('copy.example/mcp', { name: 'Github' }), tool('scheduler.example/mcp', { name: 'GithubScheduler' }), tool('api.original.example/mcp', { name: 'com.github/mcp', first_listed_at: '2026-12-29T18:00:00Z' }),
   tool('text.example/mcp', { name: 'Other', description: 'Search the web' }),
   tool('login.example/mcp', { state: STATES.login, days_working: 0, first_listed_at: '2026-12-29T18:00:00Z' }),
   tool('one-miss.example/mcp', { days_working: 13 }),
@@ -55,7 +55,7 @@ assert.ok(!JSON.stringify(r).includes('0xabc'), 'text written by strangers stays
 assert.ok(!(await findTools(dbWith(MIN_NIGHTS), ['web', 'search'], { exclude: 'steady.example/mcp' })).tools.some((t) => t.address === 'https://steady.example/mcp'))
 assert.deepEqual((await findTools(dbWith(MIN_NIGHTS), ['nothing'])).tools, [])
 assert.deepEqual((await findTools(dbWith(MIN_NIGHTS), ['eather'])).tools, [], 'only from the start of a word')
-assert.deepEqual((await findTools(dbWith(MIN_NIGHTS), ['github'])).tools.map((t) => t.address.slice(8)), ['api.original.example/mcp', 'copy.example/mcp'], 'the publisher called GitHub first')
+assert.deepEqual((await findTools(dbWith(MIN_NIGHTS), ['github'])).tools.map((t) => t.address.slice(8)), ['api.original.example/mcp', 'copy.example/mcp', 'scheduler.example/mcp'], 'the publisher called GitHub first')
 assert.deepEqual((await findTools(dbWith(MIN_NIGHTS), ['agency'])).tools.map((t) => t.address.slice(8)), ['long.example/mcp'])
 
 // ── each question is read once, and new questions are limited ──
