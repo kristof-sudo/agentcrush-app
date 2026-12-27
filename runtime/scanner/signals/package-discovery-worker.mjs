@@ -9,7 +9,7 @@
  * Modes:
  *   --dry-run   Fetch + score, print results, no writes.
  *   --write     Upsert all candidates into agent_package_mapping_signals.
- *   --limit N   Override agent limit (default 50, max 200).
+ *   --limit N   Override agent limit (default 50, max 2000).
  *
  * Never modifies: agents, rankings, ecosystem_signals, agent_daily_snapshots,
  * github_repo_snapshots, agent_package_download_signals, or any scoring RPC.
@@ -24,6 +24,8 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { agentsWithRepository, allRows } from './agents-due.mjs';
+import { currentAddress, mostLinkedRepository, pypiName } from './repository-links.mjs';
 import fs from 'fs/promises';
 
 const ENV_PATHS = [
@@ -32,7 +34,7 @@ const ENV_PATHS = [
 ];
 
 const DEFAULT_LIMIT = 50;
-const MAX_LIMIT = 200;
+const MAX_LIMIT = 2000;
 const GH_BASE = 'https://api.github.com';
 const USER_AGENT = 'AgentCrush-Package-Discovery-Worker/1.0';
 const DELAY_MS = 200;
@@ -43,62 +45,6 @@ const PLACEHOLDER_NAMES = new Set([
   'src', 'app', 'server', 'client', 'package', 'project',
   'example', 'examples', 'test', 'tests', 'main', 'core', 'lib',
 ]);
-
-// Repos where the PyPI/npm package is known to have been transferred to a
-// different GitHub org. Key = agent github_full_name (lowercase).
-const KNOWN_REPO_TRANSFERS = {
-  'antonosika/gpt-engineer': {
-    registryFullName: 'gpt-engineer-org/gpt-engineer',
-    confidence: 85,
-    warning: 'package repo appears transferred from AntonOsika to gpt-engineer-org — verify agent github_full_name',
-  },
-};
-
-// Conservative fallback package names for repos whose pyproject.toml / package.json
-// does not use a standard [project] or [tool.poetry] section. Add new entries here
-// only after manual confirmation that the package exists and belongs to this repo.
-// Key = github_full_name (lowercase).
-const TOML_FALLBACKS = {
-  'crewaiinc/crewai': { registry: 'pypi', name: 'crewai' },
-};
-
-// Manual verified mappings for packages where PyPI's project_urls/home_page fields
-// are empty, but the PyPI description or author metadata contains clear GitHub evidence.
-// Evidence verified 2026-04-24 by fetching https://pypi.org/pypi/<name>/json and
-// inspecting all embedded github.com URLs in the description field.
-//
-// Key = 'registry:package-name' (lowercase).
-// confidence 95 = description directly links to the expected github_full_name.
-// confidence 55 = description links to a *different* GitHub org (likely wrong mapping).
-const MANUAL_VERIFIED_MAPPINGS = {
-  'pypi:open-interpreter': {
-    githubFullName: 'openinterpreter/open-interpreter',
-    confidence: 95,
-    reason: 'description links to github.com/OpenInterpreter/open-interpreter; author_email killian@openinterpreter.com',
-  },
-  'pypi:open-autonomy': {
-    githubFullName: 'valory-xyz/open-autonomy',
-    confidence: 95,
-    reason: 'description links to github.com/valory-xyz/open-autonomy; author developer-valory, email develope@valory.xyz',
-  },
-  'pypi:langroid': {
-    githubFullName: 'langroid/langroid',
-    confidence: 95,
-    reason: 'description contains 50+ links to github.com/langroid/langroid including release history',
-  },
-  'pypi:nanobot-ai': {
-    githubFullName: 'HKUDS/nanobot',
-    confidence: 95,
-    reason: 'description links to github.com/HKUDS/nanobot with full release history and commit links',
-  },
-  'pypi:pymemgpt': {
-    // PyPI description explicitly references cpacker/MemGPT throughout.
-    // Agent DB has deductive-ai/MemGPT — different org. Do not promote.
-    githubFullName: 'cpacker/MemGPT',
-    confidence: 55,
-    reason: 'description references github.com/cpacker/MemGPT, not deductive-ai/MemGPT — repo may be a fork/transfer; verify ownership',
-  },
-};
 
 // ─── Argument parsing ────────────────────────────────────────────────────────
 
@@ -180,48 +126,20 @@ async function loadEnvFiles(paths) {
 
 // ─── Supabase queries ─────────────────────────────────────────────────────────
 
-function isMissingColumnError(error) {
-  return (
-    error?.code === '42703' ||
-    (typeof error?.message === 'string' && error.message.includes('does not exist'))
-  );
-}
-
-async function fetchSignalRows(supabase, limit) {
-  const { data, error } = await supabase
-    .from('agent_docs_quality_signals')
-    .select(
-      'agent_id, github_full_name, github_repo_url, website_url, ' +
-      'has_package_json, has_pyproject_toml, snapshot_date'
-    )
+/** Every agent whose repository holds a package file. The view already leaves out readings of another repository. */
+async function fetchSignalRows(supabase) {
+  return allRows((from, to) => supabase
+    .from('agent_docs_quality_latest')
+    .select('agent_id, github_full_name, github_repo_url, website_url, has_package_json, has_pyproject_toml')
     .or('has_package_json.eq.true,has_pyproject_toml.eq.true')
-    .order('snapshot_date', { ascending: false })
-    .limit(limit * 4); // over-fetch; deduplicate to latest-per-agent in JS
-
-  if (error) throw error;
-  return data || [];
+    .order('agent_id')
+    .range(from, to));
 }
 
-function deduplicateByAgent(rows) {
-  const seen = new Map();
-  for (const row of rows) {
-    if (!seen.has(row.agent_id)) seen.set(row.agent_id, row);
-  }
-  return [...seen.values()];
+async function fetchAgentMeta(supabase) {
+  const agents = await agentsWithRepository(supabase, 'id, handle, display_name');
+  return new Map(agents.map((a) => [a.id, a]));
 }
-
-async function fetchAgentMeta(supabase, agentIds) {
-  const { data, error } = await supabase
-    .from('agents')
-    .select('id, handle, display_name')
-    .in('id', agentIds);
-  if (error) throw error;
-  const map = new Map();
-  for (const row of (data || [])) map.set(row.id, row);
-  return map;
-}
-
-// ─── GitHub API ───────────────────────────────────────────────────────────────
 
 function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
@@ -236,6 +154,19 @@ async function ghFetch(path, token) {
 
   const res = await fetch(`${GH_BASE}${path}`, { headers });
   return res;
+}
+
+const currentNames = new Map();
+
+/** What GitHub calls a repository today; it answers an old name with a redirect. null if it is gone. */
+async function currentFullName(name, token) {
+  if (!currentNames.has(name)) {
+    const res = await ghFetch(`/repos/${name}`, token);
+    await sleep(DELAY_MS);
+    if (!res.ok && res.status !== 404) throw new Error(`GitHub ${res.status} for ${name}`);
+    currentNames.set(name, res.ok ? (await res.json()).full_name : null);
+  }
+  return currentNames.get(name);
 }
 
 async function fetchFileContent(fullName, filePath, token) {
@@ -395,7 +326,7 @@ async function verifyPypi(packageName) {
   const projectUrls = info.project_urls ?? {};
   const homepage = info.home_page ?? projectUrls['Homepage'] ?? null;
 
-  return { exists: true, projectUrls, homepage };
+  return { exists: true, projectUrls, homepage, description: info.description ?? null };
 }
 
 // ─── URL matching helpers ─────────────────────────────────────────────────────
@@ -454,38 +385,15 @@ function scoreNpmCandidate(candidate, npmResult, agentRow) {
     return { confidence: 50, matchReason: 'not in npm registry', warning: null };
   }
 
-  // Check manual verified mappings.
-  const manualKey = `npm:${candidate.name.toLowerCase()}`;
-  const manual = MANUAL_VERIFIED_MAPPINGS[manualKey];
-  if (manual) {
-    if (manual.githubFullName.toLowerCase() === agentRow.github_full_name.toLowerCase()) {
-      return {
-        confidence: manual.confidence,
-        matchReason: `manually verified — ${manual.reason}`,
-        warning: null,
-      };
-    }
-    return {
-      confidence: 55,
-      matchReason: 'manual verification found different GitHub repo',
-      warning: `description evidence for ${manual.githubFullName}, not ${agentRow.github_full_name} — ${manual.reason}`,
-    };
-  }
-
   // Exact repo URL match → 95
   if (ghUrlMatchesFullName(npmResult.repoUrl, agentRow.github_full_name)) {
     return { confidence: 95, matchReason: 'registry repo URL matches github_full_name', warning: null };
   }
 
-  // Registry repo URL is a different GitHub org → check transfer map or reject
+  // Registry repo URL is a different GitHub org → reject
   const registryGhName = extractGhFullNameFromUrl(npmResult.repoUrl);
   if (registryGhName) {
-    const agentKey = agentRow.github_full_name.toLowerCase();
-    const transfer = KNOWN_REPO_TRANSFERS[agentKey];
-    if (transfer && registryGhName === transfer.registryFullName.toLowerCase()) {
-      return { confidence: transfer.confidence, matchReason: 'known repo transfer match', warning: transfer.warning };
-    }
-    // Different GitHub org and not a known transfer → likely name collision
+    // Different GitHub org → likely name collision
     return {
       confidence: 55,
       matchReason: 'registry repo URL points to different GitHub org',
@@ -523,25 +431,6 @@ function scorePypiCandidate(candidate, pypiResult, agentRow) {
     return { confidence: 50, matchReason: 'not in PyPI', warning: null };
   }
 
-  // Check manual verified mappings (evidence from PyPI description inspection).
-  const manualKey = `pypi:${candidate.name.toLowerCase()}`;
-  const manual = MANUAL_VERIFIED_MAPPINGS[manualKey];
-  if (manual) {
-    if (manual.githubFullName.toLowerCase() === agentRow.github_full_name.toLowerCase()) {
-      return {
-        confidence: manual.confidence,
-        matchReason: `manually verified — ${manual.reason}`,
-        warning: null,
-      };
-    }
-    // Manual evidence points to a different repo than the agent record.
-    return {
-      confidence: 55,
-      matchReason: 'manual verification found different GitHub repo',
-      warning: `description evidence for ${manual.githubFullName}, not ${agentRow.github_full_name} — ${manual.reason}`,
-    };
-  }
-
   const allUrls = Object.values(pypiResult.projectUrls);
   if (pypiResult.homepage) allUrls.push(pypiResult.homepage);
 
@@ -553,27 +442,26 @@ function scorePypiCandidate(candidate, pypiResult, agentRow) {
   }
 
   // Check for a different GitHub org in project URLs
-  const agentKey = agentRow.github_full_name.toLowerCase();
-  const transfer = KNOWN_REPO_TRANSFERS[agentKey];
   let mismatchedGhName = null;
 
   for (const url of allUrls) {
     const ghName = extractGhFullNameFromUrl(url);
     if (!ghName) continue;
-    // It's a GitHub URL but didn't match above — check transfer map
-    if (transfer && ghName === transfer.registryFullName.toLowerCase()) {
-      return { confidence: transfer.confidence, matchReason: 'known repo transfer match', warning: transfer.warning };
-    }
     mismatchedGhName = ghName;
   }
 
   if (mismatchedGhName) {
-    // Different GitHub org, not a known transfer → likely collision
+    // Different GitHub org → likely collision
     return {
       confidence: 55,
       matchReason: 'PyPI project URL points to different GitHub org',
       warning: `PyPI repo is ${mismatchedGhName}, expected ${agentRow.github_full_name} — likely name collision`,
     };
+  }
+
+  // No GitHub link in the metadata, but the package's own description links to this repository most → 95
+  if (ghUrlMatchesFullName(pypiResult.described, agentRow.github_full_name)) {
+    return { confidence: 95, matchReason: 'PyPI description links to github_full_name most', warning: null };
   }
 
   // Homepage/website match → 85
@@ -655,6 +543,10 @@ async function processAgent(agentRow, agentMeta, token) {
             fetchErrors.push(`npm verify ${parsed.name}: ${e.message}`);
             npmResult = { exists: false, error: e.message };
           }
+          const ask = (name) => currentFullName(name, token);
+          npmResult.repoUrl = await currentAddress(npmResult.repoUrl, github_full_name, ask);
+          // the registry didn't answer: keep the last known match
+          if (npmResult.error) return { results, fetchErrors: [...fetchErrors, `npm verify ${parsed.name}: ${npmResult.error}`] };
           const { confidence, matchReason, warning } = scoreNpmCandidate(parsed, npmResult, agentRow);
           results.push({
             agent_id: agentRow.agent_id,
@@ -699,21 +591,14 @@ async function processAgent(agentRow, agentMeta, token) {
       let isFallback = false;
 
       if (!parsed) {
-        // Conservative fallback: only for explicitly curated repos.
-        const fb = TOML_FALLBACKS[github_full_name.toLowerCase()];
-        if (fb && fb.registry === 'pypi') {
-          parsed = { section: 'fallback', name: fb.name, version: null, urls: {} };
-          isFallback = true;
-          fetchErrors.push(
-            `pyproject.toml: no [project]/[tool.poetry] name found; ` +
-            `using curated fallback "${fb.name}"`
-          );
-        } else {
-          fetchErrors.push('pyproject.toml parsed but no [project] or [tool.poetry] name found');
-        }
+        // No name in the file, as in a repository with several packages: try the repository's own name. It counts only
+        // if PyPI links back to this repository.
+        parsed = { section: 'fallback', name: github_full_name.split('/')[1], version: null, urls: {} };
+        isFallback = true;
       }
 
       if (parsed) {
+        parsed.name = pypiName(parsed.name);
         if (isPlaceholderName(parsed.name)) {
           results.push(makePlaceholderCandidate(agentRow, meta, 'pypi', parsed.name, parsed.version));
         } else {
@@ -725,7 +610,17 @@ async function processAgent(agentRow, agentMeta, token) {
             fetchErrors.push(`PyPI verify ${parsed.name}: ${e.message}`);
             pypiResult = { exists: false, error: e.message };
           }
+          const ask = (name) => currentFullName(name, token);
+          for (const [label, url] of Object.entries(pypiResult.projectUrls ?? {})) {
+            pypiResult.projectUrls[label] = await currentAddress(url, github_full_name, ask);
+          }
+          pypiResult.homepage = await currentAddress(pypiResult.homepage, github_full_name, ask);
+          const described = mostLinkedRepository(pypiResult.description);
+          pypiResult.described = described && await currentAddress(`https://github.com/${described}`, github_full_name, ask);
+          // the registry didn't answer: keep the last known match
+          if (pypiResult.error) return { results, fetchErrors: [...fetchErrors, `PyPI verify ${parsed.name}: ${pypiResult.error}`] };
           const { confidence, matchReason, warning } = scorePypiCandidate(parsed, pypiResult, agentRow);
+          if (isFallback && confidence < 95) return { results, fetchErrors: [...fetchErrors, 'pyproject.toml: no package name found'] };
           results.push({
             agent_id: agentRow.agent_id,
             handle: meta.handle ?? github_full_name,
@@ -1063,19 +958,16 @@ async function main() {
   console.log('');
 
   console.log('Querying agent_docs_quality_signals for package file flags…');
-  const rawRows = await fetchSignalRows(supabase, args.limit);
-  const signalRows = deduplicateByAgent(rawRows).slice(0, args.limit);
+  const agentMeta = await fetchAgentMeta(supabase);
+  const signalRows = (await fetchSignalRows(supabase)).filter((r) => agentMeta.has(r.agent_id)).slice(0, args.limit);
   const signalRowMap = new Map(signalRows.map(r => [r.agent_id, r]));
 
-  console.log(`Found ${signalRows.length} agents with package files (after dedup)`);
+  console.log(`Found ${signalRows.length} agents with package files`);
 
   if (signalRows.length === 0) {
     console.log('Nothing to process.');
     return;
   }
-
-  const agentIds = signalRows.map(r => r.agent_id);
-  const agentMeta = await fetchAgentMeta(supabase, agentIds);
 
   console.log('\n══ Per-agent results ═════════════════════════════════════════════════════════');
   const allCandidates = [];

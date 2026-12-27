@@ -9,13 +9,18 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2026-12-27: repository names follow the repository address
+- `20261227_1200_repository_names_from_address.sql`: 32 agents had an empty or wrong `github_full_name`, so the evidence
+  jobs measured nothing or another repository. The name now follows `github_url` for every agent, kept by a trigger. Old
+  names are in `retired_repository_names`. Only readings of the current repository count (GitHub, documentation,
+  packages, news), and entries that share a repository share its stars in the GitHub score. **STATUS: not applied.**
+
 ## 2026-12-27: the same scoring rules for every agent
 - `20261227_0100_same_scoring_rules.sql`: removes hand-entered points, evidence levels and verified flags, and
   puts one measured formula in `recompute_blended_rankings()`. `recalc_rankings()` (called by `canonkeeper_tick()`
   and by the GitHub job) no longer has a formula of its own. `create_daily_events()` is dropped. Old values are kept
   in `retired_manual_scores`; past snapshot rows are not touched. Needs `20261226_1000_activity_rule.sql`.
-  **STATUS: APPLIED 2026-12-27 07:20 UTC, after a fresh full backup and rehearsals on a full copy. Checksums of all past
-  days are identical before and after.**
+  **STATUS: applied 2026-12-27 07:20 UTC.**
 
 ## 2026-12-26: No writes for the public API roles through an old view
 - `20261226_1900_close_anon_writes.sql`: takes the write rights on `agent_endpoint_uptime_v1` and the right to call
