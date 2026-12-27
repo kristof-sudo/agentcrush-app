@@ -1,0 +1,17 @@
+[Unit]
+Description=AgentCrush evidence about agents: releases, support, security, discontinued, identity
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/agentcrush
+EnvironmentFile=/opt/agentcrush/fetchers/.env
+EnvironmentFile=-/opt/agentcrush/scanner/.env
+ExecStart=/usr/bin/node --max-old-space-size=200 runtime/evidence/collect.mjs --write --max 300 --minutes 60
+Nice=10
+CPUWeight=20
+MemoryMax=400M
+TimeoutStartSec=4200
+StandardOutput=append:/var/log/agentcrush/evidence.log
+StandardError=append:/var/log/agentcrush/evidence.log
