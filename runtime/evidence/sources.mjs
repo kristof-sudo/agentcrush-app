@@ -37,25 +37,27 @@ async function getJson(url, init = {}, tries = 3) {
 
 // ── Release dates ───────────────────────────────────────────────────────────
 
-/** Rhythm from a list of dates. `complete: false` when the source cut the list, so counts are minimums. */
+/** Rhythm from a list of dates. `complete: false` when the list doesn't reach back a year or to the start, so counts are minimums. */
 export function releaseRhythm(dates, now, complete = true) {
   const t = dates.map((d) => Date.parse(d)).filter((x) => Number.isFinite(x) && x <= now + DAY).sort((a, b) => b - a)
   if (!t.length) return { total: 0, last_365_days: 0, latest: null, days_since: null, months_with_release: 0, median_days_between: null, complete }
   const year = t.filter((x) => now - x <= 365 * DAY)
   const gaps = year.slice(1).map((x, i) => (year[i] - x) / DAY)
   return {
-    total: t.length,
+    total: complete ? t.length : null, // null: the list was cut
     last_365_days: year.length,
     latest: day(iso(t[0])),
     days_since: Math.max(0, Math.floor((now - t[0]) / DAY)),
     months_with_release: new Set(year.map((x) => Math.floor((now - x) / (DAY * 30.4375)))).size,
     median_days_between: gaps.length >= 2 ? Math.round(median(gaps)) : null,
-    complete,
+    complete: complete || now - t.at(-1) > 365 * DAY,
   }
 }
 
 // ── GitHub ──────────────────────────────────────────────────────────────────
 
+const RELEASES = (after) => `releases(first: 100, orderBy: {field: CREATED_AT, direction: DESC}${after}) { pageInfo { hasNextPage endCursor } nodes { publishedAt isDraft isPrerelease } }`
+const RELEASE_QUERY = `query($owner: String!, $name: String!, $after: String) { repository(owner: $owner, name: $name) { ${RELEASES(', after: $after')} } }`
 const REPO_QUERY = (now) => {
   // Twelve 30-day steps back from now.
   const months = Array.from({ length: 12 }, (_, i) =>
@@ -64,7 +66,7 @@ const REPO_QUERY = (now) => {
     repository(owner: $owner, name: $name) {
       nameWithOwner isArchived archivedAt isFork createdAt pushedAt hasIssuesEnabled isSecurityPolicyEnabled
       owner { __typename login ... on Organization { isVerified websiteUrl } }
-      releases(first: 100, orderBy: {field: CREATED_AT, direction: DESC}) { totalCount nodes { publishedAt isDraft isPrerelease } }
+      ${RELEASES('')}
       defaultBranchRef { target { ... on Commit { ${months} } } }
     }
   }`
@@ -107,7 +109,7 @@ export function parseRepo(r, now) {
     issues_enabled: r.hasIssuesEnabled,
     commits_per_month: known ? months : null, // newest first, 30-day steps
     months_with_commits: known ? months.filter((m) => m > 0).length : null,
-    releases: releaseRhythm(r.releases.nodes.filter((x) => !x.isDraft && !x.isPrerelease).map((x) => x.publishedAt), now, r.releases.totalCount <= 100),
+    releases: releaseRhythm(r.releases.nodes.filter((x) => !x.isDraft && !x.isPrerelease).map((x) => x.publishedAt), now, !r.releases.pageInfo.hasNextPage),
   }
 }
 
@@ -144,6 +146,13 @@ export async function readGithub(fullName, token, now = Date.now()) {
   const [owner, name] = fullName.split('/')
   const data = await graphql(token, REPO_QUERY(now), { owner, name })
   if (!data?.repository) return { repo: { missing: true }, issues: null, advisories: null, errors: [] }
+  // Nightly builds can fill page after page, so read on until the list covers a full year.
+  const rel = data.repository.releases
+  for (let page = 1; page < 10 && rel.pageInfo.hasNextPage && now - Date.parse(rel.nodes.at(-1).publishedAt ?? now) < 365 * DAY; page++) {
+    const more = (await graphql(token, RELEASE_QUERY, { owner, name, after: rel.pageInfo.endCursor })).repository.releases
+    rel.nodes.push(...more.nodes)
+    rel.pageInfo = more.pageInfo
+  }
   const repo = parseRepo(data.repository, now)
   const errors = []
   const attempt = async (label, fn) => { try { return await fn() } catch (e) { errors.push(`${label}: ${e.message}`); return null } }
@@ -171,7 +180,10 @@ function versionRhythm(registry, versions, now) {
   return { ...releaseRhythm((stable.length ? stable : versions).map(([, t]) => t), now), only_pre_releases: !stable.length && versions.length > 0 }
 }
 
-export function parsePypi(info, simple, now) {
+/** Does the registry page of the package name this repository? */
+const namesRepo = (urls, repoName) => urls.some((u) => typeof u === 'string' && Boolean(repoName) && new RegExp(`github\\.com[/:]${repoName.replace(/[.]/g, '\\.')}(\\.git|[/#?]|$)`, 'i').test(u))
+
+export function parsePypi(info, simple, repoName, now) {
   const files = simple.files.filter((f) => f['upload-time'])
   const byVersion = {}
   for (const [v, list] of Object.entries(info.releases)) {
@@ -189,21 +201,24 @@ export function parsePypi(info, simple, now) {
     releases: versionRhythm('pypi', Object.entries(byVersion), now),
     provenance_urls: files.filter((f) => f.provenance && current.some((u) => u.filename === f.filename)).map((f) => f.provenance).slice(0, 1),
     built_from: null, built_from_repo: null,
+    names_repo: namesRepo([info.info.home_page, ...Object.values(info.info.project_urls || {})], repoName),
   }
 }
 
-export function parseNpm(doc, now) {
+export function parseNpm(doc, repoName, now) {
   const version = doc['dist-tags']?.latest
   const v = doc.versions?.[version]
   if (!v) return null
   return {
     registry: 'npm', name: doc.name, version,
-    status: v.deprecated ? 'deprecated' : 'active',
+    // npm replaces a package it took down with an empty one under this version name.
+    status: /-security(\.|$)/.test(version) ? 'removed' : v.deprecated ? 'deprecated' : 'active',
     withdrawn: false,
     notice: v.deprecated ? String(v.deprecated).slice(0, 300) : null,
     releases: versionRhythm('npm', Object.entries(doc.time || {}).filter(([k]) => doc.versions[k]), now),
     provenance_urls: v.dist?.attestations?.url ? [v.dist.attestations.url] : [],
     built_from: null, built_from_repo: null,
+    names_repo: namesRepo([v.repository?.url ?? v.repository, v.homepage], repoName),
   }
 }
 
@@ -232,10 +247,10 @@ export async function readPackage({ registry, name }, repoName, now = Date.now()
       getJson(`https://pypi.org/simple/${encodeURIComponent(name.toLowerCase().replace(/[-_.]+/g, '-'))}/`, { headers: { accept: 'application/vnd.pypi.simple.v1+json' } }),
     ])
     if (!info || !simple) return null
-    pkg = parsePypi(info, simple, now)
+    pkg = parsePypi(info, simple, repoName, now)
   } else {
     const doc = await getJson(`https://registry.npmjs.org/${name.replace('/', '%2F')}`)
-    pkg = doc && parseNpm(doc, now)
+    pkg = doc && parseNpm(doc, repoName, now)
     if (!pkg) return null
   }
   if (pkg.provenance_urls.length) {
@@ -243,6 +258,8 @@ export async function readPackage({ registry, name }, repoName, now = Date.now()
     pkg.built_from_repo = pkg.built_from ? sameRepo(pkg.built_from, repoName) : null
   }
   delete pkg.provenance_urls
+  // Two projects can share a name. Only a package that points back at the repository says something about it.
+  pkg.belongs_to_repo = pkg.built_from_repo === true || pkg.names_repo
   return pkg
 }
 
