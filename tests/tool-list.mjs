@@ -20,6 +20,7 @@ const rows = [
   row('mcp', 'shared.example/mcp?a=1', STATES.working),
   row('mcp', 'shared.example/mcp?a=2', STATES.missing),
   row('x402', 'paid.example', STATES.working),
+  row('x402', 'asked-wrong.example', STATES.missing, { last_checked_on: '2026-12-27', days_checked: 1 }),
 ]
 const db = { from: () => { let column, values; const q = { select: () => q, is: () => q, in: (c, v) => { column = c; values = v; return q }, limit: async () => ({ data: rows.filter((r) => values.includes(r[column])), error: null }) }; return q } }
 
@@ -30,6 +31,9 @@ assert.deepEqual(r.count, { answered: 3, problem: 1, no_result: 4 })
 assert.equal(r.tools[2].check_now, 'https://agentcrush.xyz/api/check/v1?target=https%3A%2F%2Fgone.example%2Fmcp')
 assert.deepEqual([r.tools[0].covers, r.tools[7].covers], ['address', 'site'])
 assert.match(r.summary, /^3 of 8 answered/)
+
+const unclear = (await checkList(db, ['https://asked-wrong.example/api'])).tools[0]
+assert.deepEqual([unclear.status, unclear.result], ['no_result', undefined], 'the night we asked paid services the wrong way stays hidden')
 
 await assert.rejects(checkList({ from: () => { const q = { select: () => q, is: () => q, in: () => q, limit: async () => ({ data: null, error: { message: 'down' } }) }; return q } }, ['https://a.example']), /down/)
 console.log('tool list: all checks passed')
