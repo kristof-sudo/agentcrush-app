@@ -270,7 +270,7 @@ export default async function Home() {
           name: showcaseAgent.display_name || showcaseAgent.handle,
           handle: showcaseAgent.handle,
           stars: showcaseAgent.github_stars_live ?? null,
-          ownerConfirmed: showcaseAgent.verified === true && showcaseAgent.claim_status === 'claimed',
+          ownerConfirmed: showcaseAgent.verified === true,
           activity: activityOf(showcaseAgent),
           history: hist,
         }

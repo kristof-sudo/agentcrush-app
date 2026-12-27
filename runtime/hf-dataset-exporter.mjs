@@ -76,11 +76,11 @@ async function fetchAllAgents() {
       .from('agents')
       .select(`
         id, handle, display_name, bio, primary_category, tier,
-        weekly_delta, identity_type, claim_status, visibility_score,
+        weekly_delta, identity_type, claim_status, github_stars_live,
         verified, website_url, github_url, x_handle, hf_author,
         last_event_at, activity_status, created_at
       `)
-      .order('visibility_score', { ascending: false, nullsFirst: false })
+      .order('github_stars_live', { ascending: false, nullsFirst: false })
       .range(from, from + PAGE - 1);
     if (error) throw new Error(`Supabase agents: ${error.message}`);
     if (!data || data.length === 0) break;
@@ -127,10 +127,9 @@ function agentToRecord(agent, snapshot) {
     bio:              agent.bio ? agent.bio.slice(0, 500) : null,
     primary_category: agent.primary_category || null,
     tier:             agent.tier || null,
-    visibility_score: agent.visibility_score != null ? Number(agent.visibility_score) : null,
     score:            snapshot?.score != null ? Number(snapshot.score) : null,
     rank:             snapshot?.rank  != null ? Number(snapshot.rank)  : null,
-    github_stars:     snapshot?.github_stars   != null ? Number(snapshot.github_stars)   : null,
+    github_stars:     agent.github_stars_live != null ? Number(agent.github_stars_live) : null,
     follower_count:   snapshot?.follower_count != null ? Number(snapshot.follower_count) : null,
     weekly_delta:     agent.weekly_delta != null ? Number(agent.weekly_delta) : null,
     identity_type:    agent.identity_type || null,

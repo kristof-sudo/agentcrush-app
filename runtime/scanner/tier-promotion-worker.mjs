@@ -1,24 +1,18 @@
 /**
- * Tier promotion worker.
+ * Evidence level worker (weekly).
  *
- * Promotes indexed agents to evidence_ranked when their v2 public evidence
- * flag becomes true. Never demotes evidence_ranked agents — only warns.
+ * Applies the one evidence rule to every agent, in both directions: 'indexed' agents that meet it become
+ * 'evidence_ranked', and 'evidence_ranked' agents that no longer meet it go back to 'indexed'.
+ * The rule is agent_score_v2_rank_comparison.evidence_ready_for_public_rank and the change is made by
+ * refresh_evidence_tiers(), both in migrations/20261227_0100_same_scoring_rules.sql. There is no manual exception.
  *
  * Modes:
- *   --dry-run   (default) Query, diff, and report. No writes.
- *   --write     Apply promotions: UPDATE agents SET tier='evidence_ranked'.
+ *   --dry-run   (default) Report what would change. No writes.
+ *   --write     Apply it.
  *
- * Evidence criterion (from agent_score_v2_rank_comparison):
- *   evidence_ready_for_public_rank = TRUE
- *   i.e. active_weight_total >= 0.55 OR
- *        (current_rank <= 100 AND active_weight_total >= 0.45)
- *
- * Safety contract:
- *   Never modifies rankings, rankings.score_total, rankings.global_rank.
- *   Never calls recalc_rankings().
- *   Never demotes or archives agents automatically.
- *   Never deletes rows.
- *   Writes only: agents.tier, agents.tier_promoted_at.
+ * Writes only agents.tier and agents.tier_promoted_at. Archived and economic-only entries are left alone.
+ * If more than a quarter of the evidence-ranked agents would lose the level at once, a data source has probably
+ * failed: nothing is written and the job exits with an error.
  */
 
 import { createClient } from '@supabase/supabase-js';
@@ -110,8 +104,7 @@ async function fetchAll(query) {
 
 async function main() {
   const args = parseArgs(process.argv);
-  const mode = args.write ? 'WRITE' : 'DRY-RUN';
-  console.log(`[tier-promotion] mode=${mode} started ${new Date().toISOString()}`);
+  console.log(`[evidence-level] mode=${args.write ? 'WRITE' : 'DRY-RUN'} started ${new Date().toISOString()}`);
 
   await loadEnvFiles(ENV_PATHS);
 
@@ -121,131 +114,38 @@ async function main() {
     throw new Error('Missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in env');
   }
 
-  const supabase = createClient(url, key, {
-    auth: { persistSession: false },
-  });
+  const supabase = createClient(url, key, { auth: { persistSession: false } });
 
-  // ── 1. Fetch evidence-ready agents from v2 rank comparison view ──────────────
+  const eligible = new Set((await fetchAll(
+    supabase.from('agent_score_v2_rank_comparison').select('agent_id')
+      .eq('evidence_ready_for_public_rank', true).order('agent_id')
+  )).map((r) => r.agent_id));
+  const agents = await fetchAll(
+    supabase.from('agents').select('id, handle, tier').in('tier', ['evidence_ranked', 'indexed']).order('id')
+  );
 
-  const eligible = await fetchAll(
-    supabase
-      .from('agent_score_v2_rank_comparison')
-      .select('agent_id, handle, display_name, active_weight_total, coverage_tier, current_rank, rank_v2_c, score_v2_c_public_candidate')
-      .eq('evidence_ready_for_public_rank', true)
-  ).catch(e => { throw new Error(`Failed to query eligible agents: ${e.message}`); });
+  const ranked = agents.filter((a) => a.tier === 'evidence_ranked');
+  const gain = agents.filter((a) => a.tier === 'indexed' && eligible.has(a.id));
+  const lose = ranked.filter((a) => !eligible.has(a.id));
 
-  const eligibleIds = new Set((eligible || []).map(r => r.agent_id));
-  console.log(`[tier-promotion] evidence_ready agents: ${eligibleIds.size}`);
+  for (const a of gain) console.log(`  GAINS  ${a.handle}`);
+  for (const a of lose) console.log(`  LOSES  ${a.handle}`);
+  console.log(`[evidence-level] evidence_ranked now ${ranked.length}, gains ${gain.length}, loses ${lose.length}`);
 
-  // ── 2. Fetch current tier state from agents table ────────────────────────────
-
-  const currentAgents = await fetchAll(
-    supabase
-      .from('agents')
-      .select('id, handle, tier, tier_promoted_at')
-      .in('tier', ['evidence_ranked', 'indexed', 'archived'])
-  ).catch(e => { throw new Error(`Failed to query agents: ${e.message}`); });
-
-  const currentByTier = {};
-  for (const a of currentAgents || []) {
-    currentByTier[a.tier] = (currentByTier[a.tier] || []);
-    currentByTier[a.tier].push(a);
+  if (lose.length > ranked.length / 4) {
+    throw new Error(`${lose.length} of ${ranked.length} agents would lose the level at once. Check the data sources first.`);
   }
-
-  const currentEvidenceRanked = (currentByTier['evidence_ranked'] || []);
-  const currentIndexed        = (currentByTier['indexed'] || []);
-
-  const currentEvidenceIds = new Set(currentEvidenceRanked.map(a => a.id));
-  const currentIndexedIds  = new Set(currentIndexed.map(a => a.id));
-
-  console.log(`[tier-promotion] current: evidence_ranked=${currentEvidenceIds.size}, indexed=${currentIndexedIds.size}`);
-
-  // ── 3. Compute diff ──────────────────────────────────────────────────────────
-
-  // Agents to promote: currently indexed but now evidence_ready
-  const toPromote = (eligible || []).filter(r => currentIndexedIds.has(r.agent_id));
-
-  // Agents to warn: currently evidence_ranked but no longer evidence_ready
-  const droppedWarnings = currentEvidenceRanked.filter(a => !eligibleIds.has(a.id));
-
-  // ── 4. Report ────────────────────────────────────────────────────────────────
-
-  console.log(`\n[tier-promotion] === Promotion candidates (${toPromote.length}) ===`);
-  for (const r of toPromote) {
-    console.log(
-      `  PROMOTE  handle=${r.handle}  active_weight=${r.active_weight_total}` +
-      `  coverage=${r.coverage_tier}  current_rank=${r.current_rank ?? 'unranked'}` +
-      `  rank_v2_c=${r.rank_v2_c}  score_v2c_pub=${r.score_v2_c_public_candidate}`
-    );
-  }
-
-  if (droppedWarnings.length > 0) {
-    console.log(`\n[tier-promotion] === WARNING: evidence_ranked agents below threshold (${droppedWarnings.length}) ===`);
-    console.log('[tier-promotion] These agents are NOT auto-demoted. Manual review required.');
-    for (const a of droppedWarnings) {
-      console.log(
-        `  WARN  handle=${a.handle}  tier_promoted_at=${a.tier_promoted_at}  (no longer evidence_ready)`
-      );
-    }
-  }
-
-  console.log(`\n[tier-promotion] Summary:`);
-  console.log(`  Currently evidence_ranked : ${currentEvidenceIds.size}`);
-  console.log(`  Currently indexed         : ${currentIndexedIds.size}`);
-  console.log(`  New promotions            : ${toPromote.length}`);
-  console.log(`  Already evidence_ranked   : ${(eligible || []).filter(r => currentEvidenceIds.has(r.agent_id)).length}`);
-  console.log(`  Dropped warnings          : ${droppedWarnings.length}`);
-
   if (args.dryRun) {
-    console.log('\n[tier-promotion] DRY-RUN complete. No writes made. Re-run with --write to apply.');
+    console.log('[evidence-level] DRY-RUN complete. No writes made. Re-run with --write to apply.');
     return;
   }
 
-  // ── 5. Apply promotions ──────────────────────────────────────────────────────
-
-  if (toPromote.length === 0) {
-    console.log('\n[tier-promotion] No new promotions to apply.');
-    return;
-  }
-
-  const promoteIds = toPromote.map(r => r.agent_id);
-  const now = new Date().toISOString();
-
-  const { error: updateErr } = await supabase
-    .from('agents')
-    .update({ tier: 'evidence_ranked', tier_promoted_at: now })
-    .in('id', promoteIds)
-    .eq('tier', 'indexed'); // guard: only promote from indexed, never touch archived
-
-  if (updateErr) throw new Error(`Promotion update failed: ${updateErr.message}`);
-
-  console.log(`\n[tier-promotion] WRITE complete. Promoted ${promoteIds.length} agents to evidence_ranked.`);
-  for (const r of toPromote) {
-    console.log(`  PROMOTED  handle=${r.handle}  agent_id=${r.agent_id}`);
-  }
-
-  // ── 6. Post-write verification ───────────────────────────────────────────────
-
-  const verifyRows = await fetchAll(
-    supabase.from('agents').select('tier').in('tier', ['evidence_ranked', 'indexed', 'archived'])
-  ).catch(e => {
-    console.warn(`[tier-promotion] Post-write verification query failed: ${e.message}`);
-    return null;
-  });
-
-  if (verifyRows) {
-    const counts = {};
-    for (const r of verifyRows) {
-      counts[r.tier] = (counts[r.tier] || 0) + 1;
-    }
-    console.log('\n[tier-promotion] Post-write tier counts:');
-    for (const [t, n] of Object.entries(counts).sort()) {
-      console.log(`  ${t}: ${n}`);
-    }
-  }
+  const { data: changed, error } = await supabase.rpc('refresh_evidence_tiers');
+  if (error) throw new Error(`refresh_evidence_tiers failed: ${error.message}`);
+  console.log(`[evidence-level] WRITE complete. ${changed.length} agents changed.`);
 }
 
-main().catch(err => {
-  console.error('[tier-promotion] FATAL:', err.message);
+main().catch((err) => {
+  console.error('[evidence-level] FATAL:', err.message);
   process.exit(1);
 });

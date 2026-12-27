@@ -42,7 +42,7 @@ export default function Page() {
               { cat: 'model_family', name: 'Model Families', ver: 'v1.4-with-deployment', signals: 'HF (30%) + LMArena (25%) + Derivatives (20%) + Citations (15%) + Deployment (10%)', href: '/methodology#model_family' },
               { cat: 'tokenized',    name: 'Tokenized Agents', ver: 'v1.1-tokenized-tvl', signals: 'Market cap (25%) + Liquidity+Volume (20%) + Holders (15%) + Momentum (10%) + TVL (15%) + Social (15%)', href: '/methodology#tokenized' },
               { cat: 'service',      name: 'Service Agents', ver: 'v1.1-service-forks', signals: 'Adoption (25%) + Quality (20%) + Activity (15%) + Protocols (15%) + Forks (15%) + Social (10%)', href: '/methodology#service' },
-              { cat: 'developer',    name: 'Developer Agents', ver: 'v2.c-public', signals: 'Dynamic active_weight_total — GitHub + package usage + dependencies + ecosystem + docs + HN + trust signals', href: '/how-we-rank' },
+              { cat: 'developer',    name: 'Developer Agents', ver: 'v2.d-measured-only', signals: 'GitHub + package usage + dependencies + docs + Hacker News, weighted by what we could measure', href: '/how-we-rank' },
             ].map(({ cat, name, ver, signals, href }) => (
               <div key={cat} className="rounded-lg border border-white/[0.08] bg-[#11141c] px-4 py-3">
                 <div className="flex items-baseline justify-between gap-3 mb-1">
@@ -108,7 +108,7 @@ export default function Page() {
           <p className="text-[15px] text-[#a3a9b8] leading-relaxed">
             AgentCrush uses per-category multi-signal composite scoring with confidence tiers (high/medium/low/provisional)
             and risk flags (concentration_risk, dormancy_risk). Four category methodologies: model_family (v1.4), tokenized (v1.1),
-            service (v1.1), developer (v2.c). Scores in different categories are not directly comparable. Every API response
+            service (v1.1), developer (v2.d). Scores in different categories are not directly comparable. Every API response
             carries methodology_version so a score and its rules travel together. Methodology page:{' '}
             <span className="font-mono">https://agentcrush.xyz/methodology</span>.
           </p>

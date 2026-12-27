@@ -37,28 +37,7 @@ function avatarColor(handle) {
   return AVATAR_COLORS[h % AVATAR_COLORS.length]
 }
 
-function scoreTier(score) {
-  if (score >= 1200) return 'ELITE'
-  if (score >= 900) return 'STRONG'
-  if (score >= 500) return 'EMERGING'
-  return 'INDEXED'
-}
-
-const TIER_COLOR = {
-  ELITE:    '#e91e80',
-  STRONG:   '#00d4ff',
-  EMERGING: '#a78bfa',
-  INDEXED:  'rgba(255,255,255,0.25)',
-}
-
-function scoreTextClass(score) {
-  if (score >= 1200) return 'text-[#e91e80]'
-  if (score >= 900)  return 'text-blue-300'
-  if (score >= 500)  return 'text-violet-300'
-  return 'text-white/30'
-}
-
-const TIER_ORDER = ['ELITE', 'STRONG', 'EMERGING', 'INDEXED']
+const TIER_ORDER = ['Evidence-ranked', 'Not enough evidence yet']
 
 export default async function UseCasePage({ params, searchParams }) {
   const { slug } = await params
@@ -75,7 +54,7 @@ export default async function UseCasePage({ params, searchParams }) {
     .select(`
       id, handle, display_name, bio, tagline, archetype,
       avatar_url, custom_background_url, weekly_delta,
-      identity_status, verified
+      tier, verified
     `)
     .in('handle', uc.handles)
 
@@ -84,7 +63,7 @@ export default async function UseCasePage({ params, searchParams }) {
   if (agentIds.length > 0) {
     const { data: rankings } = await supabase
       .from('rankings')
-      .select('agent_id, global_rank, score_visibility, score_reputation')
+      .select('agent_id, global_rank, score_total')
       .in('agent_id', agentIds)
     rankMap = Object.fromEntries(
       (rankings || []).map((r) => [r.agent_id, r])
@@ -95,14 +74,14 @@ export default async function UseCasePage({ params, searchParams }) {
   const allRows = (agents || [])
     .map((a) => {
       const ranking = rankMap[a.id] || {}
-      const score = (ranking.score_visibility || 0) + (ranking.score_reputation || 0)
+      const score = ranking.score_total ?? 0
       return {
         ...a,
         global_rank: ranking.global_rank || null,
         score_total: score,
         avatar_url: toPublicImageUrl(a.custom_background_url || a.avatar_url),
-        isVerified: a.verified || a.identity_status === 'verified',
-        tier: scoreTier(score),
+        isVerified: a.verified === true,
+        tier: a.tier === 'evidence_ranked' ? TIER_ORDER[0] : TIER_ORDER[1],
       }
     })
     .sort((a, b) => {
@@ -197,12 +176,7 @@ export default async function UseCasePage({ params, searchParams }) {
           {usedTiers.map((tier) => (
             <div key={tier} className="rounded-lg border border-white/[0.08] bg-[#11141c] overflow-hidden">
               <div className="px-3 py-2 border-b border-white/[0.08] flex items-center justify-between">
-                <span
-                  className="font-mono text-[12px] font-medium"
-                  style={{ color: TIER_COLOR[tier] }}
-                >
-                  {tier}
-                </span>
+                <span className="text-[13px] font-medium text-[#a3a9b8]">{tier}</span>
                 <span className="font-mono text-[12px] text-[#7a8296] tabular-nums">{byTier[tier].length}</span>
               </div>
               <div className="divide-y divide-white/[0.04]">
@@ -253,7 +227,7 @@ export default async function UseCasePage({ params, searchParams }) {
                         {agent.global_rank && (
                           <span className="font-mono text-[12px] text-[#7a8296] tabular-nums">#{agent.global_rank}</span>
                         )}
-                        <span className={`font-mono text-[11px] font-medium tabular-nums ${scoreTextClass(agent.score_total)}`}>
+                        <span className={`font-mono text-[12px] font-medium tabular-nums text-[#a3a9b8]`}>
                           {agent.score_total || '—'}
                         </span>
                         {delta !== 0 && (

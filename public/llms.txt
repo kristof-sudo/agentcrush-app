@@ -36,7 +36,7 @@ AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. I
 - **Model Families** (`/rankings/model-families`) — 5-signal methodology: HuggingFace adoption + LMArena capability + HF derivatives + paper citations + cross-protocol deployment. Data as of May 2026, not updated since.
 - **Tokenized Agents** (`/rankings/tokenized-agents`) — 6-signal economics-first: market cap + liquidity/volume + holders/concentration + price momentum + TVL + social.
 - **Service Agents** (`/rankings/service-agents`) — 6-signal: adoption + source quality + activity recency + protocol breadth + forks + social.
-- **Developer Agents** (`/rankings`) — Multi-signal v2.c-public methodology across GitHub, package usage, dependencies, docs, ecosystem, discourse, trust.
+- **Developer Agents** (`/rankings`) — Multi-signal v2.d-measured-only methodology across GitHub, package usage, dependencies, docs and Hacker News.
 - **MCP Servers** (`/rankings`, category `mcp_server`) — evidence-gated MCP server index (stars, multi-registry presence, activity).
 
 ## Core human-readable pages

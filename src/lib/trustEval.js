@@ -31,7 +31,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
       id, handle, display_name, bio, primary_category, tier,
       github_pushed_at, github_checked_at, last_event_at, claim_status, verified,
       identity_type, payment_rails_supported, website_url, github_url,
-      x_handle, created_at, visibility_score, reputation_score, weekly_delta
+      x_handle, created_at, weekly_delta
     `)
     .eq('status', 'active')
 
@@ -53,7 +53,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     .from('agent_snapshots')
     .select('score, rank, github_stars, github_forks, follower_count, snapshot_date')
     .eq('agent_id', agent.id)
-    .order('created_at', { ascending: false })
+    .order('snapshot_date', { ascending: false })
     .limit(1)
     .maybeSingle()
 
@@ -146,8 +146,6 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
       github_stars:    snap?.github_stars ?? 0,
       github_forks:    snap?.github_forks ?? 0,
       follower_count:  snap?.follower_count ?? 0,
-      visibility_score: agent.visibility_score,
-      reputation_score: agent.reputation_score,
       weekly_delta:    agent.weekly_delta,
       last_snapshot:   snap?.snapshot_date ?? null,
     }

@@ -29,7 +29,7 @@ function toPublicImageUrl(path) {
 export default function AgentCard({ agent }) {
   const isDemo = isDemoAgent(agent)
   const isVerified =
-    !isDemo && (agent?.identity_status === 'verified' || agent?.premium_frame_enabled === true)
+    !isDemo && agent?.verified === true // never from a paid feature
   const displayName = getAgentDisplayName(agent)
   const archetype = getAgentArchetype(agent)
   const description = getAgentShortDescription(agent)

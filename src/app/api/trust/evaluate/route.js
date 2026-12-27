@@ -21,7 +21,7 @@ export const runtime = 'nodejs'
 const FULL_DEPTH_POINTER = {
   endpoint: 'https://agentcrush.xyz/api/trust/evaluate/full',
   price: '$0.10 via x402 (eip155:8453), or included with a Pro API key',
-  adds: 'raw_signals: github_stars, github_forks, follower_count, visibility_score, reputation_score, weekly_delta, last_snapshot',
+  adds: 'raw_signals: github_stars, github_forks, follower_count, weekly_delta, last_snapshot',
   pricing_url: 'https://agentcrush.xyz/pricing',
 }
 

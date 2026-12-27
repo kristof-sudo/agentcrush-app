@@ -110,9 +110,9 @@ async function getRecentCanonModes() {
 async function getActiveAgents() {
   const { data, error } = await supabase
     .from("agents")
-    .select("id, handle, display_name, archetype, bio, visibility_score, reputation_score, status")
+    .select("id, handle, display_name, archetype, bio, github_stars_live, status")
     .eq("status", "active")
-    .order("visibility_score", { ascending: false })
+    .order("github_stars_live", { ascending: false, nullsFirst: false })
     .limit(200);
 
   if (error) throw error;
@@ -122,10 +122,10 @@ async function getActiveAgents() {
 async function getTopRealAgents() {
   const { data, error } = await supabase
     .from("agents")
-    .select("id, handle, display_name, archetype, bio, visibility_score, reputation_score, status")
+    .select("id, handle, display_name, archetype, bio, github_stars_live, status")
     .eq("status", "active")
     .not("handle", "is", null)
-    .order("visibility_score", { ascending: false })
+    .order("github_stars_live", { ascending: false, nullsFirst: false })
     .limit(50);
 
   if (error) throw error;

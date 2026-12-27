@@ -69,7 +69,7 @@ export async function GET(req) {
       .from('agent_snapshots')
       .select('score, rank, github_stars')
       .eq('agent_id', agent.id)
-      .order('created_at', { ascending: false })
+      .order('snapshot_date', { ascending: false })
       .limit(1)
       .maybeSingle()
 
