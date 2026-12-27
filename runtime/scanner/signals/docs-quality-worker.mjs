@@ -22,14 +22,13 @@
  * Modes:
  *   --dry-run            Fetch + score, print results, no writes.
  *   --write              Upsert scored rows into agent_docs_quality_signals.
- *   --limit N            Override agent limit (default 25, max 700).
+ *   --limit N            Override agent limit (default 25, max 200).
  *
  * Never modifies: agents, rankings, ecosystem_signals, agent_daily_snapshots,
  * github_repo_snapshots, or any scoring RPC.
  */
 
 import { createClient } from '@supabase/supabase-js';
-import { agentsWithRepository, allRows, longestWaiting } from './agents-due.mjs';
 import fs from 'fs/promises';
 
 const ENV_PATHS = [
@@ -38,7 +37,7 @@ const ENV_PATHS = [
 ];
 
 const DEFAULT_LIMIT = 25;
-const MAX_LIMIT = 700;   // about 4 GitHub requests each, 5,000 an hour allowed
+const MAX_LIMIT = 200;
 const GH_BASE = 'https://api.github.com';
 const USER_AGENT = 'AgentCrush-Docs-Quality-Worker/1.0';
 const DELAY_MS = 150;
@@ -123,16 +122,32 @@ async function loadEnvFiles(paths) {
 
 // ─── Agent fetching ──────────────────────────────────────────────────────────
 
+function isMissingColumnError(error) {
+  return (
+    error?.code === '42703' ||
+    (typeof error?.message === 'string' && error.message.includes('does not exist'))
+  );
+}
+
 async function fetchAgents(supabase, limit) {
-  const [agents, readings] = await Promise.all([
-    agentsWithRepository(supabase, 'id, handle, display_name, github_full_name, github_repo_url, website_url'),
-    allRows((from, to) => supabase
-      .from('agent_docs_quality_latest')
-      .select('agent_id, github_full_name, observed_at')
-      .order('agent_id')
-      .range(from, to)),
-  ]);
-  return longestWaiting(agents, readings, limit);
+  const fields = 'id, handle, display_name, github_full_name, github_repo_url, website_url';
+  let { data, error } = await supabase
+    .from('agents')
+    .select(fields)
+    .not('github_full_name', 'is', null)
+    .limit(limit);
+
+  if (error && isMissingColumnError(error)) {
+    const fallbackFields = 'id, handle, display_name, github_full_name, github_repo_url';
+    ({ data, error } = await supabase
+      .from('agents')
+      .select(fallbackFields)
+      .not('github_full_name', 'is', null)
+      .limit(limit));
+  }
+
+  if (error) throw error;
+  return data || [];
 }
 
 // ─── GitHub API ───────────────────────────────────────────────────────────────
@@ -141,7 +156,7 @@ function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
 
-async function ghFetch(path, token, retried = false) {
+async function ghFetch(path, token) {
   const headers = {
     'User-Agent': USER_AGENT,
     Accept: 'application/vnd.github+json',
@@ -152,13 +167,12 @@ async function ghFetch(path, token, retried = false) {
   const res = await fetch(`${GH_BASE}${path}`, { headers });
 
   if (res.status === 404) return { status: 404, data: null };
-  const limited = res.headers.get('x-ratelimit-remaining') === '0' || res.headers.has('retry-after');
-  if (limited && (res.status === 403 || res.status === 429) && !retried) {
+  if (res.status === 403 || res.status === 429) {
     const reset = res.headers.get('x-ratelimit-reset');
     const wait = reset ? Math.max(0, Number(reset) * 1000 - Date.now()) + 1000 : 60_000;
     console.error(`  GitHub rate limit hit (${res.status}). Waiting ${Math.ceil(wait / 1000)}s…`);
     await sleep(wait);
-    return ghFetch(path, token, true);
+    return { status: res.status, data: null };
   }
   if (!res.ok) return { status: res.status, data: null };
 
@@ -177,11 +191,6 @@ async function fetchRepoData(fullName, token) {
   ]);
 
   await sleep(DELAY_MS);
-
-  // "Not there" is a finding, "GitHub didn't answer" isn't: a failed read must not become a low score.
-  for (const { status, data } of [metaRes, readmeRes, contentsRes]) {
-    if (!data && status !== 404) throw new Error(`GitHub ${status}`);
-  }
 
   const meta = metaRes.data;
   const readme = readmeRes.data;
@@ -575,7 +584,7 @@ function tier(score) {
 
 // ─── Row builder (write mode) ─────────────────────────────────────────────────
 
-function buildRow(agent, repoData, result, now, snapshotDate) {
+function buildRow(agent, repoData, result, fetchErrors, now, snapshotDate) {
   const { meta, readmeText, readmeBytes, contents, latestRelease } = repoData ?? {};
   const files = contents ? rootFileNames(contents) : new Set();
 
@@ -653,7 +662,7 @@ function buildRow(agent, repoData, result, now, snapshotDate) {
       penalties:  result.penaltyReasons,
       components: result.components,
     },
-    errors:     [],
+    errors:     fetchErrors,
     raw:        rawMeta ?? {},
     updated_at: now,
   };
@@ -871,20 +880,21 @@ async function main() {
 
     process.stdout.write(`  [${fetched + 1}/${agents.length}] ${fullName}…`);
 
+    const fetchErrors = [];
     let repoData = null;
     try {
       repoData = await fetchRepoData(fullName, githubToken);
     } catch (err) {
       process.stdout.write(` ERROR: ${err.message}\n`);
+      fetchErrors.push(err.message);
       failed++;
-      continue; // keeps its last reading, and its place at the front of the queue
     }
 
     const result = scoreAgent(agent, repoData);
     results.push({ agent, result });
 
     if (args.write) {
-      rows.push(buildRow(agent, repoData ?? {}, result, now, snapshotDate));
+      rows.push(buildRow(agent, repoData ?? {}, result, fetchErrors, now, snapshotDate));
     }
 
     const penStr = result.penalty > 0 ? ` pen=−${result.penalty}` : '';

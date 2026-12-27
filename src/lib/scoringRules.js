@@ -32,7 +32,6 @@ export const RULES_TEXT = {
 
 export const DEVELOPER_LIMITATIONS = [
   'Fixed weights: GitHub 20, package usage 20, dependency adoption 15, docs 10, Hacker News 10, and 15 for two retired inputs. Score = weighted sum ÷ 0.90. A missing signal counts as 20 of 100. Agents without enough evidence get 75% of their score.',
-  'We don’t read every source for every agent every week: documentation, package and Hacker News data come in turns. A source we haven’t read yet counts as missing, not as bad.',
   'The two retired inputs (hand-linked ecosystem relationships, claim status) were not measurements. Since 27 December 2026 they count as 20 of 100 for every agent, so they can’t change the order.',
 ]
 
