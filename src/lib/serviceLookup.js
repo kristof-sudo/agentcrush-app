@@ -27,7 +27,13 @@ const MEANING = {
   },
 }
 
-export function describeService(s, days = [], names = []) {
+// The nightly check asks paid services with GET only, and some answer only to POST. Until it tries both, these
+// results can't tell "broken" from "asked the wrong way", so they are not shown.
+const INCONCLUSIVE = [STATES.answers, STATES.missing, STATES.error]
+const conclusive = (kind, state) => !(kind === 'x402' && INCONCLUSIVE.includes(state))
+
+export function describeService(s, allDays = [], names = []) {
+  const days = allDays.filter((d) => conclusive(s.kind, d.state))
   const state = s.state ? STATE_NAMES[s.state] : null
   return {
     type: s.kind === 'mcp' ? 'mcp_server' : 'x402_service',
@@ -37,7 +43,7 @@ export function describeService(s, days = [], names = []) {
     website: s.website,
     repository: s.repository,
     listed: { now: !s.delisted_at, first_seen_by_us: s.first_listed_at, official_names: names, ...(s.kind === 'x402' && s.stats ? { reported_by_x402_bazaar: { offers: s.stats.offers, calls_30d: s.stats.calls_30d, peak_payers_30d: s.stats.peak_payers_30d } } : {}) },
-    checked: s.last_checked_on
+    checked: s.last_checked_on && conclusive(s.kind, s.state)
       ? {
           last_day: s.last_checked_on,
           result: state,
