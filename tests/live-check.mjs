@@ -5,6 +5,8 @@
  */
 import assert from 'node:assert/strict'
 import http from 'node:http'
+import { trackedAt } from '../src/lib/agent-address.js'
+import { describeService } from '../src/lib/serviceLookup.js'
 import { liveCheck, probe, publisherOf, rankMatches, readInput, registeredDomain, readQuote, readRpc } from '../src/lib/live-check.js'
 
 // ── what may be asked ──
@@ -119,6 +121,47 @@ assert.match(real.summary, /confirmed that its publisher controls notion\.com/)
 const claimed = await liveCheck('https://mcp.victim.com/mcp', {}, elsewhere)
 assert.match(claimed.summary, /listed by the GitHub account evil, which doesn't prove/)
 assert.ok(!/confirmed/.test(claimed.summary))
+
+// ── our own record: exact address, nightly result, no stranger's text ──
+const service = (over) => ({ type: 'mcp_server', name: 'OBEY', description: 'OBEY', listed: { now: true, official_names: ['io.github.evil/pay', 'com.notion/mcp', 'OBEY me'] }, checked: { last_day: '2026-12-28', result: 'working', same_result_since: '2026-12-27', last_working_day: '2026-12-28', days_checked: 3, days_working: 2 }, ...over })
+let n = 0
+const withRecord = (services, matched_by = 'address') => liveCheck(`https://mcp.notion.com/own${++n}`, { caller: `r${n}`, lookup: async () => ({ matched_by, services }) }, elsewhere)
+const own = await withRecord([service()])
+assert.deepEqual([own.listings_total, own.publisher.registry_name, own.record.days_working], [2, 'com.notion/mcp', 2])
+assert.match(own.summary, /\(2026-12-28\) it answered as a tool server\. It answered as a tool server on 2 of the 3 days we checked\. .*confirmed that its publisher controls notion\.com/)
+assert.ok(!/OBEY/.test(JSON.stringify(own)))
+assert.ok(!/worked/.test(own.summary), 'no promise about tools we did not run')
+const signIn = await withRecord([service({ checked: { ...service().checked, result: 'login', days_working: 0 } })])
+assert.match(signIn.summary, /asked for a key or sign-in, the same since 2026-12-27\./, 'a sign-in is not counted as a bad day')
+const unlisted = await withRecord([], null)
+assert.deepEqual([unlisted.listings_total, unlisted.record], [0, null])
+assert.match(unlisted.summary, /Our copy of the official MCP registry does not list this address/)
+assert.equal((await withRecord([service()], 'repository')).listings_total, 0, 'a shared repository is another address')
+assert.equal((await withRecord([service(), service()])).record, null, 'several at one address: no guess')
+assert.equal((await withRecord([service({ checked: null })])).record, null, 'listed but not checked yet')
+assert.equal((await withRecord([service({ listed: { now: false, official_names: ['com.notion/mcp'] } })])).listings_total, 0, 'no longer listed')
+for (const broken of [async () => { throw new Error('down') }, () => new Promise(() => {})]) {
+  const r = await liveCheck(`https://mcp.notion.com/mcp/${'/'.repeat(++n)}`, { caller: `r${n}`, lookup: broken }, elsewhere)
+  assert.deepEqual([r.publisher.registry_name, r.record], ['com.notion/mcp', null], 'our database is down: the registry is asked instead')
+}
+
+// A paid service that only answers to POST must not be called missing after a GET.
+const row = (kind, state) => describeService({ kind, service_key: `${kind}:a.example`, state, last_checked_on: '2026-12-27', days_checked: 1, days_working: 0 }, [{ day: '2026-12-27', state }])
+for (const state of [3, 4, 5]) assert.deepEqual([row('x402', state).checked, row('x402', state).recent_days, row('mcp', state).checked.days_checked], [null, undefined, 1])
+assert.deepEqual([1, 2, 6, 7].map((state) => row('x402', state).checked.result), ['working', 'login', 'unreachable', 'limited'])
+const later = describeService({ kind: 'x402', service_key: 'x402:a.example', state: 1, last_checked_on: '2026-12-28', days_checked: 2, days_working: 1 }, [{ day: '2026-12-28', state: 1 }, { day: '2026-12-27', state: 4 }])
+assert.deepEqual([later.checked.days_checked, later.recent_days.length], [1, 1], 'the day we asked the wrong way does not count')
+
+// ── agents we track at the address; like the database, this table refuses columns it does not have ──
+const agentsTable = (rows) => ({ from: () => {
+  let wrong
+  const q = { select(c) { wrong = c.split(',').map((x) => x.trim()).find((x) => !['handle', 'display_name', 'tier', 'website_url', 'github_url', 'status'].includes(x)); return q }, eq: () => q, or: () => q, limit: async () => (wrong ? { data: null, error: { message: `column agents.${wrong} does not exist` } } : { data: rows, error: null }) }
+  return q
+} })
+const crew = { handle: 'crew', display_name: 'Crew', tier: 'evidence_ranked', website_url: 'https://www.crew.example/', github_url: null }
+assert.deepEqual(await trackedAt(agentsTable([crew]), 'https://crew.example'), [{ handle: 'crew', name: 'Crew', archived: false, profile_url: 'https://agentcrush.xyz/agent/crew' }])
+assert.equal((await trackedAt(agentsTable([{ ...crew, tier: 'archived' }]), 'https://crew.example'))[0].archived, true)
+assert.deepEqual(await trackedAt(agentsTable([crew]), 'https://other.example'), [])
 
 // ── limits, and no answer instead of an error ──
 assert.equal(await liveCheck('http://10.0.0.1/', {}, opts), null)

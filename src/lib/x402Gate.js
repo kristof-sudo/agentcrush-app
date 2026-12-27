@@ -13,6 +13,7 @@ import { facilitator } from '@coinbase/x402'
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from '@x402/extensions/bazaar'
 import { extractApiKey, validateApiKey } from './apiKeys'
 import { trackHit, trackKeyUsage } from './telemetry'
+import { receiptLine } from './x402Receipt'
 
 // CDP facilitator reads CDP_API_KEY_ID and CDP_API_KEY_SECRET from env vars.
 const cdpClient = new HTTPFacilitatorClient(facilitator)
@@ -476,6 +477,7 @@ export function paid(handler) {
       trackHit(pathname, request, 'gated_402')
     } else if (carriesX402Payment(request) && res.status < 400) {
       trackHit(pathname, request, 'paid_pass')
+      console.log(receiptLine(pathname, res))
     }
     // Never let a shared cache hand a paid answer to someone who has not paid.
     res.headers.set('Cache-Control', 'private, no-store')
