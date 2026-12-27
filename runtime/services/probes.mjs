@@ -59,7 +59,7 @@ const ASK = {
   POST: { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', accept: 'application/json' } },
 }
 /** Answers to a GET that can mean "this address only takes a POST". */
-const MAYBE_POST = [400, 404, 405, 501]
+const MAYBE_POST = [404, 405, 501]
 
 /**
  * Tries up to three of the host's offers and keeps the most telling answer. An offer is asked with the method
