@@ -34,6 +34,16 @@ const rpc = async (path, method, params, agent = 'agentcrush-test/1') => {
   return res.json()
 }
 const ASSISTANT = '/api/mcp/assistant'
+/** A request as protocol version 2026-07-28 sends it: no handshake, version and client in every message. */
+const modern = async (path, method, { version = '2026-07-28', headers = {}, meta, ...params } = {}) => {
+  const res = await fetch(base + path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'user-agent': 'agentcrush-test/1', ...(!live && { 'x-forwarded-for': `10.0.0.${caller}` }),
+      'mcp-protocol-version': version, 'mcp-method': method, ...(params.name && { 'mcp-name': params.name }), ...headers },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 'm1', method, params: { ...params, _meta: meta || { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientCapabilities': {} } } }),
+  })
+  return { status: res.status, ...(await res.json()) }
+}
 const call = async (name, args, path = ASSISTANT) => (await rpc(path, 'tools/call', { name, arguments: args })).result
 
 /** Minimal JSON Schema check: types, enum, required, nested properties and items. */
@@ -121,6 +131,33 @@ try {
     assert.deepEqual([name.live_check.address, name.live_check.publishers.length], [null, 2])
     assert.equal((await ask('nothing', null)).live_check, null)
     assert.equal((await ask('https://shared.example.com/x', facts)).live_check, null, 'our own entries come first')
+  })
+  await test('protocol 2026-07-28 works on both servers, next to the older versions', async () => {
+    for (const [path, count] of [[ASSISTANT, 4], ['/api/mcp/v1', 14]]) {
+      const found = await modern(path, 'server/discover')
+      assert.deepEqual([found.status, found.id, found.result.resultType, found.result.supportedVersions[0], found.result.cacheScope], [200, 'm1', 'complete', '2026-07-28', 'public'])
+      assert.ok(found.result.supportedVersions.includes('2025-11-25') && found.result.capabilities.tools && found.result.instructions && found.result.ttlMs > 0)
+      assert.equal(found.result._meta['io.modelcontextprotocol/serverInfo'].name, 'AgentCrush')
+      assert.ok(!('protocolVersion' in found.result) && !('serverInfo' in found.result))
+      const list = (await modern(path, 'tools/list')).result
+      assert.deepEqual([list.tools.length, list.resultType, list.ttlMs > 0], [count, 'complete', true])
+      const checked = (await modern(path, 'tools/call', { name: 'verify_counterparty', arguments: { handle: known } })).result
+      assert.deepEqual([checked.resultType, checked.structuredContent.handle, 'ttlMs' in checked], ['complete', known, false])
+      assert.equal((await rpc(path, 'initialize', { protocolVersion: '2025-06-18' })).result.protocolVersion, '2025-06-18')
+    }
+  })
+  await test('protocol 2026-07-28: wrong requests get the status and code the spec names', async () => {
+    const error = async (...a) => { const r = await modern(ASSISTANT, ...a); return [r.status, r.error?.code] }
+    const old = await modern(ASSISTANT, 'tools/list', { version: '1900-01-01' })
+    assert.deepEqual([old.status, old.error.code, old.error.data.requested, old.error.data.supported[0]], [400, -32022, '1900-01-01', '2026-07-28'])
+    assert.deepEqual(await error('tools/list', { headers: { 'mcp-method': 'tools/call' } }), [400, -32020])
+    assert.deepEqual(await error('tools/call', { name: 'find_agents', headers: { 'mcp-name': 'other' } }), [400, -32020])
+    assert.deepEqual(await error('server/discover', { meta: {} }), [400, -32602])
+    assert.deepEqual(await error('initialize'), [404, -32601])
+    assert.deepEqual(await error('no/such'), [404, -32601])
+    assert.equal((await modern(ASSISTANT, 'tools/call', { name: 'get_top_movers' })).error.code, -32602)
+    const encoded = `=?base64?${Buffer.from('find_agents').toString('base64')}?=`
+    assert.equal((await modern(ASSISTANT, 'tools/call', { name: 'find_agents', arguments: { q: 'agent' }, headers: { 'mcp-name': encoded } })).status, 200)
   })
   await test('bad input gives a useful error', async () => {
     assert.match((await call('verify_counterparty', {})).content[0].text, /handle is required/)
