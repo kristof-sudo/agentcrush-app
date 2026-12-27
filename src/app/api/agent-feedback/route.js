@@ -18,7 +18,6 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
-import crypto from 'node:crypto'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -65,12 +64,6 @@ function getIp(req) {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
       || req.headers.get('x-real-ip')
       || 'unknown'
-}
-
-function hashIp(ip) {
-  // Salt rotates daily for k-anonymity
-  const day = new Date().toISOString().slice(0, 10)
-  return crypto.createHash('sha256').update(`${ip}|${day}|agentcrush-feedback`).digest('hex')
 }
 
 function sanitizeStr(raw, maxLen) {
@@ -138,7 +131,6 @@ export async function POST(req) {
     query_attempted:  sanitizeStr(body?.query_attempted, 1000),
     client_identifier: sanitizeStr(body?.client_identifier, 200),
     contact:          sanitizeStr(body?.contact, 200),
-    ip_hash:          hashIp(ip),
     user_agent:       sanitizeStr(req.headers.get('user-agent'), 200),
   }
 

@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'log-retention-2026',
+    title: 'Our privacy page said that all server logs are deleted after 14 days',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The 14 days were true for our web server logs, within a day. Our system and security logs can also hold IP addresses, and we keep them for up to about five weeks. From 18 August to 26 December 2026, a debug line in our payment code wrote the IP address, path and user-agent of visitors to the system log. The page also did not say that we stored a hashed form of the IP address with feedback.',
+    affected: 'The page /privacy.',
+    change: 'The page now gives the real periods. The debug line was removed on 26 December, and its old lines disappear with the log by about 24 January 2027. We no longer store the hashed IP address with new feedback.',
+    record: null,
+  },
+  {
     id: 'archived-projects-proceed-2026',
     title: 'We said "proceed" for a project its makers had archived',
     from: null,
