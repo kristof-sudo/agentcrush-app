@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'paid-history-one-day-2026',
+    title: 'The paid 30-day history held only one day',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The $0.02 history was described as the last 30 days, but it read a table that keeps only the latest day. It returned one row and called the trend "flat". The comparison pages and our older MCP server did the same. The comparison pages also showed the rank within a category without saying so, and called some agents evidence-ranked that were below that level.',
+    affected: '/api/agent/{handle}/history, the pages under /compare and /api/mcp. The free history in /api/mcp/v1 was not affected, except that it could call one comparable day "flat".',
+    change: 'All of them now read the daily record. They give a trend only when at least 7 days can be compared.',
+    record: null,
+  },
+  {
     id: 'operational-days-2026',
     title: 'Days since we listed an agent were shown as its days in operation',
     from: null,

@@ -30,6 +30,7 @@ import { currentOffersSince } from '@/lib/bazaar-current'
 import { snapshotDb } from '@/lib/snapshot-db'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
+import { MIN_TREND_DAYS, trendOf } from '@/lib/agentHistory'
 import { comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 
@@ -326,7 +327,7 @@ const TOOLS = [
         history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive. Legacy rows (oldest days, from the earlier snapshot table) add source:"legacy", anchored:false and have alive:null.' },
         coverage_note:    { type: 'string', description: 'Present when legacy rows are included: what those rows can and cannot show, and the known gap in the record.' },
         verify:           { type: 'string', description: 'How to get an on-chain proof for a day.' },
-        summary:          { type: 'object', description: 'rank_start, rank_current, score_start, score_current, trend (rising/falling/flat); computed from current (non-legacy) rows only, unless there are none.' },
+        summary:          { type: 'object', description: 'rank_start, rank_current, score_start, score_current, trend (rising/falling/flat, or null with fewer than 7 comparable days); computed from current (non-legacy) rows only, unless there are none.' },
         on_date:          { type: 'object', description: 'Only when `date` is passed: date, observed, rank, score_total, alive, anchored, merkle_root, tx_hash, chain, proof_url, note.' },
       },
     },
@@ -459,7 +460,7 @@ const TOOLS = [
   {
     name: 'verify_counterparty',
     title: 'Verify Counterparty (pre-transaction check)',
-    description: 'THE pre-transaction question in one free call: should my agent deal with this counterparty right now? Returns proceed / caution / reject with reasoning. Liveness-aware: an agent with no public activity signal in 30+ days never gets a clean proceed, even if well-ranked. Includes the observed track record from our daily snapshots (days observed, % days active, best/worst rank, anchored on Base since). Use before paying, delegating to, or integrating any agent. Deeper analysis (full risk decomposition, history, signed attestation) is x402/Pro priced — pointers included in the response.',
+    description: 'THE pre-transaction question in one free call: should my agent deal with this counterparty right now? Returns proceed / caution / reject with reasoning. Liveness-aware: an agent with no public activity signal in 30+ days never gets a clean proceed, even if well-ranked. Includes the observed track record from our daily snapshots of the last 30 days (% of days active, best/worst rank, link to the on-chain proof). Use before paying, delegating to, or integrating any agent. Deeper analysis (full risk decomposition, history, signed attestation) is x402/Pro priced — pointers included in the response.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -477,7 +478,7 @@ const TOOLS = [
         liveness:  { type: 'object', description: 'alive (30d activity window), last_code_or_event_signal_at.' },
         checked_at:{ type: 'string' },
         deeper:    { type: 'object', description: 'Paid x402/Pro endpoints for full evaluation, history, signed attestation.' },
-        track_record: { type: ['object', 'null'], description: 'Observed record in our daily snapshots: first/last snapshot date, days observed, days missing, % days with an activity signal, best/worst rank, anchored-on-Base-since date, and a link to prove any single day. null if unavailable.' },
+        track_record: { type: ['object', 'null'], description: 'Our daily snapshots of the last 30 days: window_days, last_snapshot_date, days_recorded, activity_days_observed, alive_days_pct (null below 7 days with an activity reading), best_rank and worst_rank (only days scored by the current rules), and a link to prove any single day. null if unavailable.' },
       },
     },
   },
@@ -774,7 +775,7 @@ async function tool_get_agent_details(args) {
 // G-23 (a): agent_snapshots starts 2026-05-22. Older days (2026-04-13 → 2026-05-15) are in the legacy
 // table agent_daily_snapshots (global_rank/score_total, no liveness). No snapshots exist 2026-05-16 → 05-21.
 const MODERN_SNAPSHOTS_START = '2026-05-22'
-const LEGACY_COVERAGE_NOTE = 'Rows with source "legacy" come from the pre-2026-05-22 snapshot table: rank and score only, no liveness signal (alive:null), and never fingerprinted or anchored (anchored:false), so there is no proof for them. No snapshots exist from 2026-05-16 to 2026-05-21 (schema migration); a missing day means not observed, not down.'
+const LEGACY_COVERAGE_NOTE = 'Rows with source "legacy" come from an older snapshot table: rank and score only, no liveness signal (alive:null), and never fingerprinted or anchored (anchored:false), so there is no proof for them. Some days have no snapshot. A missing day means not observed, not down.'
 
 function legacyHistoryRows(lrows, modernRows) {
   const seen = new Set((modernRows ?? []).map((m) => m.date))
@@ -854,11 +855,7 @@ async function tool_get_agent_history(args) {
   const series = comparableRows(modern.length ? modern : legacy, 'date')
   const s0 = series[0]?.score_total ?? 0
   const sN = series[series.length - 1]?.score_total ?? 0
-  let trend = 'flat'
-  if (s0 > 0) {
-    if (sN > s0 * 1.05) trend = 'rising'
-    else if (sN < s0 * 0.95) trend = 'falling'
-  }
+  const trend = trendOf(s0, sN, series.length)
 
   return {
     handle: agent.handle,
@@ -1087,6 +1084,8 @@ async function tool_verify_counterparty(args) {
   }
 }
 
+const TRACK_RECORD_DAYS = 30
+
 // G-23: the agent's observed record in our daily snapshots (the rows anchored on Base).
 // Additive and fail-soft: on any read error the verdict is returned with track_record: null.
 // "alive" = a public activity signal was observed that day; it says nothing about the business itself.
@@ -1095,35 +1094,24 @@ async function trackRecord(handle) {
     const sdb = snapshotDb()
     const { data: agent } = await db().from('agents').select('id').ilike('handle', handle).maybeSingle()
     if (!agent) return null
-    const [{ data: rows }, { data: firstAnchor }] = await Promise.all([
-      sdb.from('agent_snapshots')
-        .select('snapshot_date, rank, is_alive, activity_rule, activity_rebuilt')
-        .eq('agent_id', agent.id)
-        .order('snapshot_date', { ascending: true })
-        .limit(2000),
-      sdb.from('snapshot_anchors')
-        .select('snapshot_date')
-        .order('snapshot_date', { ascending: true })
-        .limit(1),
-    ])
-    if (!rows?.length) return { days_observed: 0, note: 'No daily snapshots recorded for this agent yet.' }
-    const ranks = rows.map((r) => r.rank).filter((r) => Number.isFinite(r))
+    const since = new Date(Date.now() - TRACK_RECORD_DAYS * 86400000).toISOString().slice(0, 10)
+    const { data: rows } = await sdb.from('agent_snapshots')
+      .select('snapshot_date, rank, is_alive, activity_rule, activity_rebuilt')
+      .eq('agent_id', agent.id)
+      .gt('snapshot_date', since)
+      .order('snapshot_date', { ascending: true })
+    if (!rows?.length) return { window_days: TRACK_RECORD_DAYS, days_recorded: 0, note: 'No daily snapshots of this agent in this window.' }
+    const ranks = comparableRows(rows).map((r) => r.rank).filter((r) => Number.isFinite(r))
     const activity = summarizeActivity(rows)
-    const first = rows[0].snapshot_date
-    const last = rows[rows.length - 1].snapshot_date
-    const spanDays = Math.round((Date.parse(last) - Date.parse(first)) / 86400000) + 1
-    const anchorStart = firstAnchor?.[0]?.snapshot_date || null
     return {
-      first_snapshot_date: first,
-      last_snapshot_date: last,
-      days_observed: rows.length,
-      days_missing_in_span: Math.max(0, spanDays - rows.length),
-      alive_days_pct: activity.pct,
+      window_days: TRACK_RECORD_DAYS,
+      last_snapshot_date: rows[rows.length - 1].snapshot_date,
+      days_recorded: rows.length,
+      alive_days_pct: activity.observed >= MIN_TREND_DAYS ? activity.pct : null,
       activity_days_observed: activity.observed,
       ...(activity.rebuilt ? { activity_note: REBUILT_ACTIVITY_NOTE } : {}),
       best_rank: ranks.length ? Math.min(...ranks) : null,
       worst_rank: ranks.length ? Math.max(...ranks) : null,
-      anchored_on_base_since: anchorStart ? (anchorStart > first ? anchorStart : first) : null,
       prove_a_day: `https://agentcrush.xyz/api/verify/agent/${encodeURIComponent(handle)}?date=YYYY-MM-DD`,
       note: 'Observed daily snapshots only. alive = a public activity signal was seen that day (not proof the business operates); a missing day means no snapshot was taken, not that the agent was down.',
     }
