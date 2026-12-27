@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'resurrected-agents-2026',
+    title: 'Agents were listed as "resurrected" that had not come back',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'Our changes feed called an agent "resurrected" when we recorded something about it after 30 days without a record. On 27 December we began to read the repositories of about 100 agents again after a long gap on our side, and the feed said that all of them had come back. Many were never silent, CrewAI and LangChain among them. Before that day the same rule also listed quiet projects as returned, for example because they had gained a GitHub star.',
+    affected: '/changes, /changes.xml, /api/changes/v1 and the watchlist feeds. No score, rank or verdict used it.',
+    change: 'We no longer report agents as resurrected. A gap in our own reading no longer counts as news about an agent.',
+    record: null,
+  },
+  {
     id: 'archived-projects-proceed-2026',
     title: 'We said "proceed" for a project its makers had archived',
     from: null,

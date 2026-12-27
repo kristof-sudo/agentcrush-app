@@ -23,7 +23,6 @@ const CHANGE_ICON = {
   rank_down: { glyph: '▼', color: '#f87171', label: 'Moved down' },
   tier_promotion: { glyph: '★', color: '#e91e80', label: 'Promoted' },
   died: { glyph: '✝', color: '#94a3b8', label: 'Went ghost' },
-  resurrected: { glyph: '↻', color: '#00d4ff', label: 'Resurrected' },
   new_agent: { glyph: '+', color: '#a78bfa', label: 'Indexed' },
 }
 
@@ -34,7 +33,6 @@ function changeDetail(row) {
     case 'rank_down': return `#${d.rank_from} → #${d.rank_to}`
     case 'tier_promotion': return 'evidence-ranked'
     case 'died': return '30+ days silent'
-    case 'resurrected': return 'signal returned'
     case 'new_agent': return (row.primary_category || '').replace('_', ' ') || 'indexed'
     default: return ''
   }
