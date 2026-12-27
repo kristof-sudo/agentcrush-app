@@ -8,6 +8,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { activityOf } from './activity.js'
+import { archivedByMakers, evidenceOf } from './evidence.js'
 import { verdictFor, walletBindingOf } from './verdict.js'
 
 export const TRUST_EVAL_CORS = {
@@ -115,6 +116,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     verified: agent.verified === true,
     alive: activity.active,
     walletBinding: await walletBindingOf(supabase, agent.id),
+    repoArchived: archivedByMakers(await evidenceOf(agent)),
   })
 
   const result = {

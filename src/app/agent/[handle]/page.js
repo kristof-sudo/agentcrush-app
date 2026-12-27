@@ -1,3 +1,4 @@
+import { archivedByMakers, evidenceOf } from '@/lib/evidence'
 import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
@@ -1062,6 +1063,7 @@ export default async function AgentPage({ params }) {
       process.env.NEXT_PUBLIC_SUPABASE_URL,
       process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     ), agent.id),
+    repoArchived: archivedByMakers(await evidenceOf(agent)),
   })
   const VERDICT = {
     proceed: { label: 'Proceed', color: '#4cc38a' },

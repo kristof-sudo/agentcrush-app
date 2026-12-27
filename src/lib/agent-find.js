@@ -13,16 +13,28 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { activityOf } from './activity.js'
+import { relevance, searchGroups } from './agent-relevance.js'
 
 // Rows ranked in JS per query; nearly every search fits.
-const RANK_WINDOW = 300
+const RANK_WINDOW = 1000 // the most the database returns at once
 
 // Active first, then unknown, then inactive: an agent known to be idle must not outrank the others.
+// Then how well it fits the asked words, then evidence, then stars.
 const LIVENESS_ORDER = ['alive', 'unknown', 'ghost']
 function compareCandidates(a, b) {
   const live = (x) => LIVENESS_ORDER.indexOf(livenessOf(x))
   const tier = (x) => (x.tier === 'evidence_ranked' ? 0 : x.tier === 'archived' ? 2 : 1)
-  return live(a) - live(b) || tier(a) - tier(b) || (b.github_stars_live ?? -1) - (a.github_stars_live ?? -1)
+  return live(a) - live(b) || b.fit - a.fit || tier(a) - tier(b) || (b.github_stars_live ?? -1) - (a.github_stars_live ?? -1)
+}
+
+/** One project can be listed twice, for example after a move. The same long tagline is shown once. */
+function withoutCopies(rows) {
+  const seen = new Set()
+  return rows.filter((a) => {
+    const text = (a.tagline || '').trim().toLowerCase()
+    if (text.length < 40) return true
+    return !seen.has(text) && seen.add(text)
+  })
 }
 
 export const FIND_RAILS = ['x402', 'mcp', 'erc8004', 'ap2', 'erc8183_acp', 'agentic_market_bazaar']
@@ -50,7 +62,7 @@ const SELECT_COLS =
 
 /**
  * @param {object} opts
- * @param {string}  opts.q         capability keyword (matches name/handle/tagline/bio)
+ * @param {string}  opts.q         a few words for the job (each must be in the name, handle, tagline or bio)
  * @param {string}  [opts.category]  primary_category filter
  * @param {string}  [opts.rails]     payment rail filter (e.g. "x402")
  * @param {boolean} [opts.alive]     only agents alive per the 30-day Ghost Index rule
@@ -62,12 +74,17 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
   const needle = String(q || '').slice(0, 100).replace(/[%_,()]/g, ' ').trim()
   if (!needle) return { error: 'q (capability keyword) is required' }
 
+  // The database narrows it down by the longest asked word; relevance() then checks all of them.
+  const groups = searchGroups(needle)
+  if (!groups.length) return { error: 'q (capability keyword) is required' }
+  const terms = [...groups].sort((a, b) => Math.min(...b.map((t) => t.length)) - Math.min(...a.map((t) => t.length)))[0]
+
   let query = supabase
     .from('agents')
     .select(SELECT_COLS, { count: 'exact' })
     .eq('status', 'active')
     .or(
-      `handle.ilike.%${needle}%,display_name.ilike.%${needle}%,tagline.ilike.%${needle}%,bio.ilike.%${needle}%`
+      terms.flatMap((t) => ['handle', 'display_name', 'tagline', 'bio'].map((c) => `${c}.ilike.%${t}%`)).join(',')
     )
 
   if (category) query = query.eq('primary_category', category)
@@ -86,9 +103,10 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
   if (error) return { error: `find unavailable: ${error.message}` }
 
   const windowed = (count ?? 0) > RANK_WINDOW
-  let matches = data || []
+  let matches = (data || []).map((a) => ({ ...a, fit: relevance(a, groups) })).filter((a) => a.fit > 0)
   if (alive) matches = matches.filter((a) => livenessOf(a) === 'alive')
-  const rows = [...matches].sort(compareCandidates).slice(0, cappedLimit)
+  matches = withoutCopies(matches.sort(compareCandidates))
+  const rows = matches.slice(0, cappedLimit)
 
   const candidates = rows.map((a, i) => ({
     rank: i + 1,
@@ -115,7 +133,7 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
   return {
     query: needle,
     filters: { category: category || null, rails: rails || null, alive: !!alive, min_tier: minTier || null },
-    total_matches: alive ? matches.length : (count ?? matches.length),
+    total_matches: matches.length,
     ...(windowed && { note: `ranked within the ${RANK_WINDOW} matches with the most GitHub stars` }),
     candidates,
     methodology_url: 'https://agentcrush.xyz/methodology',
