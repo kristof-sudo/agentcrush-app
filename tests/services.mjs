@@ -59,6 +59,8 @@ const server = http.createServer((q, s) => {
   if (p === '/402') return send(402, JSON.stringify(quote))
   if (p === '/402v2') return send(402, '{}', 'application/json', { 'payment-required': Buffer.from(JSON.stringify({ accepts: [{ payTo: '0x1', network: 'eip155:8453', amount: '5' }] })).toString('base64') })
   if (p === '/402bad') return send(402, '{"message":"pay up"}')
+  if (p === '/post-only') return q.method === 'POST' ? send(402, JSON.stringify(quote)) : send(404, '')
+  if (p === '/post-crash') return q.method === 'POST' ? send(500, '') : send(404, '')
   if (p === '/flaky') return ++flaky === 1 ? send(503, '') : send(200, hello(1))
   if (p === '/slow') { most = Math.max(most, ++inside); return setTimeout(() => { inside--; send(200, hello(1)) }, 20) }
   if (/^\/\d{3}$/.test(p)) return send(Number(p.slice(1)), '')
@@ -119,7 +121,13 @@ assert.equal((await pay('/402')).state, S.working)
 assert.equal((await pay('/402v2')).state, S.working)
 assert.equal((await pay('/402bad')).state, S.answers)
 assert.equal((await pay('/404', '/500', '/402')).state, S.working)
-assert.equal((await pay('/404', '/500')).state, S.missing)
+// a service that sells only through POST looks missing to a GET
+assert.deepEqual([(await pay('/post-only')).state, (await pay('/post-only')).http_status], [S.working, 402])
+assert.equal((await pay('/404', '/post-only')).state, S.working)
+assert.equal((await pay('/404')).state, S.missing)
+// a failure of its own proves that something is there
+assert.equal((await pay('/404', '/500')).state, S.error)
+assert.equal((await pay('/post-crash')).state, S.error)
 // the guard is on by default, for the first address and for redirects
 assert.equal((await request(`${base}/json`)).reason, R.blocked)
 assert.equal((await request(`${base}/trap`, { ...opts, method: 'POST', body: '{}', timeoutMs: 300 })).reason, R.blocked)
@@ -192,7 +200,8 @@ if (process.env.SERVICES_TEST_DB === '1') {
   assert.deepEqual([j.days_checked, j.days_working, j.last_working_on, j.state_since], [2, 2, '2026-01-02', '2026-01-01'])
   assert.deepEqual([e.days_checked, e.days_working, e.last_working_on, e.state], [2, 0, null, S.error])
 
-  assert.deepEqual(await openDays(db), ['2026-01-01', '2026-01-02'])
+  assert.deepEqual(await openDays(db, '2026-01-01'), ['2026-01-01', '2026-01-02'])
+  assert.deepEqual(await openDays(db), []) // nothing from before the first public day
   const a1 = await anchorDay(db, '2026-01-01', { write: true })
   const a2 = await anchorDay(db, '2026-01-02', { write: true, onchain: true, send: async () => '0xtest' })
   assert.equal(a2.chain_hash, createHash('sha256').update(a1.chain_hash + a2.merkle_root).digest('hex'))

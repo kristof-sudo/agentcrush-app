@@ -54,16 +54,27 @@ export function isQuote(r) {
   try { return valid(JSON.parse(Buffer.from(r.headers['payment-required'] || '', 'base64').toString('utf8'))) } catch { return false }
 }
 
-/** Tries up to three of the host's offers with GET, and keeps the most telling answer. */
+const ASK = [
+  { headers: { accept: 'application/json' } },
+  { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', accept: 'application/json' } },
+]
+
+/**
+ * Tries up to three of the host's offers and keeps the most telling answer. Many services sell only through
+ * POST and answer a GET with 404 or 405, so an offer counts as not found only after both. The POST body is
+ * empty and carries no payment, so nothing can be bought by it.
+ */
 export async function probeX402(service, opts) {
-  const rank = [STATES.working, STATES.login, STATES.answers, STATES.limited, STATES.missing, STATES.error, STATES.unreachable]
+  const rank = [STATES.working, STATES.login, STATES.answers, STATES.limited, STATES.error, STATES.missing, STATES.unreachable]
   let best = null
   for (const url of service.probe_urls.slice(0, 3)) {
-    const r = await request(url, { headers: { accept: 'application/json' }, ...opts })
-    const got = reading(isQuote(r) ? STATES.working : stateOf(r), r)
-    if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
-    // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
-    if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) break
+    for (const how of ASK) {
+      const r = await request(url, { ...how, ...opts })
+      const got = reading(isQuote(r) ? STATES.working : stateOf(r), r)
+      if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
+      // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
+      if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return best
+    }
   }
   return best
 }
