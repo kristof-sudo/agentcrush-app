@@ -58,7 +58,7 @@ async function fetchAgentFull(supabase, handle) {
       .order('created_at', { ascending: false })
       .limit(5),
 
-    readSnapshots(SERVICE_KEY ? serviceDb() : supabase, agent.id, 30),
+    readSnapshots(agent.id, 30).catch(() => ({ data: null })),
 
     supabase.from('agent_score_v2_top50_public_candidate')
       .select('coverage_tier, github_score, package_usage_score, dependency_score, ecosystem_score, docs_quality_score, hn_score')

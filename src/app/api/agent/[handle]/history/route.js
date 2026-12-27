@@ -20,7 +20,7 @@ function err(message, status) {
 
 function getSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) return null
   return createClient(url, key)
 }
@@ -50,11 +50,14 @@ async function handler(_req, context) {
     return err('Agent not found.', 404)
   }
 
-  const { data: rows, error: rowsErr } = await readSnapshots(supabase, agent.id, DAYS)
+  const { data: rows, error: rowsErr } = await readSnapshots(agent.id, DAYS)
   if (rowsErr) {
     console.error('[history] snapshot lookup error:', rowsErr)
     return err('Database error fetching history.', 500)
   }
+
+  // An error is not charged, an empty history would be.
+  if (!rows?.length) return err(`No recorded days for this agent in the last ${DAYS} days.`, 404)
 
   const { history, summary, note } = summarizeHistory(rows)
 

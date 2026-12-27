@@ -271,7 +271,7 @@ async function getHistory(args) {
 
   if (!agent) return { error: `Agent not found: ${handle}`, history: [] }
 
-  const { data: rows } = await readSnapshots(supabase, agent.id, days)
+  const { data: rows } = await readSnapshots(agent.id, days)
   const { history, summary, note } = summarizeHistory(rows)
 
   return {
