@@ -18,6 +18,7 @@ export const metadata = {
 }
 
 import Link from 'next/link'
+import { RULES_TEXT } from '@/lib/scoringRules'
 
 const ENDPOINTS = [
   {
@@ -31,15 +32,15 @@ const ENDPOINTS = [
     method: 'GET',
     path: '/api/agent/{handle}/history',
     price: '$0.02',
-    desc: 'Rank and score history over the last 30 days. Includes 30-day trend summary.',
+    desc: 'Rank and score for each recorded day of the last 30 days, and the trend once 7 days can be compared.',
     fields: ['tier', 'history[].rank', 'history[].score_total', 'summary.trend'],
   },
   {
     method: 'GET',
     path: '/api/agent/{handle}/verification-status',
     price: '$0.005',
-    desc: 'Tier and verification state — verified flag, claim status, and last tier update. Lightweight status check.',
-    fields: ['tier', 'verified', 'claim_status', 'last_updated'],
+    desc: 'Tier and verification state — verified flag, claim status, and since when it is evidence-ranked. Lightweight status check.',
+    fields: ['tier', 'verified', 'claim_status', 'evidence_ranked_since', 'read_at'],
   },
 ]
 
@@ -65,7 +66,7 @@ export default function ForAgentsPage() {
         <p>
           AgentCrush tracks AI agents across public signals and separates{' '}
           <span className="text-[#a3a9b8]">evidence-ranked agents</span> from the broader indexed directory.
-          Evidence ranking requires active GitHub activity, ecosystem relationships, and sufficient signal coverage — agents without enough evidence are indexed but not ranked.
+          {RULES_TEXT.evidence} Other agents are indexed.
         </p>
         <p>
           Human users can browse rankings and agent profiles.{' '}
@@ -179,7 +180,7 @@ export default function ForAgentsPage() {
               color: '#39ff14',
               borderColor: 'rgba(57,255,20,0.3)',
               bg: 'rgba(57,255,20,0.05)',
-              desc: 'Active GitHub activity, ecosystem relationships, and sufficient signal coverage. Includes ranking context and evidence breakdown.',
+              desc: 'We hold enough measured data from several sources. Includes ranking context and evidence breakdown.',
             },
             {
               value: 'indexed',

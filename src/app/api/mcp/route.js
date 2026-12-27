@@ -9,6 +9,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { readSnapshots, summarizeHistory } from '@/lib/agentHistory'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -144,7 +145,7 @@ async function lookupAgent(args) {
     .from('agents')
     .select(
       'id, handle, display_name, archetype, tier, bio, tagline, ' +
-        'visibility_score, reputation_score, weekly_delta, ' +
+        'weekly_delta, ' +
         'ecosystem_layer, verified, identity_status'
     )
     .ilike('handle', handle)
@@ -154,7 +155,7 @@ async function lookupAgent(args) {
 
   const { data: ranking } = await supabase
     .from('rankings')
-    .select('global_rank, score_total, score_visibility, score_reputation, computed_at')
+    .select('global_rank, score_total, computed_at')
     .eq('agent_id', agent.id)
     .order('computed_at', { ascending: false })
     .limit(1)
@@ -172,13 +173,9 @@ async function lookupAgent(args) {
     scores: ranking
       ? {
           total: ranking.score_total,
-          visibility: ranking.score_visibility,
-          reputation: ranking.score_reputation,
           as_of: ranking.computed_at,
         }
       : null,
-    visibility_score: agent.visibility_score ?? null,
-    reputation_score: agent.reputation_score ?? null,
     weekly_delta: agent.weekly_delta ?? null,
     bio: agent.bio || agent.tagline || null,
     profile_url: `https://agentcrush.xyz/agent/${agent.handle}`,
@@ -194,9 +191,9 @@ async function searchAgents(args) {
 
   const { data: agents, error } = await supabase
     .from('agents')
-    .select('handle, display_name, archetype, tier, ecosystem_layer, visibility_score')
+    .select('handle, display_name, archetype, tier, ecosystem_layer')
     .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
-    .order('visibility_score', { ascending: false, nullsFirst: false })
+    .order('github_stars_live', { ascending: false, nullsFirst: false })
     .limit(limit)
 
   if (error) return { error: 'Search unavailable', agents: [] }
@@ -268,51 +265,14 @@ async function getHistory(args) {
   const { data: agent } = await supabase
     .from('agents')
     .select('id, handle, display_name, tier')
+    .eq('status', 'active')
     .ilike('handle', handle)
     .maybeSingle()
 
   if (!agent) return { error: `Agent not found: ${handle}`, history: [] }
 
-  const since = new Date()
-  since.setDate(since.getDate() - days)
-
-  const { data: rows } = await supabase
-    .from('rankings')
-    .select('global_rank, score_total, score_visibility, score_reputation, computed_at')
-    .eq('agent_id', agent.id)
-    .gte('computed_at', since.toISOString())
-    .order('computed_at', { ascending: true })
-
-  // Deduplicate to one entry per calendar day
-  const byDate = {}
-  for (const row of rows ?? []) {
-    const date = row.computed_at.slice(0, 10)
-    byDate[date] = row
-  }
-
-  const history = Object.keys(byDate)
-    .sort()
-    .map((date) => {
-      const row = byDate[date]
-      return {
-        date,
-        rank: row.global_rank ?? null,
-        score_total: row.score_total ?? 0,
-        score_visibility: row.score_visibility ?? 0,
-        score_reputation: row.score_reputation ?? 0,
-      }
-    })
-
-  const first = history[0] ?? null
-  const last = history[history.length - 1] ?? null
-
-  let trend = 'flat'
-  const s0 = first?.score_total ?? 0
-  const sN = last?.score_total ?? 0
-  if (s0 > 0) {
-    if (sN > s0 * 1.05) trend = 'rising'
-    else if (sN < s0 * 0.95) trend = 'falling'
-  }
+  const { data: rows } = await readSnapshots(agent.id, days)
+  const { history, summary, note } = summarizeHistory(rows)
 
   return {
     handle: agent.handle,
@@ -321,13 +281,8 @@ async function getHistory(args) {
     days_requested: days,
     snapshot_count: history.length,
     history,
-    summary: {
-      rank_start: first?.rank ?? null,
-      rank_current: last?.rank ?? null,
-      score_start: s0,
-      score_current: sN,
-      trend,
-    },
+    summary,
+    ...(note ? { note } : {}),
     profile_url: `https://agentcrush.xyz/agent/${agent.handle}`,
   }
 }

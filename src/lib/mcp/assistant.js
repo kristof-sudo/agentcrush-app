@@ -12,8 +12,11 @@
  */
 
 import { normalizeAddress } from '../agent-address.js'
+import { comparableRows } from '../scoringRules.js'
 
 const HISTORY_ROWS = 30
+/** Days needed before we give a share or a trend. The website uses the same number. */
+const MIN_DAYS = 7
 
 const nullable = (type, description) => ({ type: [type, 'null'], ...(description && { description }) })
 const HANDLE = { type: 'string', description: 'Name or AgentCrush handle, e.g. "crewai", or the https:// address of its website or code repository.' }
@@ -45,23 +48,54 @@ const LIVE_OUTPUT = {
   },
 }
 
-const CHECK_OUTPUT = {
+const ACTIVE_PCT = nullable('number', `Share of the days with an activity reading on which it was active (0-100). null = fewer than ${MIN_DAYS} such days, too few to say.`)
+
+const EVIDENCE_OUTPUT = {
+  type: ['object', 'null'],
+  description: 'Dated public facts behind the result. They show use and upkeep, not quality. null = none held.',
+  properties: {
+    summary: { type: 'string', description: 'The facts in plain sentences.' },
+    repository: {
+      type: ['object', 'null'],
+      properties: {
+        name: nullable('string'), owner: nullable('string', 'The GitHub account that holds the code.'), owner_type: nullable('string', 'organization or user.'),
+        archived: nullable('boolean', 'true = its makers have closed the repository.'), created_on: nullable('string'), last_push_on: nullable('string'),
+        stars: nullable('number'), license: nullable('string'), latest_release: nullable('string'), latest_release_on: nullable('string'), read_on: nullable('string'),
+      },
+    },
+    packages: { type: 'array', items: { type: 'object' }, description: 'registry, name, weekly_downloads, week_ending' },
+    upkeep: {
+      type: ['object', 'null'], description: 'Upkeep over the last year. null = not read, so unknown.',
+      properties: {
+        months_with_code_changes: nullable('number'), months_looked_at: nullable('number', '12, or fewer for a younger project.'),
+        releases_last_12_months: nullable('number'), releases_is_minimum: nullable('boolean'),
+        owner_domain_verified_by_github: nullable('boolean', 'null = the owner is a person or this was not read.'),
+        repository_shared_with_other_entries: { type: 'boolean' }, read_on: nullable('string'),
+      },
+    },
+    security: { type: 'array', items: { type: 'object' }, description: 'Known problems in the newest version of its packages, from the public OSV database. An empty list = not checked. No known problem does not mean safe.' },
+  },
+}
+
+/** What the index says about one entry. Only the single check adds a live check of the address. */
+const INDEX_OUTPUT = {
   tracked: { type: 'boolean', description: 'false = it is not in the AgentCrush index, so there is no verdict. That means unknown, not bad.' },
   handle: { type: 'string' },
   name: nullable('string'),
   decision: { type: ['string', 'null'], enum: ['proceed', 'caution', 'reject', null], description: 'null when it is not tracked.' },
   reason: { type: 'string' },
   reason_codes: { type: 'array', items: { type: 'string' } },
+  evidence: EVIDENCE_OUTPUT,
   rank: nullable('number', 'Position in the AgentCrush index.'),
   active_last_30_days: nullable('boolean', 'A public activity signal was seen in the last 30 days. null = no current signal held, so unknown.'),
   last_activity_at: nullable('string'),
-  days_observed: nullable('number'),
-  active_days_pct: nullable('number', 'Share of observed days with an activity signal (0-100).'),
+  activity_days_observed: nullable('number', `Days with an activity reading by AgentCrush. null = fewer than ${MIN_DAYS}. It says nothing about the age of the project.`),
+  active_days_pct: ACTIVE_PCT,
   checked_at: nullable('string'),
   profile_url: nullable('string'),
   suggestions: { type: 'array', items: { type: 'object' }, description: 'Tracked entries it may be instead, when there is no single match.' },
-  live_check: LIVE_OUTPUT,
 }
+const CHECK_OUTPUT = { ...INDEX_OUTPUT, live_check: LIVE_OUTPUT }
 const CHECK_REQUIRED = ['tracked', 'handle', 'decision', 'reason']
 
 export const ASSISTANT_TOOLS = [
@@ -111,7 +145,7 @@ export const ASSISTANT_TOOLS = [
   {
     name: 'compare_agents',
     title: 'Compare AI agents and tools',
-    description: 'Runs the same check on 2 to 5 AI agents or tool servers (MCP servers) and returns the results side by side. Use when the user is choosing between specific ones.',
+    description: 'Looks up 2 to 5 AI agents or tool servers (MCP servers) in the AgentCrush index and returns the stored results side by side. It reads only that index and contacts none of them. Use when the user is choosing between specific ones.',
     annotations,
     inputSchema: {
       type: 'object',
@@ -121,7 +155,7 @@ export const ASSISTANT_TOOLS = [
     },
     outputSchema: {
       type: 'object',
-      properties: { agents: { type: 'array', items: { type: 'object', properties: CHECK_OUTPUT, required: CHECK_REQUIRED } } },
+      properties: { agents: { type: 'array', items: { type: 'object', properties: INDEX_OUTPUT, required: CHECK_REQUIRED } } },
       required: ['agents'],
     },
   },
@@ -146,11 +180,12 @@ export const ASSISTANT_TOOLS = [
         tracked: { type: 'boolean' },
         handle: { type: 'string' },
         name: nullable('string'),
-        days_observed: nullable('number'),
-        active_days_pct: nullable('number'),
-        rank_start: nullable('number'),
+        activity_days_observed: nullable('number', `Days with an activity reading by AgentCrush. null = fewer than ${MIN_DAYS}. It says nothing about the age of the project.`),
+        active_days_pct: ACTIVE_PCT,
+        compared_from: nullable('string', `First day whose rank can be compared with the latest one. null = fewer than ${MIN_DAYS} such days, so there is no trend yet.`),
+        rank_start: nullable('number', 'Rank on compared_from.'),
         rank_current: nullable('number'),
-        trend: nullable('string', 'rising, falling or flat, from the score.'),
+        trend: nullable('string', 'rising, falling or flat, from the score since compared_from.'),
         daily: { type: 'array', items: { type: 'object' }, description: 'date, rank, active' },
         on_date: { type: ['object', 'null'], description: 'date, observed, rank, active, verify_url' },
         note: nullable('string'),
@@ -160,7 +195,15 @@ export const ASSISTANT_TOOLS = [
       required: ['tracked', 'handle'],
     },
   },
-]
+].map((t) => ({ ...t, annotations: { title: t.title, ...t.annotations } })) // some stores read the title only from here
+
+/** The same tools without the look from outside. */
+export const INDEX_ONLY_TOOLS = ASSISTANT_TOOLS.map((t) => (t.name !== 'verify_counterparty' ? t : {
+  ...t,
+  description: 'Looks up one AI agent or tool server (MCP server) in the AgentCrush index and returns proceed, caution or reject with the reason, whether it has shown public activity in the last 30 days (or unknown), and a short track record. Use when the user asks whether a named agent or MCP server is active or reliable, or wants it checked before using or paying it. For anything AgentCrush does not track it returns tracked: false. It reads only that index and contacts nothing else.',
+  annotations: { ...t.annotations, openWorldHint: false },
+  outputSchema: { ...t.outputSchema, properties: INDEX_OUTPUT },
+}))
 
 export const ASSISTANT_INSTRUCTIONS =
   'AgentCrush is the background check for AI agents. It looks up AI agents and tool servers (MCP servers) in its own index: recent activity, the record over time, and a proceed / caution / reject result with the reason. Read-only, no sign-in. A result describes observed public signals; it is not a guarantee. tracked: false means unknown, not bad.'
@@ -171,9 +214,9 @@ const UNKNOWN = 'This one is not in the AgentCrush index, so there is no verdict
 
 /**
  * @param core (toolName, args) => result object of the /api/mcp/v1 tool; throws when the call itself failed
- * @param live (text) => liveCheck() result or null, for what we don't track
+ * @param live (text) => liveCheck() result or null, for what we don't track; left out = nothing outside is contacted
  */
-export async function runAssistantTool(core, name, args = {}, live = async () => null) {
+export async function runAssistantTool(core, name, args = {}, live) {
   switch (name) {
     case 'verify_counterparty': return check(core, args.handle, live)
     case 'compare_agents': return compare(core, args.handles)
@@ -261,13 +304,16 @@ function liveResult(r) {
   }
 }
 
+/** "Active on 100% of days" means nothing when only one day has a reading, and "1 day observed" reads as if the project were new. How long our record runs is not published, so it is left out. */
+const activeShare = (days, pct) => (days >= MIN_DAYS ? { activity_days_observed: days, active_days_pct: pct ?? null } : { activity_days_observed: null, active_days_pct: null })
+
 async function check(core, raw, live) {
   const { error, missing, why, result: r } = await lookup(core, 'verify_counterparty', raw)
   if (error) return { error }
   if (missing) {
     // When we do hold entries for it, those are the answer, not a live check.
-    const seen = live && why.startsWith(UNKNOWN) ? liveResult(await live(raw)) : null
-    return { ...missing, decision: null, reason: why, reason_codes: ['not_tracked'], live_check: seen }
+    const answer = { ...missing, decision: null, reason: why, reason_codes: ['not_tracked'] }
+    return live ? { ...answer, live_check: why.startsWith(UNKNOWN) ? liveResult(await live(raw)) : null } : answer
   }
   return {
     tracked: true,
@@ -276,11 +322,11 @@ async function check(core, raw, live) {
     decision: r.decision,
     reason: r.reason,
     reason_codes: r.reason_codes || [],
+    evidence: r.evidence ?? null,
     rank: r.trust?.rank ?? null,
     active_last_30_days: r.liveness?.alive ?? null,
     last_activity_at: r.liveness?.last_code_or_event_signal_at ?? null,
-    days_observed: r.track_record?.days_observed ?? null,
-    active_days_pct: r.track_record?.alive_days_pct ?? null,
+    ...activeShare(r.track_record?.activity_days_observed, r.track_record?.alive_days_pct),
     checked_at: r.checked_at ?? null,
     profile_url: r.profile_url ?? null,
   }
@@ -323,13 +369,17 @@ async function history(core, { handle, days, date }) {
     const d = r.on_date
     return { ...base, on_date: { date: d.date, observed: d.observed, rank: d.rank ?? null, active: d.alive ?? null, verify_url: d.proof_url ?? null }, note: [d.note, d.activity_note].filter(Boolean).join(' ') || null }
   }
+  // Same rows as the core's summary: ranks from before a scoring change can't be compared with later ones.
+  const current = r.history.filter((h) => h.anchored !== false) // false = the older table, on another scale
+  const compared = comparableRows(current.length ? current : r.history, 'date')
+  const enough = compared.length >= MIN_DAYS
   return {
     ...base,
-    days_observed: r.snapshot_count,
-    active_days_pct: r.alive_days_pct,
-    rank_start: r.summary?.rank_start ?? null,
+    ...activeShare(r.activity_days_observed, r.alive_days_pct),
+    compared_from: enough ? compared[0].date : null,
+    rank_start: enough ? r.summary?.rank_start ?? null : null,
     rank_current: r.summary?.rank_current ?? null,
-    trend: r.summary?.trend ?? null,
+    trend: enough ? r.summary?.trend ?? null : null,
     daily: r.history.slice(-HISTORY_ROWS).map((h) => ({ date: h.date, rank: h.rank ?? null, active: h.alive ?? null })),
     note: r.coverage_note ?? 'active = a public activity signal was seen that day. A missing day was not observed; it does not mean the agent was down.',
   }

@@ -22,14 +22,17 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { findAgents } from '@/lib/agent-find'
+import { MIN_TREND_DAYS, trendOf } from '@/lib/agentHistory'
 import { findByAddress } from '@/lib/agent-address'
 import { trackHit, trackOutcome } from '@/lib/telemetry'
 import { classifyToolResult } from '@/lib/mcp-outcome'
 import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
+import { dualEra, LEGACY_PROTOCOLS } from '@/lib/mcp/dual-era'
 import { currentOffersSince } from '@/lib/bazaar-current'
 import { snapshotDb } from '@/lib/snapshot-db'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
+import { categoryRank, comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 
 export const dynamic = 'force-dynamic'
@@ -86,12 +89,12 @@ const METHODOLOGY = {
       { key: 'holders_basket_score',   label: 'Holders',            weight: 15, note: 'Holder count (55%) + inverse top-10 concentration (45%). More distributed = higher score.' },
       { key: 'price_momentum_score',   label: 'Price Momentum 24h', weight: 10, note: 'Bounded around neutral 50. Extreme volatility (>±100%) treated as neutral.' },
       { key: 'tvl_score',              label: 'TVL',                weight: 15, note: 'Total value locked in token-related contracts. Capital commitment beyond market cap or liquidity.' },
-      { key: 'social_score',           label: 'Social Visibility',  weight: 15, note: 'v1.0 binary curated flag. v1.2 will integrate X follower count + Farcaster engagement.' },
+      { key: 'social_score',           label: 'Social Visibility',  weight: 15, note: 'Not measured yet, so it adds nothing. It was a hand-set flag on one agent until 27 December 2026.' },
     ],
     evidence_ready_rule: '3 of 6 signals AND ≥1 economic signal (mc, liquidity, holders, or TVL > 0).',
     limitations: [
       'Cross-protocol presence signal is tracked but currently unweighted — agent economy hasn\'t penetrated cross-protocol descriptions enough yet.',
-      'Social signal in v1.1 is binary; aixbt is the only socially-flagged agent.',
+      'The social signal is not measured yet and is empty for every agent.',
       'Only covers Virtuals Protocol agents (16 promoted). Other tokenized ecosystems (Daos.fun, Bittensor) not yet integrated.',
     ],
   },
@@ -116,40 +119,32 @@ const METHODOLOGY = {
   },
   mcp_server: {
     name: 'MCP Server',
-    version: 'v1.0-mcp',
-    description: 'Scores Model Context Protocol servers on tool count, GitHub stars/forks, registry listings (Smithery, mcp.so, Official, Glama, Continue.dev), and community adoption.',
+    version: 'v2.0-measured-only',
+    description: 'Ranks Model Context Protocol servers by the overall score that every agent gets: GitHub stars and recent code activity.',
     signals: [
-      { key: 'github_stars',      label: 'GitHub Stars',       weight: 30, note: 'Proxy for developer trust + discoverability. Capped at 50k.' },
-      { key: 'tool_count',        label: 'Tool Count',         weight: 25, note: 'Number of tools the MCP server exposes. Capped at 30.' },
-      { key: 'registry_listings', label: 'Registry Listings',  weight: 20, note: 'Presence on Smithery, mcp.so, Official registry, Glama, Continue.dev. Each = verified quality signal.' },
-      { key: 'github_forks',      label: 'GitHub Forks',       weight: 15, note: 'Actual integrations — fork = someone using it. Capped at 5k.' },
-      { key: 'follower_count',    label: 'Community Signal',   weight: 10, note: 'Follower count / social signal. Capped at 100k.' },
+      { key: 'score', label: 'Overall score', weight: 100, note: RULES_TEXT.rank },
     ],
-    evidence_ready_rule: 'At least 1 registry listing AND (github_stars > 0 OR tool_count > 0).',
+    evidence_ready_rule: RULES_TEXT.evidence,
     limitations: [
-      'Tool counts are hand-seeded in v1.0; automated tool-count fetching from registry APIs planned for v1.1.',
-      'Only covers MCP servers with a public GitHub repo or registry entry.',
-      'Seed set of 15 servers (June 2026). New servers added via evidence ingest pipeline.',
+      'Tool counts and registry listings are shown for information. They were entered by hand, so they no longer count.',
+      'Servers that share one repository share its stars.',
+      RULES_TEXT.unranked,
     ],
   },
   developer: {
     name: 'Developer Agent',
-    version: 'v2.c-public',
-    description: 'Scores developer agents (frameworks, tools, operators) on GitHub activity, package usage, dependency adoption, ecosystem links, docs, discourse, and trust signals.',
+    version: 'v2.d-measured-only',
+    description: 'Scores developer agents (frameworks, runtimes, dev tools) on five measured sources: GitHub activity, package usage, dependency adoption, docs quality and Hacker News discussion.',
     signals: [
-      { key: 'github_score',        label: 'GitHub Activity',       weight: null, note: 'Stars, commits, contributors, recency.' },
-      { key: 'package_usage_score', label: 'Package Usage',         weight: null, note: 'npm/PyPI download volume.' },
-      { key: 'dependency_score',    label: 'Dependency Adoption',   weight: null, note: 'Reverse dependencies — how many other projects depend on this.' },
-      { key: 'docs_quality_score',  label: 'Docs Quality',          weight: null, note: 'README depth, API docs, examples coverage.' },
-      { key: 'ecosystem_score',     label: 'Ecosystem Relationships', weight: null, note: 'Cross-referenced with other indexed agents.' },
-      { key: 'hn_score',            label: 'Discourse (HN)',        weight: null, note: 'Hacker News story/comment activity.' },
-      { key: 'trust_score',         label: 'Trust Signals',         weight: null, note: 'Registry context, verified claims, identity.' },
+      { key: 'github_score', label: 'GitHub Activity',     weight: 20, note: 'Stars, forks, how recent the last push is, and whether there are releases.' },
+      { key: 'package_usage_score', label: 'Package Usage',       weight: 20, note: 'npm / PyPI download volume.' },
+      { key: 'dependency_score', label: 'Dependency Adoption', weight: 15, note: 'How many other projects depend on this.' },
+      { key: 'docs_quality_score', label: 'Docs Quality',        weight: 10, note: 'README depth, API docs, examples coverage.' },
+      { key: 'hn_score', label: 'Discourse (HN)',      weight: 10, note: 'Hacker News story / comment activity.' },
+      { key: 'retired_inputs', label: 'Retired inputs',      weight: 15, note: 'Hand-linked relationships and claim status. Not measurements, so the same for every agent.' },
     ],
-    evidence_ready_rule: 'Multi-signal coverage threshold OR top-100 ranked OR single signal ≥ 90 with ≥ 2 corroborating signals > 50.',
-    limitations: [
-      'Methodology weights computed dynamically per agent (active_weight_total) rather than fixed.',
-      'The universal ranking includes every tracked agent; only the evidence_ready subset is ranked publicly.',
-    ],
+    evidence_ready_rule: RULES_TEXT.evidence,
+    limitations: DEVELOPER_LIMITATIONS,
   },
 }
 
@@ -333,7 +328,7 @@ const TOOLS = [
         history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive. Legacy rows (oldest days, from the earlier snapshot table) add source:"legacy", anchored:false and have alive:null.' },
         coverage_note:    { type: 'string', description: 'Present when legacy rows are included: what those rows can and cannot show, and the known gap in the record.' },
         verify:           { type: 'string', description: 'How to get an on-chain proof for a day.' },
-        summary:          { type: 'object', description: 'rank_start, rank_current, score_start, score_current, trend (rising/falling/flat); computed from current (non-legacy) rows only, unless there are none.' },
+        summary:          { type: 'object', description: 'rank_start, rank_current, score_start, score_current, trend (rising/falling/flat, or null with fewer than 7 comparable days); computed from current (non-legacy) rows only, unless there are none.' },
         on_date:          { type: 'object', description: 'Only when `date` is passed: date, observed, rank, score_total, alive, anchored, merkle_root, tx_hash, chain, proof_url, note.' },
       },
     },
@@ -466,7 +461,7 @@ const TOOLS = [
   {
     name: 'verify_counterparty',
     title: 'Verify Counterparty (pre-transaction check)',
-    description: 'THE pre-transaction question in one free call: should my agent deal with this counterparty right now? Returns proceed / caution / reject with reasoning. Liveness-aware: an agent with no public activity signal in 30+ days never gets a clean proceed, even if well-ranked. Includes the observed track record from our daily snapshots (days observed, % days active, best/worst rank, anchored on Base since). Use before paying, delegating to, or integrating any agent. Deeper analysis (full risk decomposition, history, signed attestation) is x402/Pro priced — pointers included in the response.',
+    description: 'THE pre-transaction question in one free call: should my agent deal with this counterparty right now? Returns proceed / caution / reject with reasoning. Liveness-aware: an agent with no public activity signal in 30+ days never gets a clean proceed, even if well-ranked. Includes the observed track record from our daily snapshots of the last 30 days (% of days active, best/worst rank, link to the on-chain proof). Use before paying, delegating to, or integrating any agent. Deeper analysis (full risk decomposition, history, signed attestation) is x402/Pro priced — pointers included in the response.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -480,11 +475,12 @@ const TOOLS = [
         name:      { type: 'string' },
         decision:  { type: 'string', enum: ['proceed', 'caution', 'reject'] },
         reason:    { type: 'string' },
+        evidence:  { type: ['object', 'null'], description: 'Dated public facts we hold: summary, repository (owner account, created_on, stars, license, latest release, archived by its makers) and packages (weekly downloads). Not a quality score. null if none.' },
         trust:     { type: 'object', description: 'score, tier, verified, rank.' },
         liveness:  { type: 'object', description: 'alive (30d activity window), last_code_or_event_signal_at.' },
         checked_at:{ type: 'string' },
         deeper:    { type: 'object', description: 'Paid x402/Pro endpoints for full evaluation, history, signed attestation.' },
-        track_record: { type: ['object', 'null'], description: 'Observed record in our daily snapshots: first/last snapshot date, days observed, days missing, % days with an activity signal, best/worst rank, anchored-on-Base-since date, and a link to prove any single day. null if unavailable.' },
+        track_record: { type: ['object', 'null'], description: 'Our daily snapshots of the last 30 days: window_days, last_snapshot_date, days_recorded, activity_days_observed, alive_days_pct (null below 7 days with an activity reading), best_rank and worst_rank (only days scored by the current rules), and a link to prove any single day. null if unavailable.' },
       },
     },
   },
@@ -596,7 +592,7 @@ const TOOLS = [
       properties: {
         query: { type: 'string' },
         filters: { type: 'object' },
-        total_matches: { type: 'integer' },
+        total_matches: { type: 'integer', description: 'Matches among the 1,000 entries with the most GitHub stars that contain the longest asked word.' },
         candidates: {
           type: 'array',
           items: {
@@ -633,7 +629,7 @@ function tolerant(schema) {
   if (out.items) out.items = tolerant(out.items)
   return out
 }
-const LISTED_TOOLS = TOOLS.map((t) => ({ ...t, outputSchema: { ...tolerant(t.outputSchema), type: 'object' } }))
+const LISTED_TOOLS = TOOLS.map((t) => ({ ...t, annotations: { title: t.title, ...t.annotations }, outputSchema: { ...tolerant(t.outputSchema), type: 'object' } }))
 
 // ── Tool implementations ──────────────────────────────────────────────────────
 
@@ -661,7 +657,7 @@ async function tool_find_agents(args) {
   }
 }
 
-const SEARCH_COLUMNS = 'handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer, visibility_score'
+const SEARCH_COLUMNS = 'handle, display_name, primary_category, secondary_categories, tier, archetype, ecosystem_layer'
 
 async function tool_search_agents(args) {
   // A full address is matched against the website and repository on record, never as text.
@@ -689,7 +685,7 @@ async function tool_search_agents(args) {
     q = q.eq('tier', 'evidence_ranked')
   }
 
-  q = q.order('visibility_score', { ascending: false, nullsFirst: false }).limit(limit)
+  q = q.order('github_stars_live', { ascending: false, nullsFirst: false }).limit(limit)
   const { data, error } = await q
   if (error) return { error: 'Search unavailable', agents: [] }
 
@@ -719,7 +715,7 @@ async function tool_get_agent_details(args) {
   const supabase = db()
   const { data: agent } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, socially_visible')
+    .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name')
     .ilike('handle', handle)
     .maybeSingle()
 
@@ -741,7 +737,7 @@ async function tool_get_agent_details(args) {
     const view = CATEGORY_VIEW[cat]
     if (!view) continue
     const { data } = await supabase.from(view).select('*').eq('agent_id', agent.id).maybeSingle()
-    if (data) categoryScores[cat] = data
+    if (data) categoryScores[cat] = { ...data, [`rank_in_${cat}`]: categoryRank(data, `rank_in_${cat}`) }
   }
 
   // Developer ranking via v2 view
@@ -751,7 +747,7 @@ async function tool_get_agent_details(args) {
       .select('handle, rank_v2_c_public, score_v2_c_public_candidate, active_weight_total, coverage_tier, github_score, package_usage_score, dependency_score, ecosystem_score, docs_quality_score, hn_score, trust_score, evidence_ready_for_public_rank')
       .eq('handle', agent.handle)
       .maybeSingle()
-    if (data) categoryScores.developer = data
+    if (data) categoryScores.developer = { ...data, rank_v2_c_public: categoryRank(data, 'rank_v2_c_public') }
   }
 
   return {
@@ -762,7 +758,7 @@ async function tool_get_agent_details(args) {
     primary_category: agent.primary_category,
     secondary_categories: agent.secondary_categories || [],
     ecosystem_layer: agent.ecosystem_layer,
-    verified: agent.verified || agent.identity_status === 'verified',
+    verified: agent.verified === true,
     erc8004_registered: agent.identity_status === 'verified',
     bio: agent.bio || agent.tagline || null,
     profile_url: `https://agentcrush.xyz/agent/${agent.handle}`,
@@ -773,7 +769,6 @@ async function tool_get_agent_details(args) {
       virtuals_id: agent.virtuals_id,
       agentverse_id: agent.agentverse_id,
       github_full_name: agent.github_full_name,
-      socially_visible: agent.socially_visible,
     },
     scores: categoryScores,
   }
@@ -782,7 +777,7 @@ async function tool_get_agent_details(args) {
 // G-23 (a): agent_snapshots starts 2026-05-22. Older days (2026-04-13 → 2026-05-15) are in the legacy
 // table agent_daily_snapshots (global_rank/score_total, no liveness). No snapshots exist 2026-05-16 → 05-21.
 const MODERN_SNAPSHOTS_START = '2026-05-22'
-const LEGACY_COVERAGE_NOTE = 'Rows with source "legacy" come from the pre-2026-05-22 snapshot table: rank and score only, no liveness signal (alive:null), and never fingerprinted or anchored (anchored:false), so there is no proof for them. No snapshots exist from 2026-05-16 to 2026-05-21 (schema migration); a missing day means not observed, not down.'
+const LEGACY_COVERAGE_NOTE = 'Rows with source "legacy" come from an older snapshot table: rank and score only, no liveness signal (alive:null), and never fingerprinted or anchored (anchored:false), so there is no proof for them. Some days have no snapshot. A missing day means not observed, not down.'
 
 function legacyHistoryRows(lrows, modernRows) {
   const seen = new Set((modernRows ?? []).map((m) => m.date))
@@ -835,7 +830,7 @@ async function tool_get_agent_history(args) {
   const modern = (rows ?? []).map((r) => ({
     date: r.snapshot_date,
     rank: r.rank,
-    score_total: r.score ?? 0,
+    score_total: r.score ?? null,
     alive: recordedActivity(r),
   }))
 
@@ -859,14 +854,10 @@ async function tool_get_agent_history(args) {
 
   // Summary/trend from the current snapshot series only: legacy global_rank/score_total come from a
   // different table and may not be on the same scale (not verified), so they are never mixed into the trend.
-  const series = modern.length ? modern : legacy
+  const series = comparableRows(modern.length ? modern : legacy, 'date')
   const s0 = series[0]?.score_total ?? 0
   const sN = series[series.length - 1]?.score_total ?? 0
-  let trend = 'flat'
-  if (s0 > 0) {
-    if (sN > s0 * 1.05) trend = 'rising'
-    else if (sN < s0 * 0.95) trend = 'falling'
-  }
+  const trend = trendOf(s0, sN, series.length)
 
   return {
     handle: agent.handle,
@@ -878,8 +869,8 @@ async function tool_get_agent_history(args) {
     alive_days_pct: activity.pct,
     history,
     verify: `Days from ${MODERN_SNAPSHOTS_START} on are part of that day's Merkle root; proof for one day: https://agentcrush.xyz/api/verify/agent/${agent.handle}?date=YYYY-MM-DD (days without a stored anchor have no proof).`,
-    ...(legacy.length || activity.rebuilt
-      ? { coverage_note: [legacy.length ? LEGACY_COVERAGE_NOTE : null, activity.rebuilt ? REBUILT_ACTIVITY_NOTE : null].filter(Boolean).join(' ') }
+    ...(legacy.length || activity.rebuilt || series.length < modern.length
+      ? { coverage_note: [legacy.length ? LEGACY_COVERAGE_NOTE : null, activity.rebuilt ? REBUILT_ACTIVITY_NOTE : null, series.length < modern.length ? RULE_CHANGE_NOTE : null].filter(Boolean).join(' ') }
       : {}),
     activity_days_observed: activity.observed,
     summary: {
@@ -940,7 +931,7 @@ async function agentOnDate(agent, date) {
     date,
     observed: true,
     rank: row.rank,
-    score_total: row.score ?? 0,
+    score_total: row.score ?? null,
     alive: recordedActivity(row),
     ...(row.activity_rule == null ? { recorded_flag: row.is_alive, activity_note: REBUILT_ACTIVITY_NOTE } : {}),
     anchored: Boolean(anchor),
@@ -1095,6 +1086,8 @@ async function tool_verify_counterparty(args) {
   }
 }
 
+const TRACK_RECORD_DAYS = 30
+
 // G-23: the agent's observed record in our daily snapshots (the rows anchored on Base).
 // Additive and fail-soft: on any read error the verdict is returned with track_record: null.
 // "alive" = a public activity signal was observed that day; it says nothing about the business itself.
@@ -1103,35 +1096,24 @@ async function trackRecord(handle) {
     const sdb = snapshotDb()
     const { data: agent } = await db().from('agents').select('id').ilike('handle', handle).maybeSingle()
     if (!agent) return null
-    const [{ data: rows }, { data: firstAnchor }] = await Promise.all([
-      sdb.from('agent_snapshots')
-        .select('snapshot_date, rank, is_alive, activity_rule, activity_rebuilt')
-        .eq('agent_id', agent.id)
-        .order('snapshot_date', { ascending: true })
-        .limit(2000),
-      sdb.from('snapshot_anchors')
-        .select('snapshot_date')
-        .order('snapshot_date', { ascending: true })
-        .limit(1),
-    ])
-    if (!rows?.length) return { days_observed: 0, note: 'No daily snapshots recorded for this agent yet.' }
-    const ranks = rows.map((r) => r.rank).filter((r) => Number.isFinite(r))
+    const since = new Date(Date.now() - TRACK_RECORD_DAYS * 86400000).toISOString().slice(0, 10)
+    const { data: rows } = await sdb.from('agent_snapshots')
+      .select('snapshot_date, rank, is_alive, activity_rule, activity_rebuilt')
+      .eq('agent_id', agent.id)
+      .gt('snapshot_date', since)
+      .order('snapshot_date', { ascending: true })
+    if (!rows?.length) return { window_days: TRACK_RECORD_DAYS, days_recorded: 0, note: 'No daily snapshots of this agent in this window.' }
+    const ranks = comparableRows(rows).map((r) => r.rank).filter((r) => Number.isFinite(r))
     const activity = summarizeActivity(rows)
-    const first = rows[0].snapshot_date
-    const last = rows[rows.length - 1].snapshot_date
-    const spanDays = Math.round((Date.parse(last) - Date.parse(first)) / 86400000) + 1
-    const anchorStart = firstAnchor?.[0]?.snapshot_date || null
     return {
-      first_snapshot_date: first,
-      last_snapshot_date: last,
-      days_observed: rows.length,
-      days_missing_in_span: Math.max(0, spanDays - rows.length),
-      alive_days_pct: activity.pct,
+      window_days: TRACK_RECORD_DAYS,
+      last_snapshot_date: rows[rows.length - 1].snapshot_date,
+      days_recorded: rows.length,
+      alive_days_pct: activity.observed >= MIN_TREND_DAYS ? activity.pct : null,
       activity_days_observed: activity.observed,
       ...(activity.rebuilt ? { activity_note: REBUILT_ACTIVITY_NOTE } : {}),
       best_rank: ranks.length ? Math.min(...ranks) : null,
       worst_rank: ranks.length ? Math.max(...ranks) : null,
-      anchored_on_base_since: anchorStart ? (anchorStart > first ? anchorStart : first) : null,
       prove_a_day: `https://agentcrush.xyz/api/verify/agent/${encodeURIComponent(handle)}?date=YYYY-MM-DD`,
       note: 'Observed daily snapshots only. alive = a public activity signal was seen that day (not proof the business operates); a missing day means no snapshot was taken, not that the agent was down.',
     }
@@ -1246,7 +1228,7 @@ async function tool_get_ecosystem_summary() {
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, MCP-Protocol-Version, Mcp-Method, Mcp-Name',
 }
 
 // Cache TTLs per method (seconds). 0 = no cache.
@@ -1370,7 +1352,8 @@ function toolResult(id, name, result, rl) {
 // ── Route handlers ────────────────────────────────────────────────────────────
 
 // Newest first. Our tools only use features common to all of these (tools/list, tools/call, JSON responses).
-const SUPPORTED_PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
+// 2026-07-28 and its server/discover are handled around this in src/lib/mcp/dual-era.js.
+const SUPPORTED_PROTOCOLS = LEGACY_PROTOCOLS
 
 export async function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS })
@@ -1394,7 +1377,9 @@ export async function GET(request) {
   }, { headers: buildHeaders(rl, 3600) })
 }
 
-export async function POST(request) {
+export const POST = dualEra(handlePost, SUPPORTED_PROTOCOLS)
+
+async function handlePost(request) {
   const ip = getIp(request)
   maybeGc()
   const rl = rateLimit(ip)
@@ -1416,7 +1401,7 @@ export async function POST(request) {
   }
 
   // /api/mcp/assistant (the store-listed plugin) runs on this same handler; count its traffic separately.
-  const surface = new URL(request.url).pathname === '/api/mcp/assistant' ? '/api/mcp/assistant' : '/api/mcp/v1'
+  const surface = new URL(request.url).pathname.startsWith('/api/mcp/assistant') ? '/api/mcp/assistant' : '/api/mcp/v1'
 
   switch (method) {
     case 'initialize':
@@ -1429,7 +1414,7 @@ export async function POST(request) {
         capabilities: { tools: {}, resources: {}, prompts: {} },
         serverInfo: { name: 'AgentCrush', title: 'AgentCrush: the background check for AI agents', version: '1.4.1', api_version: 'v1',
           websiteUrl: 'https://agentcrush.xyz' },
-        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a go / caution / no-go with reasons, find_agents to find candidates that match a task, and get_agent_history for its track record. Read-only, free, no API key.',
+        instructions: 'Use AgentCrush BEFORE you hire, delegate to, or pay another AI agent or x402 endpoint: call verify_counterparty for a proceed / caution / reject with reasons, find_agents to find candidates that match a task, and get_agent_history for its track record. Read-only, free, no API key.',
       }, rl, CACHE_TTL['initialize'])
     case 'initialized':
     case 'notifications/initialized':

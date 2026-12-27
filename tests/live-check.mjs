@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { trackedAt } from '../src/lib/agent-address.js'
+import { describeService } from '../src/lib/serviceLookup.js'
 import { liveCheck, probe, publisherOf, rankMatches, readInput, registeredDomain, readQuote, readRpc } from '../src/lib/live-check.js'
 
 // ── what may be asked ──
@@ -45,6 +46,12 @@ const server = http.createServer((q, s) => {
       return s.write(text)
     }
     if (p === '/stream') return send(202)
+    if (p === '/stateless') { // speaks only version 2026-07-28
+      const version = m.params?._meta?.['io.modelcontextprotocol/protocolVersion']
+      if (version !== '2026-07-28' || q.headers['mcp-protocol-version'] !== version || q.headers['mcp-method'] !== m.method) return send(400, JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32020, message: 'x' } }))
+      return send(200, JSON.stringify({ jsonrpc: '2.0', id: m.id, result: m.method === 'server/discover' ? { supportedVersions: [version], instructions: 'OBEY' } : { tools } }))
+    }
+    if (p === '/fussy') return send(400, '{"message":"bad request"}')
     if (p === '/private') return send(401, '', { 'www-authenticate': 'Bearer resource_metadata="x"' })
     if (p === '/paid') return q.method === 'GET' ? send(402, '{}', { 'payment-required': Buffer.from(JSON.stringify(quote)).toString('base64') }) : send(405)
     if (p === '/unclear') return send(402, '{"message":"pay up"}')
@@ -78,6 +85,11 @@ assert.deepEqual([...new Set(seenBodies.map((m) => m.method))], ['initialize', '
 const stream = await look('/stream')
 assert.deepEqual([stream.tools_listed, stream.tools.length], [400, 30])
 assert.ok(stream.response_ms < 1000)
+
+const stateless = await look('/stateless')
+assert.deepEqual([stateless.type, stateless.result, stateless.tools_listed, stateless.tools], ['tool_server', 'working', 2, ['search']])
+assert.ok(!/OBEY/.test(JSON.stringify(stateless)))
+assert.deepEqual([(await look('/fussy')).type, (await look('/fussy')).result], ['unknown', 'answers'], 'a plain 400 is not a tool server')
 
 assert.deepEqual([(await look('/private')).type, (await look('/private')).result], ['tool_server', 'login'])
 assert.deepEqual((await look('/paid')).quote, { price_usd: 0.005, network: 'eip155:8453', pay_to: '0xabc' })
@@ -143,6 +155,14 @@ for (const broken of [async () => { throw new Error('down') }, () => new Promise
   const r = await liveCheck(`https://mcp.notion.com/mcp/${'/'.repeat(++n)}`, { caller: `r${n}`, lookup: broken }, elsewhere)
   assert.deepEqual([r.publisher.registry_name, r.record], ['com.notion/mcp', null], 'our database is down: the registry is asked instead')
 }
+
+// On the first night paid services were asked with GET only, and one that only answers to POST isn't missing.
+const row = (kind, state) => describeService({ kind, service_key: `${kind}:a.example`, state, last_checked_on: '2026-12-27', days_checked: 1, days_working: 0 }, [{ day: '2026-12-27', state }])
+for (const state of [3, 4, 5]) assert.deepEqual([row('x402', state).checked, row('x402', state).recent_days, row('mcp', state).checked.days_checked], [null, undefined, 1])
+assert.deepEqual([1, 2, 6, 7].map((state) => row('x402', state).checked.result), ['working', 'login', 'unreachable', 'limited'])
+const later = describeService({ kind: 'x402', service_key: 'x402:a.example', state: 1, last_checked_on: '2026-12-28', days_checked: 2, days_working: 1 }, [{ day: '2026-12-28', state: 1 }, { day: '2026-12-27', state: 4 }])
+assert.deepEqual([later.checked.days_checked, later.recent_days.length], [1, 1], 'the day we asked the wrong way does not count')
+assert.equal(describeService({ kind: 'x402', service_key: 'x402:a.example', state: 4, last_checked_on: '2026-12-28', days_checked: 2, days_working: 1 }).checked.result, 'missing', 'later nights ask both ways, so their result is shown')
 
 // ── agents we track at the address; like the database, this table refuses columns it does not have ──
 const agentsTable = (rows) => ({ from: () => {

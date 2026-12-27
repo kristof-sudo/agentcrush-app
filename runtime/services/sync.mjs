@@ -115,18 +115,19 @@ export function groupOffers(items, now) {
     if (!address) continue
     const h = hosts.get(address) || { host: u.hostname.toLowerCase(), offers: [], name: null, calls: 0, peak: 0, tags: new Set() }
     const payers = Number(it.quality?.l30DaysUniquePayers) || 0
-    h.offers.push([payers, Number(it.quality?.l30DaysTotalCalls) || 0, u.href])
+    h.offers.push([payers, Number(it.quality?.l30DaysTotalCalls) || 0, u.href, it.method || null])
     h.calls += Number(it.quality?.l30DaysTotalCalls) || 0
     h.peak = Math.max(h.peak, payers)
     h.name ||= clip(it.serviceName, 200)
     for (const t of it.tags || []) if (h.tags.size < 12) h.tags.add(String(t).slice(0, 40))
     hosts.set(address, h)
   }
+  for (const h of hosts.values()) h.offers.sort((a, b) => b[0] - a[0] || b[1] - a[1])
   return [...hosts].map(([address, h]) => ({
     service_key: `x402:${address}`, kind: 'x402', address, host: h.host, name: h.name || address,
     description: h.tags.size ? [...h.tags].join(', ') : null, website: null, repository: null, transport: null,
-    probe_urls: h.offers.sort((a, b) => b[0] - a[0] || b[1] - a[1]).slice(0, 3).map((o) => o[2]),
-    stats: { offers: h.offers.length, peak_payers_30d: h.peak, calls_30d: h.calls, reported_by: 'x402 Bazaar' },
+    probe_urls: h.offers.slice(0, 3).map((o) => o[2]),
+    stats: { methods: h.offers.slice(0, 3).map((o) => o[3]), offers: h.offers.length, peak_payers_30d: h.peak, calls_30d: h.calls, reported_by: 'x402 Bazaar' },
     last_listed_at: now, delisted_at: null,
   }))
 }

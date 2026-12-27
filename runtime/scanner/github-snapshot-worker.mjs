@@ -77,6 +77,8 @@ async function fetchJson(url) {
   return res.json();
 }
 
+const MAX_GAP_MS = 2 * 24 * 60 * 60 * 1000;
+
 async function main() {
   const envPath = await loadEnv();
   if (envPath) console.log(`Loaded env from ${envPath}`);
@@ -91,18 +93,25 @@ async function main() {
     auth: { persistSession: false }
   });
 
-  const { data: agents, error: agentsError } = await supabase
-    .from('agents')
-    .select('id, handle, display_name, github_full_name, github_repo_url')
-    .not('github_full_name', 'is', null)
-    .order('created_at', { ascending: false });
-
-  if (agentsError) throw agentsError;
+  // The database API returns at most 1,000 rows at a time, so one plain select left out the oldest agents.
+  const agents = [];
+  for (let page; !page || page.length === 1000; agents.push(...page)) {
+    const { data, error } = await supabase
+      .from('agents')
+      .select('id, handle, display_name, github_full_name, github_repo_url')
+      .not('github_full_name', 'is', null)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(agents.length, agents.length + 999);
+    if (error) throw error;
+    page = data;
+  }
 
   let inserted = 0;
+  let restarted = 0;
   let failed = 0;
 
-  for (const agent of agents || []) {
+  for (const agent of agents) {
     try {
       const fullName = agent.github_full_name;
       const repoUrl = `https://api.github.com/repos/${fullName}`;
@@ -133,11 +142,33 @@ async function main() {
         }
       };
 
-      const { error: insertError } = await supabase
+      const { data: previous, error: previousError } = await supabase
         .from('github_repo_snapshots')
-        .insert(row);
+        .select('snapshot_time')
+        .eq('agent_id', agent.id)
+        .order('snapshot_time', { ascending: false })
+        .limit(1);
+
+      if (previousError) throw previousError;
+
+      const { data: saved, error: insertError } = await supabase
+        .from('github_repo_snapshots')
+        .insert(row)
+        .select('id')
+        .single();
 
       if (insertError) throw insertError;
+
+      // process_github_signals compares the two newest rows, however old. After a gap in our own reading that would
+      // date months of stars and pushes to today, so this row only becomes the new starting point.
+      if (previous[0] && Date.now() - new Date(previous[0].snapshot_time) > MAX_GAP_MS) {
+        const now = new Date().toISOString();
+        const { error: stateError } = await supabase
+          .from('github_signal_state')
+          .upsert({ agent_id: agent.id, last_snapshot_id: saved.id, last_processed_at: now, updated_at: now }, { onConflict: 'agent_id' });
+        if (stateError) throw stateError;
+        restarted += 1;
+      }
 
       const { error: updateError } = await supabase
         .from('agents')
@@ -159,8 +190,9 @@ async function main() {
   }
 
   console.log(JSON.stringify({
-    scanned: (agents || []).length,
+    scanned: agents.length,
     inserted,
+    restarted_after_gap: restarted,
     failed
   }, null, 2));
 

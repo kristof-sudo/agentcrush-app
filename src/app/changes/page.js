@@ -2,7 +2,7 @@
  * /changes — What Changed Today
  *
  * The daily diff of the index: rank movers, new agents, tier promotions,
- * deaths (30-day liveness expired) and resurrections. The CMC-price-ticker
+ * and deaths (30-day liveness expired). The CMC-price-ticker
  * equivalent for the agent economy — the reason to come back daily.
  *
  * Data: changes_today_v1 view (7-day window); "today" = last 24h, the rest
@@ -11,6 +11,7 @@
 
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
+import { reportedOnly } from '@/lib/changes'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 900
@@ -25,7 +26,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'What Changed Today — AgentCrush',
-    description: 'Rank movers, new agents, promotions, deaths and resurrections across the agent economy index.',
+    description: 'Rank movers, new agents, promotions and deaths across the agent economy index.',
     url: 'https://agentcrush.xyz/changes',
     siteName: 'AgentCrush',
     type: 'website',
@@ -34,7 +35,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'What Changed Today',
-    description: 'Rank movers, new agents, promotions, deaths and resurrections across the agent economy index.',
+    description: 'Rank movers, new agents, promotions and deaths across the agent economy index.',
     images: ['https://agentcrush.xyz/og/changes.png'],
   },
 }
@@ -68,13 +69,6 @@ const SECTIONS = [
     color: '#e91e80',
     glyph: '★',
     empty: 'No tier promotions.',
-  },
-  {
-    key: 'resurrected',
-    title: 'Resurrected',
-    color: '#00d4ff',
-    glyph: '↻',
-    empty: 'No agent came back from ghost status.',
   },
   {
     key: 'died',
@@ -113,8 +107,6 @@ function detailLine(row) {
       return 'evidence-ranked'
     case 'died':
       return d.last_event_at ? `last signal ${new Date(d.last_event_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : 'no signal for 30 days'
-    case 'resurrected':
-      return 'signal after 30+ days quiet'
     case 'new_agent':
       return row.primary_category ? row.primary_category.replace('_', ' ') : 'indexed'
     default:
@@ -195,9 +187,9 @@ export default async function ChangesPage() {
 
   let rows = []
   try {
-    const { data } = await supabase
+    const { data } = await reportedOnly(supabase
       .from('changes_today_v1')
-      .select('change_type, handle, display_name, primary_category, tier, detail, happened_at')
+      .select('change_type, handle, display_name, primary_category, tier, detail, happened_at'))
       .order('happened_at', { ascending: false })
       .limit(400)
     rows = data || []
@@ -229,7 +221,7 @@ export default async function ChangesPage() {
         </h1>
         <p className="font-mono text-[13px] text-[#7a8296] leading-relaxed max-w-xl">
           {todayTotal} change{todayTotal === 1 ? '' : 's'} in the last 24 hours across {`{`}rank moves ≥5 places,
-          new agents, tier promotions, deaths, resurrections{`}`}. Recomputed continuously from daily snapshots
+          new agents, tier promotions, deaths{`}`}. Recomputed continuously from daily snapshots
           and the event stream.
         </p>
         <div className="flex gap-3 mt-3">
@@ -247,8 +239,8 @@ export default async function ChangesPage() {
 
       <footer className="mt-10 border-t border-white/[0.08] pt-4">
         <p className="font-mono text-[12px] text-[#7a8296] leading-relaxed">
-          Death = no public signal for 30 days (Ghost Index rule). Resurrection = first signal after 30+ days
-          of silence. Rank moves use the global developer-index rank, day over day, noise-gated at 5 places.{' '}
+          Death = no public signal for 30 days (Ghost Index rule). We no longer list agents
+          that came back, because our rule for it was wrong (<Link href="/corrections" className="underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">corrections</Link>). Rank moves use the global developer-index rank, day over day, noise-gated at 5 places.{' '}
           <Link href="/methodology" className="underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">Methodology</Link>
         </p>
       </footer>

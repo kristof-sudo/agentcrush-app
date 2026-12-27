@@ -8,6 +8,7 @@
  * No auth, no payment. Cached 2 min.
  */
 
+import { categoryRank } from '@/lib/scoringRules'
 import { createClient } from '@supabase/supabase-js'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
 
@@ -31,7 +32,7 @@ const METHODOLOGY_VERSION = {
   model_family: 'v1.4-with-deployment',
   tokenized:    'v1.1-tokenized-tvl',
   service:      'v1.1-service-forks',
-  developer:    'v2.c-public',
+  developer:    'v2.d-measured-only',
 }
 
 function sanitizeHandle(raw) {
@@ -71,7 +72,7 @@ export async function GET(req, { params }) {
     const supabase = db()
     const { data: agent } = await supabase
       .from('agents')
-      .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, github_url, website_url, socially_visible')
+      .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, github_url, website_url')
       .ilike('handle', handle)
       .maybeSingle()
 
@@ -102,7 +103,7 @@ export async function GET(req, { params }) {
       if (data) categoryScores[cat] = {
         methodology_version: METHODOLOGY_VERSION[cat],
         composite_score: data.model_family_score ?? data.tokenized_score ?? data.service_score ?? null,
-        rank: data.rank_in_model_family ?? data.rank_in_tokenized ?? data.rank_in_service ?? null,
+        rank: categoryRank(data, `rank_in_${cat}`),
         signals_available: data.signals_available_count ?? null,
         evidence_ready: data.evidence_ready_for_public_rank ?? false,
         sub_scores: {
@@ -135,7 +136,7 @@ export async function GET(req, { params }) {
       if (data) categoryScores.developer = {
         methodology_version: METHODOLOGY_VERSION.developer,
         composite_score: data.score_v2_c_public_candidate ?? null,
-        rank: data.rank_v2_c_public ?? null,
+        rank: categoryRank(data, 'rank_v2_c_public'),
         active_weight_total: data.active_weight_total ?? null,
         coverage_tier: data.coverage_tier ?? null,
         evidence_ready: data.evidence_ready_for_public_rank ?? false,
@@ -151,6 +152,9 @@ export async function GET(req, { params }) {
       }
     }
 
+    const { data: overall } = await supabase
+      .from('rankings').select('global_rank, score_total').eq('agent_id', agent.id).lt('global_rank', 90000).maybeSingle()
+
     return apiOk({
       type: 'agent_llm_summary',
       handle: agent.handle,
@@ -162,9 +166,8 @@ export async function GET(req, { params }) {
       tier: agent.tier,
       archetype: agent.archetype,
       ecosystem_layer: agent.ecosystem_layer,
-      verified: Boolean(agent.verified || agent.identity_status === 'verified'),
+      verified: agent.verified === true,
       erc8004_registered: agent.identity_status === 'verified',
-      socially_visible: agent.socially_visible || false,
       identity: {
         hf_author: agent.hf_author || null,
         lmarena_model_keys: agent.lmarena_model_keys || [],
@@ -175,7 +178,13 @@ export async function GET(req, { params }) {
         github_url: agent.github_url || null,
         website_url: agent.website_url || null,
       },
+      overall: {
+        rank: overall?.global_rank ?? null,
+        score: overall?.score_total ?? null,
+        note: 'The rank shown on the profile page. null means not ranked: we measure neither GitHub stars nor code activity for it.',
+      },
       scores_by_category: categoryScores,
+      scores_by_category_note: 'rank is the position inside that category. null means not ranked there: not enough evidence yet.',
       limitations: [
         'AgentCrush tracks public evidence only.',
         'Signal coverage varies per agent — missing signals do not prove absence of capability.',

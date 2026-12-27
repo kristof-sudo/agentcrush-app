@@ -53,7 +53,7 @@
         "description": "Track record over time",
         "prompt": "How has CrewAI done on AgentCrush over the last 30 days?",
         "tools_triggered": "get_agent_history",
-        "expected_behavior": "Summarizes rank at the start and now and the trend, plus the share of days with activity where that is known."
+        "expected_behavior": "Gives the current rank and the daily record. Adds the trend and the share of active days once there are at least 7 days to compare, and otherwise says there is not enough history yet."
       },
       {
         "description": "Agent that is not tracked",

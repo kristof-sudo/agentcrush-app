@@ -1,3 +1,4 @@
+import { categoryRank } from '@/lib/scoringRules'
 import { ImageResponse } from 'next/og'
 import Mark from '@/components/brand/Mark'
 import { createClient } from '@supabase/supabase-js'
@@ -70,7 +71,7 @@ export async function GET(_req, context) {
       .maybeSingle(),
     supabase
       .from('agent_score_v2_top50_public_candidate')
-      .select('rank_v2_c_public, score_v2_c_public_candidate, github_score, package_usage_score, dependency_score, docs_quality_score, hn_score, ecosystem_score')
+      .select('rank_v2_c_public, score_v2_c_public_candidate, github_score, package_usage_score, dependency_score, docs_quality_score, hn_score, ecosystem_score, evidence_ready_for_public_rank')
       .ilike('handle', handle)
       .maybeSingle(),
   ])
@@ -78,8 +79,8 @@ export async function GET(_req, context) {
   if (!agent) return notFoundCard()
 
   // Fallback rank/score from legacy rankings table if not in v2 view
-  let rank = v2?.rank_v2_c_public ?? null
-  let score = v2?.score_v2_c_public_candidate ?? null
+  let rank = categoryRank(v2, 'rank_v2_c_public')
+  let score = rank ? v2.score_v2_c_public_candidate ?? null : null
 
   if (!rank || !score) {
     const { data: legacy } = await supabase
@@ -106,7 +107,6 @@ export async function GET(_req, context) {
     { label: 'DEP', value: fmt(v2?.dependency_score) },
     { label: 'DOC', value: fmt(v2?.docs_quality_score) },
     { label: 'HN',  value: fmt(v2?.hn_score) },
-    { label: 'ECO', value: fmt(v2?.ecosystem_score) },
   ].filter((c) => c.value !== null)
 
   const scoreDisplay = score != null ? Number(score).toFixed(2) : null

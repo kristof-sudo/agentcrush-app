@@ -1,0 +1,10 @@
+[Unit]
+Description=AgentCrush evidence about agents (22:00 UTC, done before the nightly tool check at 00:20)
+
+[Timer]
+OnCalendar=*-*-* 22:00:00 UTC
+Persistent=false
+Unit=agentcrush-evidence.service
+
+[Install]
+WantedBy=timers.target

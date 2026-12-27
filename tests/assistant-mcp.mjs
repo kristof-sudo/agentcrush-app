@@ -34,6 +34,16 @@ const rpc = async (path, method, params, agent = 'agentcrush-test/1') => {
   return res.json()
 }
 const ASSISTANT = '/api/mcp/assistant'
+/** A request as protocol version 2026-07-28 sends it: no handshake, version and client in every message. */
+const modern = async (path, method, { version = '2026-07-28', headers = {}, meta, ...params } = {}) => {
+  const res = await fetch(base + path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'user-agent': 'agentcrush-test/1', ...(!live && { 'x-forwarded-for': `10.0.0.${caller}` }),
+      'mcp-protocol-version': version, 'mcp-method': method, ...(params.name && { 'mcp-name': params.name }), ...headers },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 'm1', method, params: { ...params, _meta: meta || { 'io.modelcontextprotocol/protocolVersion': version, 'io.modelcontextprotocol/clientCapabilities': {} } } }),
+  })
+  return { status: res.status, ...(await res.json()) }
+}
 const call = async (name, args, path = ASSISTANT) => (await rpc(path, 'tools/call', { name, arguments: args })).result
 
 /** Minimal JSON Schema check: types, enum, required, nested properties and items. */
@@ -72,6 +82,7 @@ try {
     assert.deepEqual(tools.map((t) => t.name).sort(), Object.keys(SAMPLE).sort())
     for (const t of tools) {
       assert.ok(t.title)
+      assert.equal(t.annotations.title, t.title)
       for (const h of ['readOnlyHint', 'destructiveHint', 'openWorldHint']) assert.equal(typeof t.annotations[h], 'boolean', `${t.name}.${h}`)
     }
   })
@@ -104,6 +115,19 @@ try {
     assert.equal(r.decision, null)
     assert.match(r.reason, /unknown, not bad/)
   })
+  if (!live) await test('a check shows the evidence we hold, and an archived project never gets proceed', async () => {
+    const good = (await call('verify_counterparty', { handle: 'good-agent' })).structuredContent
+    assert.equal(good.decision, 'proceed')
+    assert.deepEqual([good.evidence.repository.owner, good.evidence.repository.stars, good.evidence.repository.archived], ['example', 1234, false])
+    assert.deepEqual(good.evidence.packages.map((p) => p.name), ['good-agent'], 'only packages matched with high confidence')
+    const closed = (await call('verify_counterparty', { handle: 'twin' })).structuredContent
+    assert.deepEqual([closed.decision, closed.active_last_30_days], ['caution', true])
+    assert.ok(closed.reason_codes.includes('repository_archived'))
+    assert.match(closed.reason, /makers have archived/)
+    const light = (await call('verify_counterparty', { handle: 'new-agent' })).structuredContent.evidence
+    assert.deepEqual([light.repository.stars, light.repository.archived], [996, null], 'only the daily reading: stars, and nothing about archiving')
+    assert.equal((await call('verify_counterparty', { handle: 'silent-agent' })).structuredContent.evidence, null)
+  })
   await test('something we do not track gets live facts, without a verdict or a price', async () => {
     const schema = tools.find((t) => t.name === 'verify_counterparty').outputSchema
     const core = async (tool, a) => (tool === 'search_agents' ? { agents: a.query.includes('shared') ? [{ handle: 'a', name: 'A' }, { handle: 'b', name: 'B' }] : [] } : { error: 'not found' })
@@ -122,10 +146,68 @@ try {
     assert.equal((await ask('nothing', null)).live_check, null)
     assert.equal((await ask('https://shared.example.com/x', facts)).live_check, null, 'our own entries come first')
   })
+  await test('the index-only address has the same four tools, but never names or makes a live check', async () => {
+    const path = `${ASSISTANT}/lookup`
+    const list = (await rpc(path, 'tools/list')).result.tools
+    assert.deepEqual(list.map((t) => t.name), tools.map((t) => t.name))
+    assert.ok(list.every((t) => t.annotations.openWorldHint === false && t.annotations.readOnlyHint === true))
+    const ask = async (handle) => (await rpc(path, 'tools/call', { name: 'verify_counterparty', arguments: { handle } })).result.structuredContent
+    const unknown = await ask('https://nobody.example.net/mcp')
+    assert.deepEqual([unknown.tracked, unknown.decision], [false, null])
+    assert.ok(!/live_check|contacted/.test(JSON.stringify([list, unknown])))
+    assert.equal((await ask(known)).handle, known)
+    assert.equal((await rpc(path, 'tools/call', { name: 'get_top_movers', arguments: {} })).error.code, -32602)
+  })
+  await test('protocol 2026-07-28 works on both servers, next to the older versions', async () => {
+    for (const [path, count] of [[ASSISTANT, 4], ['/api/mcp/v1', 14]]) {
+      const found = await modern(path, 'server/discover')
+      assert.deepEqual([found.status, found.id, found.result.resultType, found.result.supportedVersions[0], found.result.cacheScope], [200, 'm1', 'complete', '2026-07-28', 'public'])
+      assert.ok(found.result.supportedVersions.includes('2025-11-25') && found.result.capabilities.tools && found.result.instructions && found.result.ttlMs > 0)
+      assert.equal(found.result._meta['io.modelcontextprotocol/serverInfo'].name, 'AgentCrush')
+      assert.ok(!('protocolVersion' in found.result) && !('serverInfo' in found.result))
+      const list = (await modern(path, 'tools/list')).result
+      assert.deepEqual([list.tools.length, list.resultType, list.ttlMs > 0], [count, 'complete', true])
+      const checked = (await modern(path, 'tools/call', { name: 'verify_counterparty', arguments: { handle: known } })).result
+      assert.deepEqual([checked.resultType, checked.structuredContent.handle, 'ttlMs' in checked], ['complete', known, false])
+      assert.equal((await rpc(path, 'initialize', { protocolVersion: '2025-06-18' })).result.protocolVersion, '2025-06-18')
+    }
+  })
+  await test('protocol 2026-07-28: wrong requests get the status and code the spec names', async () => {
+    const error = async (...a) => { const r = await modern(ASSISTANT, ...a); return [r.status, r.error?.code] }
+    const old = await modern(ASSISTANT, 'tools/list', { version: '1900-01-01' })
+    assert.deepEqual([old.status, old.error.code, old.error.data.requested, old.error.data.supported[0]], [400, -32022, '1900-01-01', '2026-07-28'])
+    assert.deepEqual(await error('tools/list', { headers: { 'mcp-method': 'tools/call' } }), [400, -32020])
+    assert.deepEqual(await error('tools/call', { name: 'find_agents', headers: { 'mcp-name': 'other' } }), [400, -32020])
+    assert.deepEqual(await error('server/discover', { meta: {} }), [400, -32602])
+    assert.deepEqual(await error('initialize'), [404, -32601])
+    assert.deepEqual(await error('no/such'), [404, -32601])
+    assert.equal((await modern(ASSISTANT, 'tools/call', { name: 'get_top_movers' })).error.code, -32602)
+    const encoded = `=?base64?${Buffer.from('find_agents').toString('base64')}?=`
+    assert.equal((await modern(ASSISTANT, 'tools/call', { name: 'find_agents', arguments: { q: 'agent' }, headers: { 'mcp-name': encoded } })).status, 200)
+  })
   await test('bad input gives a useful error', async () => {
     assert.match((await call('verify_counterparty', {})).content[0].text, /handle is required/)
     assert.match((await call('compare_agents', { handles: ['a'] })).content[0].text, /2 to 5/)
+    // comparing reads the index only, so it neither makes nor announces a live check
+    const compared = (await call('compare_agents', { handles: [known, 'https://nobody.example.net/mcp'] })).structuredContent.agents
+    assert.equal(compared[1].tracked, false)
+    assert.ok(!/live_check/.test(JSON.stringify([compared, tools.find((t) => t.name === 'compare_agents')])))
     assert.match((await call('get_agent_history', { handle: known, date: 'yesterday' })).content[0].text, /YYYY-MM-DD/)
+  })
+  await test('a share or trend is only given with at least 7 days behind it', async () => {
+    const ask = async (tool, answer) => runAssistantTool(async () => answer, tool, { handle: 'x' })
+    const row = (date, rank) => ({ date, rank, alive: null })
+    const old = Array.from({ length: 20 }, (_, i) => row(`2026-12-${String(i + 7).padStart(2, '0')}`, 6))
+    const history = (days, n) => ({ handle: 'x', snapshot_count: 20 + n, activity_days_observed: n, alive_days_pct: 100, summary: { rank_start: 36, rank_current: 35, trend: 'flat' }, history: [...old, ...days] })
+    const one = await ask('get_agent_history', history([row('2026-12-27', 36)], 1))
+    conforms(one, tools.find((t) => t.name === 'get_agent_history').outputSchema)
+    assert.deepEqual([one.activity_days_observed, one.active_days_pct, one.compared_from, one.rank_start, one.rank_current, one.trend], [null, null, null, null, 35, null])
+    const week = Array.from({ length: 7 }, (_, i) => row(new Date(Date.UTC(2026, 11, 27 + i)).toISOString().slice(0, 10), 36))
+    const seven = await ask('get_agent_history', history(week, 7))
+    assert.deepEqual([seven.active_days_pct, seven.compared_from, seven.rank_start, seven.trend], [100, '2026-12-27', 36, 'flat'])
+    const check = await ask('verify_counterparty', { handle: 'x', track_record: { days_observed: 220, activity_days_observed: 1, alive_days_pct: 100 } })
+    assert.deepEqual([check.activity_days_observed, check.active_days_pct], [null, null])
+    for (const r of [one, seven, check]) assert.ok(!('days_observed' in r), 'the length of our record is not published')
   })
   await test('history is capped at 30 rows', async () => {
     assert.ok((await call('get_agent_history', { handle: known, days: 60 })).structuredContent.daily.length <= 30)

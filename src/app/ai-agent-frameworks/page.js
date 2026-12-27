@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
+import { RULES_TEXT } from '@/lib/scoringRules'
 
 export const dynamic = 'force-dynamic'
 
@@ -93,19 +94,17 @@ export default async function AiAgentFrameworksPage() {
       <section className="mb-12">
         <h2 className="text-[20px] font-medium mb-3">How AgentCrush ranks frameworks</h2>
         <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-4">
-          The developer-category methodology weights signals dynamically per agent based on which data is available. Seven signal sources contribute to the composite:
+          The developer score has fixed weights, the same for every agent. Five measured sources count:
         </p>
         <ul className="space-y-1.5 text-[15px] text-[#a3a9b8] list-disc list-outside pl-5">
-          <li><span className="text-[#eef0f5]">GitHub activity</span> — stars, commits, contributors, recency</li>
+          <li><span className="text-[#eef0f5]">GitHub activity</span> — stars, forks, recent pushes, releases</li>
           <li><span className="text-[#eef0f5]">Package usage</span> — npm / PyPI download volume</li>
           <li><span className="text-[#eef0f5]">Dependency adoption</span> — reverse-dependencies (how many other projects depend on this)</li>
           <li><span className="text-[#eef0f5]">Docs quality</span> — README depth, API docs, examples coverage</li>
-          <li><span className="text-[#eef0f5]">Ecosystem relationships</span> — cross-referenced with other indexed agents</li>
           <li><span className="text-[#eef0f5]">Discourse</span> — Hacker News story / comment activity</li>
-          <li><span className="text-[#eef0f5]">Trust signals</span> — registry context, identity attestation</li>
         </ul>
         <p className="text-[15px] text-[#a3a9b8] leading-relaxed mt-4">
-          A framework is <em>evidence-ranked</em> when it meets a multi-signal coverage threshold, OR ranks in the top 100, OR has a single signal ≥ 90 with at least 2 corroborating signals &gt; 50. See <Link href="/how-we-rank" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/how-we-rank</Link> for the full methodology.
+          {RULES_TEXT.evidence} See <Link href="/how-we-rank" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/how-we-rank</Link> for the full methodology.
         </p>
       </section>
 

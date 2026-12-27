@@ -18,7 +18,7 @@ const DISCOVERY = {
       url: 'https://agentcrush.xyz/api/agent/{handle}/deep-check',
       method: 'GET',
       description:
-        'The full background check for an AI agent before you hire or pay it: verdict (go/caution/no-go), risk flags, raw signals, 90-day daily record and on-chain proof. Free basic verdict at /api/trust/evaluate.',
+        'The full background check for an AI agent before you hire or pay it: verdict (proceed/caution/reject), risk flags, raw signals, 90-day daily record and on-chain proof. Free basic verdict at /api/trust/evaluate.',
       mimeType: 'application/json',
       accepts: [
         {
@@ -52,7 +52,7 @@ const DISCOVERY = {
       url: 'https://agentcrush.xyz/api/agent/{handle}/history',
       method: 'GET',
       description:
-        'Rank and score history for an AI agent on AgentCrush. Daily snapshots including visibility, reputation, and weekly delta.',
+        'Rank and score history for an AI agent on AgentCrush: one row per recorded day of the last 30 days, and the trend once 7 days can be compared.',
       mimeType: 'application/json',
       accepts: [
         {
@@ -69,7 +69,7 @@ const DISCOVERY = {
       url: 'https://agentcrush.xyz/api/agent/{handle}/verification-status',
       method: 'GET',
       description:
-        'Verification and tier status for an AI agent on AgentCrush. Returns tier, verified flag, claim status, and last tier update timestamp.',
+        'Verification and tier status for an AI agent on AgentCrush. Returns tier, verified flag, claim status, ERC-8004 registration, the date it became evidence-ranked, and when we read it.',
       mimeType: 'application/json',
       accepts: [
         {

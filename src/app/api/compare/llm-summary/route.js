@@ -5,6 +5,7 @@
  * 2-5 agents. No auth, no payment. Cached 2 min.
  */
 
+import { categoryRank } from '@/lib/scoringRules'
 import { createClient } from '@supabase/supabase-js'
 
 export const dynamic = 'force-dynamic'
@@ -84,16 +85,16 @@ export async function GET(req) {
           .select('rank_v2_c_public, score_v2_c_public_candidate, evidence_ready_for_public_rank')
           .eq('handle', agent.handle).maybeSingle()
         headlineScore = data?.score_v2_c_public_candidate ?? null
-        rank = data?.rank_v2_c_public ?? null
+        rank = categoryRank(data, 'rank_v2_c_public')
         evidenceReady = data?.evidence_ready_for_public_rank ?? false
-        methodology = 'v2.c-public'
+        methodology = 'v2.d-measured-only'
       } else if (agent.primary_category === 'model_family') {
         const { data } = await supabase
           .from('agent_score_model_family_v1')
           .select('model_family_score, rank_in_model_family, evidence_ready_for_public_rank')
           .eq('agent_id', agent.id).maybeSingle()
         headlineScore = data?.model_family_score ?? null
-        rank = data?.rank_in_model_family ?? null
+        rank = categoryRank(data, 'rank_in_model_family')
         evidenceReady = data?.evidence_ready_for_public_rank ?? false
         methodology = 'v1.4-with-deployment'
       } else if (agent.primary_category === 'tokenized') {
@@ -102,7 +103,7 @@ export async function GET(req) {
           .select('tokenized_score, rank_in_tokenized, evidence_ready_for_public_rank')
           .eq('agent_id', agent.id).maybeSingle()
         headlineScore = data?.tokenized_score ?? null
-        rank = data?.rank_in_tokenized ?? null
+        rank = categoryRank(data, 'rank_in_tokenized')
         evidenceReady = data?.evidence_ready_for_public_rank ?? false
         methodology = 'v1.1-tokenized-tvl'
       } else if (agent.primary_category === 'service') {
@@ -111,7 +112,7 @@ export async function GET(req) {
           .select('service_score, rank_in_service, evidence_ready_for_public_rank')
           .eq('agent_id', agent.id).maybeSingle()
         headlineScore = data?.service_score ?? null
-        rank = data?.rank_in_service ?? null
+        rank = categoryRank(data, 'rank_in_service')
         evidenceReady = data?.evidence_ready_for_public_rank ?? false
         methodology = 'v1.1-service-forks'
       }

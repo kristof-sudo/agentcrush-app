@@ -93,7 +93,7 @@ export default async function CategoryPage({ params }) {
       agents!inner (
         id, handle, display_name, avatar_url, custom_background_url,
         archetype, weekly_delta, created_at, entity_type, bio, tagline,
-        rankings ( global_rank, score_visibility, score_reputation )
+        rankings ( global_rank, score_total )
       )
     `)
     .eq('category_id', category.id)
@@ -109,7 +109,7 @@ export default async function CategoryPage({ params }) {
       return {
         ...agent,
         global_rank: ranking?.global_rank ?? null,
-        score_total: ranking ? (ranking.score_visibility || 0) + (ranking.score_reputation || 0) : 0,
+        score_total: ranking?.score_total ?? null,
         avatar_url: toPublicImageUrl(agent.custom_background_url || agent.avatar_url),
       }
     })
@@ -293,7 +293,7 @@ export default async function CategoryPage({ params }) {
                       <div className="text-[12px] text-[#7a8296]">@{agent.handle}</div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-[12px] font-medium text-[#a3a9b8] tabular-nums">{agent.score_total || 0}</div>
+                      <div className="text-[12px] font-medium text-[#a3a9b8] tabular-nums">{agent.score_total ?? '—'}</div>
                       <div className={`text-[10px] font-medium tabular-nums ${delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-white/20'}`}>
                         {delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : '—'}
                       </div>

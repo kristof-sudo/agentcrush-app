@@ -62,7 +62,7 @@ const SIGNAL_SOURCES = [
   { name: 'Holders',           weight: 15, status: 'live',    note: 'Holder count (55%) + inverse top-10 concentration (45%).' },
   { name: 'Price Momentum',    weight: 10, status: 'live',    note: 'Capped at ±50%. Extreme volatility treated neutral.' },
   { name: 'TVL',               weight: 15, status: 'live',    note: 'Total value locked — capital commitment beyond market cap.' },
-  { name: 'Social Visibility', weight: 15, status: 'live-v0', note: 'v1.1: binary curated flag. v1.2 integrates X + Farcaster.' },
+  { name: 'Social Visibility', weight: 15, status: 'planned', note: 'Not measured yet, so it adds nothing for any agent.' },
 ]
 
 function formatUsd(n) {

@@ -10,6 +10,7 @@
  * round-trips. Free tier needs no auth or payment. Cached 2 min.
  */
 
+import { categoryRank } from '@/lib/scoringRules'
 import { createClient } from '@supabase/supabase-js'
 import { extractApiKey, validateApiKey } from '@/lib/apiKeys'
 import { trackKeyUsage } from '@/lib/telemetry'
@@ -73,7 +74,7 @@ export async function GET(req) {
     const supabase = db()
     const { data: agents } = await supabase
       .from('agents')
-      .select('id, handle, display_name, tier, archetype, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, github_full_name, virtuals_id, agentverse_id, socially_visible, bio, tagline')
+      .select('id, handle, display_name, tier, archetype, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, github_full_name, virtuals_id, agentverse_id, bio, tagline')
       .in('handle', unique)
 
     if (!agents || agents.length === 0) {
@@ -120,16 +121,15 @@ export async function GET(req) {
         tier: a.tier,
         archetype: a.archetype,
         ecosystem_layer: a.ecosystem_layer,
-        verified: Boolean(a.verified || a.identity_status === 'verified'),
+        verified: a.verified === true,
         erc8004_registered: a.identity_status === 'verified',
-        socially_visible: a.socially_visible || false,
         bio: (a.bio || a.tagline || '').slice(0, 300),
         scores: {},
       }
-      if (mfByAgent[a.id])   summary.scores.model_family = { composite: mfByAgent[a.id].model_family_score, rank: mfByAgent[a.id].rank_in_model_family, evidence_ready: mfByAgent[a.id].evidence_ready_for_public_rank, methodology_version: 'v1.4-with-deployment' }
-      if (tkByAgent[a.id])   summary.scores.tokenized    = { composite: tkByAgent[a.id].tokenized_score, rank: tkByAgent[a.id].rank_in_tokenized, evidence_ready: tkByAgent[a.id].evidence_ready_for_public_rank, methodology_version: 'v1.1-tokenized-tvl' }
-      if (svcByAgent[a.id])  summary.scores.service      = { composite: svcByAgent[a.id].service_score, rank: svcByAgent[a.id].rank_in_service, evidence_ready: svcByAgent[a.id].evidence_ready_for_public_rank, methodology_version: 'v1.1-service-forks' }
-      if (devByHandle[a.handle]) summary.scores.developer = { composite: devByHandle[a.handle].score_v2_c_public_candidate, rank: devByHandle[a.handle].rank_v2_c_public, evidence_ready: devByHandle[a.handle].evidence_ready_for_public_rank, methodology_version: 'v2.c-public' }
+      if (mfByAgent[a.id])   summary.scores.model_family = { composite: mfByAgent[a.id].model_family_score, rank: categoryRank(mfByAgent[a.id], 'rank_in_model_family'), evidence_ready: mfByAgent[a.id].evidence_ready_for_public_rank, methodology_version: 'v1.4-with-deployment' }
+      if (tkByAgent[a.id])   summary.scores.tokenized    = { composite: tkByAgent[a.id].tokenized_score, rank: categoryRank(tkByAgent[a.id], 'rank_in_tokenized'), evidence_ready: tkByAgent[a.id].evidence_ready_for_public_rank, methodology_version: 'v1.1-tokenized-tvl' }
+      if (svcByAgent[a.id])  summary.scores.service      = { composite: svcByAgent[a.id].service_score, rank: categoryRank(svcByAgent[a.id], 'rank_in_service'), evidence_ready: svcByAgent[a.id].evidence_ready_for_public_rank, methodology_version: 'v1.1-service-forks' }
+      if (devByHandle[a.handle]) summary.scores.developer = { composite: devByHandle[a.handle].score_v2_c_public_candidate, rank: categoryRank(devByHandle[a.handle], 'rank_v2_c_public'), evidence_ready: devByHandle[a.handle].evidence_ready_for_public_rank, methodology_version: 'v2.d-measured-only' }
       return summary
     })
 

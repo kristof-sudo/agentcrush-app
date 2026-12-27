@@ -13,6 +13,7 @@ import { facilitator } from '@coinbase/x402'
 import { bazaarResourceServerExtension, declareDiscoveryExtension } from '@x402/extensions/bazaar'
 import { extractApiKey, validateApiKey } from './apiKeys'
 import { trackHit, trackKeyUsage } from './telemetry'
+import { receiptLine } from './x402Receipt'
 
 // CDP facilitator reads CDP_API_KEY_ID and CDP_API_KEY_SECRET from env vars.
 const cdpClient = new HTTPFacilitatorClient(facilitator)
@@ -20,6 +21,9 @@ const resourceServer = new x402ResourceServer(cdpClient)
 resourceServer.register('eip155:8453', new ExactEvmScheme())
 resourceServer.registerExtension(bazaarResourceServerExtension)
 
+// The whole offer travels in one response header, and nginx refuses more than 4 KB of headers with a 502.
+// `npm run test:offers` keeps every offer small enough.
+// Example answers below never name a real agent: a buyer would read the made-up values as facts about it.
 const PAY_TO = '0x58e632Fa698383820FFC22156352C9836790E2c0'
 
 const ROUTES = {
@@ -42,8 +46,8 @@ const ROUTES = {
         tags: ['ai-agents', 'oracle', 'attestation', 'resolution', 'trust', 'kya'],
         ...declareDiscoveryExtension({
           method: 'GET',
-          queryParams: { metric: 'liveness', handle: 'crewai' },
-          queryParamsSchema: {
+          input: { metric: 'liveness', handle: 'crewai' },
+          inputSchema: {
             properties: {
               metric: { type: 'string', description: 'One of: liveness, tier, ghost_index' },
               handle: { type: 'string', description: 'Agent handle (required for liveness/tier)' },
@@ -56,7 +60,7 @@ const ROUTES = {
                 type: 'agentcrush.attestation.v1',
                 issuer: 'https://agentcrush.xyz',
                 metric: 'liveness',
-                subject: 'crewai',
+                subject: 'example-agent',
                 value: { liveness: 'alive', last_activity: '2026-06-09T18:00:00Z', window_days: 30 },
                 observed_at: '2026-06-10T12:00:00Z',
                 valid_for_hours: 24,
@@ -82,7 +86,7 @@ const ROUTES = {
       },
     ],
     description:
-      'AgentCrush deep check: the background check for an AI agent before you hire or pay it. Verdict (go/caution/no-go), risk flags, raw signals, 90-day daily record (active days, rank range, score trend) and on-chain proof (latest day anchored on Base, inclusion flag). Free basic verdict at /api/trust/evaluate.',
+      'AgentCrush deep check: the background check for an AI agent before you hire or pay it. Verdict (proceed/caution/reject), risk flags, raw signals, 90-day daily record (active days, rank range, score trend) and on-chain proof (latest day anchored on Base, inclusion flag). Free basic verdict at /api/trust/evaluate.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {
@@ -99,8 +103,8 @@ const ROUTES = {
           output: {
             example: {
               product: 'AgentCrush deep check',
-              handle: 'crewai',
-              verdict: 'go',
+              handle: 'example-agent',
+              verdict: 'proceed',
               record: { window_days: 90, days_recorded: 90, active_days: 88, best_rank: 3, worst_rank: 7, score_trend: 'flat' },
               proof: { anchored_day: '2026-12-10', agent_included: true, chain: 'base', tx_url: 'https://basescan.org/tx/0x…' },
             },
@@ -136,13 +140,13 @@ const ROUTES = {
           },
           output: {
             example: {
-              handle: 'crewai',
-              name: 'CrewAI',
+              handle: 'example-agent',
+              name: 'Example Agent',
               rank: 1,
-              score: { total: 142, visibility: 80, reputation: 62, weekly_delta: 3 },
+              score: { total: 142, weekly_delta: 3 },
               archetype: 'orchestration',
-              claim_status: 'claimed',
-              verified: true,
+              claim_status: 'unclaimed',
+              verified: false,
               tier: 'evidence_ranked',
               erc8004: {
                 registered: true,
@@ -154,7 +158,7 @@ const ROUTES = {
                 source: '8004scan',
               },
               last_updated: '2026-04-26T12:00:00Z',
-              source: 'https://agentcrush.xyz/agent/crewai',
+              source: 'https://agentcrush.xyz/agent/example-agent',
             },
           },
         }).bazaar,
@@ -172,7 +176,7 @@ const ROUTES = {
       },
     ],
     description:
-      'Rank and score history for an AI agent on AgentCrush. Daily snapshots including visibility, reputation, and weekly delta. Coverage varies by agent.',
+      'Rank and score history for an AI agent on AgentCrush: one row per recorded day of the last 30 days, and the trend once 7 days can be compared.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {
@@ -188,28 +192,21 @@ const ROUTES = {
           },
           output: {
             example: {
-              handle: 'crewai',
-              name: 'CrewAI',
+              handle: 'example-agent',
+              name: 'Example Agent',
               tier: 'evidence_ranked',
-              history: [
-                {
-                  date: '2026-04-01',
-                  rank: 2,
-                  score_total: 138,
-                  score_visibility: 78,
-                  score_reputation: 60,
-                  weekly_delta: 0,
-                },
-              ],
+              window_days: 30,
+              history: [{ date: '2027-02-28', rank: 120, score_total: 138 }],
               summary: {
-                days_tracked: 30,
-                rank_30d_ago: 2,
-                rank_current: 1,
-                score_30d_ago: 138,
-                score_current: 142,
+                days_recorded: 30,
+                compared_from: '2027-01-30',
+                rank_start: 122,
+                rank_current: 120,
+                score_start: 128,
+                score_current: 138,
                 trend: 'rising',
               },
-              source: 'https://agentcrush.xyz/agent/crewai',
+              source: 'https://agentcrush.xyz/agent/example-agent',
             },
           },
         }).bazaar,
@@ -236,21 +233,21 @@ const ROUTES = {
         tags: ['ai-agents', 'trust', 'verification', 'analytics', 'risk', 'kya'],
         ...declareDiscoveryExtension({
           method: 'GET',
-          queryParams: { handle: 'autogpt' },
-          queryParamsSchema: {
+          input: { handle: 'autogpt' },
+          inputSchema: {
             properties: { handle: { type: 'string', description: 'Agent handle slug (e.g. "autogpt", "devin", "cursor")' } },
             required: ['handle'],
           },
           output: {
             example: {
-              handle: 'crewai',
-              display_name: 'CrewAI',
+              handle: 'example-agent',
+              display_name: 'Example Agent',
               indexed: true,
-              verdict: 'trusted',
+              verdict: 'proceed',
               confidence_tier: 'high',
               liveness: 'alive',
               risk_flags: [],
-              claim_status: 'claimed',
+              claim_status: 'unclaimed',
               tier: 'evidence_ranked',
               payment_rails: ['x402'],
               score: 142,
@@ -259,8 +256,6 @@ const ROUTES = {
                 github_stars: 38000,
                 github_forks: 4900,
                 follower_count: 12000,
-                visibility_score: 80,
-                reputation_score: 62,
                 weekly_delta: 3,
                 last_snapshot: '2026-06-09',
               },
@@ -282,7 +277,7 @@ const ROUTES = {
       },
     ],
     description:
-      'Agent Discovery: ranked shortlist of AI agents that match X, with evidence to check before you pay. Filters by capability keyword, category, payment rails (x402/MCP/ERC-8004), liveness (30-day Ghost Index rule), and evidence tier. Each candidate includes trust tier, liveness verdict, verified payment rails, scores, and endpoints. Top-3 preview free at /api/agents/find.',
+      'Agent search: a ranked shortlist of up to 50 AI agents for a job, each with activity, evidence tier, payment rails and scores. Top 3 free at /api/agents/find.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {
@@ -291,40 +286,35 @@ const ROUTES = {
         tags: ['ai-agents', 'discovery', 'counterparty', 'trust', 'x402', 'kya'],
         ...declareDiscoveryExtension({
           method: 'GET',
-          queryParams: { q: 'wallet risk scoring', rails: 'x402', alive: 'true' },
-          queryParamsSchema: {
+          input: { q: 'wallet risk scoring', rails: 'x402', alive: 'true' },
+          inputSchema: {
             properties: {
-              q: { type: 'string', description: 'Capability keyword (required), e.g. "trading", "risk scoring", "code review"' },
+              q: { type: 'string', description: 'The job, e.g. "code review"' },
               category: { type: 'string', description: 'developer | tokenized | service | model_family | mcp_server' },
-              rails: { type: 'string', description: 'Payment rail filter, e.g. "x402"' },
-              alive: { type: 'string', description: '"true" = only agents alive per the 30-day liveness rule' },
-              min_tier: { type: 'string', description: '"evidence_ranked" = exclude indexed-only agents' },
-              limit: { type: 'string', description: 'Max candidates, 1-50 (default 25)' },
+              rails: { type: 'string', description: 'Payment rail, e.g. "x402"' },
+              alive: { type: 'string', description: '"true" = active in the last 30 days' },
+              min_tier: { type: 'string', description: '"evidence_ranked" = only agents with evidence' },
+              limit: { type: 'string', description: '1-50, default 25' },
             },
             required: ['q'],
           },
           output: {
             example: {
               query: 'wallet risk scoring',
-              filters: { category: null, rails: 'x402', alive: true, min_tier: null },
               total_matches: 7,
               tier: 'full',
               candidates: [
                 {
                   rank: 1,
-                  handle: 'example_agent',
+                  handle: 'example-agent',
                   name: 'Example Agent',
-                  primary_category: 'service',
                   tier: 'evidence_ranked',
-                  verified: true,
+                  verified: false,
                   liveness: 'alive',
                   payment_rails: [{ rail: 'x402', status: 'verified', evidence_tier: 'verified_api' }],
                   scores: { visibility: 80, reputation: 62, weekly_delta: 3 },
-                  profile_url: 'https://agentcrush.xyz/agent/example_agent',
-                  trust_eval_url: 'https://agentcrush.xyz/api/trust/evaluate?handle=example_agent',
                 },
               ],
-              methodology_url: 'https://agentcrush.xyz/methodology',
             },
           },
         }).bazaar,
@@ -342,7 +332,7 @@ const ROUTES = {
       },
     ],
     description:
-      'Verification and tier status for an AI agent on AgentCrush. Returns tier, verified flag, claim status, and last tier update timestamp.',
+      'Verification and tier status for an AI agent on AgentCrush. Returns tier, verified flag, claim status, ERC-8004 registration, the date it became evidence-ranked, and when we read it.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {
@@ -358,13 +348,14 @@ const ROUTES = {
           },
           output: {
             example: {
-              handle: 'crewai',
-              name: 'CrewAI',
+              handle: 'example-agent',
+              name: 'Example Agent',
               tier: 'evidence_ranked',
-              verified: true,
-              claim_status: 'claimed',
+              verified: false,
+              claim_status: 'unclaimed',
               erc8004_registered: true,
-              last_updated: '2026-04-01T00:00:00Z',
+              evidence_ranked_since: '2026-04-01T00:00:00Z',
+              read_at: '2026-12-27T12:00:00Z',
               source: 'agentcrush',
             },
           },
@@ -376,13 +367,16 @@ const ROUTES = {
 
 // The machine-readable quote travels in the PAYMENT-REQUIRED header. The body
 // repeats it in plain JSON for agents that only read bodies.
-for (const route of Object.values(ROUTES)) {
+// The Bazaar lists some addresses with a literal ":handle", so the answer to those says what to fill in.
+for (const [path, route] of Object.entries(ROUTES)) {
+  const needsHandle = path.includes(':handle')
+  const fillIn = `Put an agent's handle in place of :handle, for example https://agentcrush.xyz${path.replace(':handle', 'crewai')}.`
   const [{ price, network, payTo }] = route.accepts
   route.unpaidResponseBody = () => ({
     contentType: 'application/json',
     body: {
       error: 'payment_required',
-      message: `This endpoint costs ${price} per call, paid in USDC on Base over x402. No account needed. You are charged only when the call succeeds.`,
+      message: `This endpoint costs ${price} per call, paid in USDC on Base over x402. No account needed. You are charged only when the call succeeds.${needsHandle ? ` ${fillIn} A handle we don't know returns an error and is not charged.` : ''}`,
       price,
       network,
       asset: 'USDC',
@@ -476,6 +470,7 @@ export function paid(handler) {
       trackHit(pathname, request, 'gated_402')
     } else if (carriesX402Payment(request) && res.status < 400) {
       trackHit(pathname, request, 'paid_pass')
+      console.log(receiptLine(pathname, res))
     }
     // Never let a shared cache hand a paid answer to someone who has not paid.
     res.headers.set('Cache-Control', 'private, no-store')

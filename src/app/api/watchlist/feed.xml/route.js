@@ -2,7 +2,7 @@
  * GET /api/watchlist/feed.xml
  *
  * Personalized RSS feed for a caller-supplied watchlist of handles.
- * Each item is one change event (rank move, death, resurrection, etc.)
+ * Each item is one change event (rank move, death, etc.)
  * for the tracked agents over the last 7 days.
  *
  * Query params:
@@ -13,6 +13,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { reportedOnly } from '@/lib/changes'
 import { trackHit } from '@/lib/telemetry'
 
 export const runtime = 'nodejs'
@@ -43,8 +44,6 @@ function changeLabel(row) {
       return 'promoted to evidence-ranked'
     case 'died':
       return 'went ghost (no signal 30+ days)'
-    case 'resurrected':
-      return 'returned after 30+ days silent'
     case 'new_agent':
       return 'newly indexed'
     default:
@@ -69,9 +68,9 @@ export async function GET(req) {
   const since = new Date(Date.now() - 7 * 86400000).toISOString()
 
   try {
-    const { data, error } = await db()
+    const { data, error } = await reportedOnly(db()
       .from('changes_today_v1')
-      .select('change_type, handle, display_name, primary_category, detail, happened_at')
+      .select('change_type, handle, display_name, primary_category, detail, happened_at'))
       .in('handle', handles)
       .gte('happened_at', since)
       .order('happened_at', { ascending: false })

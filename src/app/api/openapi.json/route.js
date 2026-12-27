@@ -128,7 +128,7 @@ export async function GET() {
         get: {
           tags: ['trust', 'paid'],
           summary: 'Full background check - $0.02 x402 or Pro key',
-          description: 'Verdict (go/caution/no-go), risk flags, raw signals, 90-day daily record and on-chain proof in one call. The free basic verdict is at /api/trust/evaluate.',
+          description: 'Verdict (proceed/caution/reject), risk flags, raw signals, 90-day daily record and on-chain proof in one call. The free basic verdict is at /api/trust/evaluate.',
           operationId: 'deepCheck',
           security: [{ ApiKeyAuth: [] }, {}],
           parameters: [
@@ -167,7 +167,7 @@ export async function GET() {
         get: {
           tags: ['trust', 'paid'],
           summary: 'Verification status - $0.005 x402 or Pro key',
-          description: 'Tier, verified flag, claim status.',
+          description: 'Tier, verified flag, claim status, ERC-8004 registration, evidence_ranked_since (null when it is not evidence-ranked) and read_at.',
           operationId: 'getVerificationStatus',
           security: [{ ApiKeyAuth: [] }, {}],
           parameters: [
@@ -277,6 +277,20 @@ export async function GET() {
           },
         },
       },
+      '/api/check/v1/list': {
+        get: {
+          tags: ['trust', 'discovery'],
+          summary: 'Check up to 20 tools at once against our latest nightly check (free)',
+          description: 'For the tools an agent relies on: which answered in our latest nightly check, and which did not. Reads our own record only, contacts nobody, runs no tool, and does not store the list. Each address gets status answered, problem or no_result. no_result means unknown, not bad. For a problem, check_now is the link to a live check. More than a few addresses: POST the same path with {"targets": [...]}.',
+          operationId: 'checkList',
+          parameters: [{ name: 'target', in: 'query', required: true, explode: true, schema: { type: 'array', items: { type: 'string', maxLength: 500 }, minItems: 1, maxItems: 20 }, description: 'https:// addresses, one target parameter each. Names are not accepted.', example: ['https://mcp.context7.com/mcp', 'https://mcp.notion.com/mcp'] }],
+          responses: {
+            '200': { description: 'summary, count and one entry per address' },
+            '400': { description: 'An address cannot be used, or there are more than 20' },
+            '503': { description: 'Our record could not be read. This says nothing about the tools.' },
+          },
+        },
+      },
       '/api/reliability/v1': {
         get: {
           tags: ['trust', 'discovery'],
@@ -325,7 +339,7 @@ export async function GET() {
         get: {
           tags: ['discovery'],
           summary: 'What changed today - daily index diff (free)',
-          description: 'Rank movers, new agents, tier promotions, deaths, resurrections. RSS at /changes.xml.',
+          description: 'Rank movers, new agents, tier promotions, deaths. RSS at /changes.xml.',
           operationId: 'getChanges',
           parameters: [{ name: 'days', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 7, default: 1 } }],
           responses: { '200': { description: 'Grouped changes + counts' } },
@@ -450,7 +464,6 @@ export async function GET() {
             ecosystem_layer: { type: 'string' },
             verified: { type: 'boolean' },
             erc8004_registered: { type: 'boolean' },
-            socially_visible: { type: 'boolean' },
             identity: { type: 'object' },
             scores_by_category: { type: 'object' },
             limitations: { type: 'array', items: { type: 'string' } },

@@ -36,10 +36,8 @@ function CompareColumn({ agent, isCurrent = false }) {
 
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         <CompareMetric label="Rank" value={agent?.global_rank ? `#${agent.global_rank}` : '—'} />
-        <CompareMetric label="Score" value={agent?.score_total ?? 0} />
+        <CompareMetric label="Score" value={agent?.score_total ?? '—'} />
         <CompareMetric label="Weekly delta" value={delta > 0 ? `+${delta}` : delta < 0 ? `${delta}` : '—'} className={delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-white/40'} />
-        <CompareMetric label="Visibility" value={agent?.visibility_score ?? 0} className="text-sky-300" />
-        <CompareMetric label="Reputation" value={agent?.reputation_score ?? 0} className="text-violet-300" />
       </div>
 
       <div className="mt-3 rounded-lg border border-white/[0.06] bg-black/15 px-3 py-3">

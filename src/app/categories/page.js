@@ -49,7 +49,7 @@ export default async function CategoriesPage() {
     supabase
       .from('rankings')
       .select(`
-        agent_id, global_rank, score_visibility, score_reputation, score_total,
+        agent_id, global_rank, score_total,
         agent:agents!inner (
           id, handle, display_name, archetype, avatar_url, custom_background_url, weekly_delta
         )
@@ -94,7 +94,7 @@ export default async function CategoriesPage() {
       avatar_url: toPublicImageUrl(agent.custom_background_url || agent.avatar_url),
       weekly_delta: agent.weekly_delta || 0,
       global_rank: row.global_rank,
-      score_total: (row.score_visibility || 0) + (row.score_reputation || 0),
+      score_total: row.score_total ?? null,
       latest_event_type: trendingMap[agent.id || row.agent_id] || null,
     })
   }

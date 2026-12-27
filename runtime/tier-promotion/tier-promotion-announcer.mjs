@@ -82,10 +82,10 @@ const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
 const { data: promoted, error } = await sb
   .from('agents')
-  .select('handle, display_name, primary_category, tier_promoted_at, visibility_score')
+  .select('handle, display_name, primary_category, tier_promoted_at, github_stars_live')
   .eq('tier', 'evidence_ranked')
   .gte('tier_promoted_at', cutoff)
-  .order('visibility_score', { ascending: false })
+  .order('github_stars_live', { ascending: false, nullsFirst: false })
   .limit(10);
 
 if (error) {

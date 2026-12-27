@@ -34,7 +34,7 @@ async function handler(_req, context) {
 
   const { data: agent, error: agentErr } = await supabase
     .from('agents')
-    .select('id, handle, display_name, archetype, claim_status, verified, visibility_score, reputation_score, weekly_delta, tier')
+    .select('id, handle, display_name, archetype, claim_status, verified, weekly_delta, tier')
     .ilike('handle', handle.trim())
     .maybeSingle()
 
@@ -48,7 +48,7 @@ async function handler(_req, context) {
 
   const { data: ranking, error: rankErr } = await supabase
     .from('rankings')
-    .select('global_rank, score_total, score_visibility, score_reputation, computed_at')
+    .select('global_rank, score_total, computed_at')
     .eq('agent_id', agent.id)
     .order('computed_at', { ascending: false })
     .limit(1)
@@ -59,9 +59,7 @@ async function handler(_req, context) {
     // Non-fatal — return agent data with null rank
   }
 
-  const scoreTotal      = ranking?.score_total      ?? (agent.visibility_score ?? 0) + (agent.reputation_score ?? 0)
-  const scoreVisibility = ranking?.score_visibility ?? agent.visibility_score ?? 0
-  const scoreReputation = ranking?.score_reputation ?? agent.reputation_score ?? 0
+  const scoreTotal = ranking?.score_total ?? null
 
   let erc8004 = { registered: false, chain_id: null, chain_name: null, token_id: null, x402_supported: null, match_confidence: null, source: null }
   try {
@@ -98,8 +96,6 @@ async function handler(_req, context) {
     rank:         ranking?.global_rank ?? null,
     score: {
       total:        scoreTotal,
-      visibility:   scoreVisibility,
-      reputation:   scoreReputation,
       weekly_delta: agent.weekly_delta ?? 0,
     },
     archetype:    agent.archetype    ?? null,

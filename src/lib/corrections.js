@@ -3,6 +3,102 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'log-retention-2026',
+    title: 'Our privacy page said that all server logs are deleted after 14 days',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The 14 days were true for our web server logs, within a day. Our system and security logs can also hold IP addresses, and we keep them for up to about five weeks. From 18 August to 26 December 2026, a debug line in our payment code wrote the IP address, path and user-agent of visitors to the system log. The page also did not say that we stored a hashed form of the IP address with feedback.',
+    affected: 'The page /privacy.',
+    change: 'The page now gives the real periods. The debug line was removed on 26 December, and its old lines disappear with the log by the end of January 2027. We no longer store the hashed IP address with new feedback.',
+    record: null,
+  },
+  {
+    id: 'resurrected-agents-2026',
+    title: 'Agents were listed as "resurrected" that had not come back',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'Our changes feed called an agent "resurrected" when we recorded something about it after 30 days without a record. On 27 December we began to read the repositories of about 100 agents again after a long gap on our side, and the feed said that all of them had come back. Many were never silent, CrewAI and LangChain among them. Before that day the same rule also listed quiet projects as returned, for example because they had gained a GitHub star.',
+    affected: '/changes, /changes.xml, /api/changes/v1 and the watchlist feeds. No score, rank or verdict used it.',
+    change: 'We no longer report agents as resurrected. A gap in our own reading no longer counts as news about an agent.',
+    record: null,
+  },
+  {
+    id: 'archived-projects-proceed-2026',
+    title: 'We said "proceed" for a project its makers had archived',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'GitHub says when the makers of a project have archived it, which means they no longer work on it. We read that flag but did not use it. NVIDIA NeMo-Agent-Toolkit got a proceed on 27 December although its repository was archived. Other archived projects, such as AutoGen, got caution for being inactive, but we did not say that they were archived.',
+    affected: 'The verdict in all our checks and on the agent pages. We did not check past days, so other archived projects may have had a proceed before.',
+    change: 'An archived repository now means caution, never proceed, and the answer says so. We read the flag from GitHub again for every project we watch.',
+    record: null,
+  },
+  {
+    id: 'paid-history-one-day-2026',
+    title: 'The paid 30-day history held only one day',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The $0.02 history was described as the last 30 days, but it read a table that keeps only the latest day. It returned one row and called the trend "flat". The comparison pages and our older MCP server did the same. The comparison pages also showed the rank within a category without saying so, and called some agents evidence-ranked that were below that level.',
+    affected: '/api/agent/{handle}/history, the pages under /compare and /api/mcp. The free history in /api/mcp/v1 was not affected, except that it could call one comparable day "flat".',
+    change: 'All of them now read the daily record. They give a trend only when at least 7 days can be compared.',
+    record: null,
+  },
+  {
+    id: 'operational-days-2026',
+    title: 'Days since we listed an agent were shown as its days in operation',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The field operationalDays counted the days since we added an agent to our list. The field is meant for how long the agent has been in operation, which we do not know. We also marked this part of the answer as fully covered.',
+    affected: 'The answers of /api/public/trust. No score, rank or verdict used the number.',
+    change: 'operationalDays is now null, and operational_tenure says unavailable.',
+    record: null,
+  },
+  {
+    id: 'paid-examples-real-agent-2026',
+    title: 'Examples of our paid checks showed wrong facts about CrewAI',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The example answers in our paid offers used the name CrewAI with values that were not its real ones. Three of them said that CrewAI had claimed its profile, and two that we had verified it. Neither is true. The $0.005 status answer also called the day an agent became evidence-ranked "last_updated".',
+    affected: 'The price offers of our paid x402 endpoints and their listing in the Coinbase Bazaar, since 3 December 2026 at the latest.',
+    change: 'The examples now show a made-up agent called Example Agent. The date is now called evidence_ranked_since, and read_at says when we read the facts. The Coinbase listing can show the old example until it reads our offer again.',
+    record: null,
+  },
+  {
+    id: 'paid-services-get-only-2026',
+    title: 'Working paid services were shown as missing or failing',
+    from: '2026-12-27',
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'In our first nightly check we asked every paid service in one way (GET). Some only answer in another way (POST). For about one in five of the paid services we checked, we said that they did not exist, failed or answered wrongly. Asked again that morning, about four in five of these returned a valid price.',
+    affected: 'The results for paid services in /api/services/v1 and /api/check/v1, for some hours on 27 December 2026. Tool servers were not affected.',
+    change: 'We no longer show these results of that night. The services that gave no price in the second test are unclear, not proven broken.',
+    record: 'These results were never written to the blockchain.',
+  },
+  {
+    id: 'hand-set-scores-2026',
+    title: 'Part of the ranking was typed in by hand',
+    from: null,
+    found: '2026-12-26',
+    fixed: '2026-12-27',
+    wrong:
+      'Some agents had points that were typed in or handed out by an old script, and some were marked as verified without proof. Well-known AI companies were among them, so they ranked higher than our own rules allowed.',
+    affected: 'Ranks, scores, evidence levels and verified marks, and the go or caution answers that used them.',
+    change: 'The same measured rules now apply to every agent. What changed, and for whom, is at https://agentcrush.xyz/methodology#rule-change.',
+    record: 'The values we published for past days are unchanged. Ranks before and after 27 December 2026 are not comparable.',
+  },
+  {
     id: 'activity-status-2026',
     title: 'The activity status stopped updating',
     from: '2026-06-26',
