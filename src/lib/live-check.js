@@ -16,15 +16,13 @@
 
 import { request } from '../../runtime/services/http.mjs'
 import { REASON_NAMES, REASONS, STATE_NAMES, STATES } from './serviceRecord.js'
-import { stateOf } from '../../runtime/services/probes.mjs'
+import { DISCOVER, isDiscovery, stateOf } from '../../runtime/services/probes.mjs'
 import { normalizeAddress } from './agent-address.js'
 
 const REGISTRY = 'https://registry.modelcontextprotocol.io/v0/servers'
 const OFFICIAL = 'io.modelcontextprotocol.registry/official'
 const REGISTRY_PAGE = 100
 const PROTOCOL_VERSION = '2025-11-25'
-const STATELESS_VERSION = '2026-07-28'
-const CLIENT = { name: 'agentcrush-check', version: '1.0.0' }
 const USDC_ON_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'
 const BUDGET_MS = 5000
 const SHOWN_TOOLS = 30
@@ -89,16 +87,13 @@ const call = (url, message, headers, opts) => request(url, {
 })
 
 /**
- * Since version 2026-07-28 there is no opening handshake: every request says which version it speaks, and
- * each server has to answer "server/discover". Servers that speak only this version refuse "initialize".
+ * Since version 2026-07-28 there is no opening handshake: every request says which version it speaks, and each
+ * server has to answer "server/discover". The nightly check asks the same way, so both give the same answer.
  */
-const statelessCall = (url, id, method, opts) => call(url, {
-  id, method,
-  params: { _meta: { 'io.modelcontextprotocol/protocolVersion': STATELESS_VERSION, 'io.modelcontextprotocol/clientInfo': CLIENT, 'io.modelcontextprotocol/clientCapabilities': {} } },
-}, { 'mcp-protocol-version': STATELESS_VERSION, 'mcp-method': method }, opts)
+const statelessCall = (url, id, method, opts) => call(url, { id, method, params: JSON.parse(DISCOVER.body).params }, { ...DISCOVER.headers, 'mcp-method': method }, opts)
 
-/** Only a refusal that such a server would give is worth a second question. */
-const mayBeStateless = (r) => r.status === 400 || (r.status < 500 && isObject(parse(r.body)?.error) && parse(r.body).jsonrpc === '2.0')
+/** A server that speaks only that version refuses the old handshake. One that asks for payment did understand us. */
+const mayBeStateless = (r) => r.status !== 402 && [STATES.answers, STATES.missing, STATES.error].includes(stateOf(r))
 
 async function toolsOf(url, hello, first, opts, left) {
   const headers = { 'mcp-protocol-version': only(TOKEN, hello.protocolVersion) || PROTOCOL_VERSION }
@@ -143,7 +138,7 @@ export function probe(url, opts = {}, ms = BUDGET_MS) {
 async function probeUntil(url, opts, deadline) {
   const o = { allowUrl: ordinaryHttps, ...opts }
   const left = () => Math.max(deadline - Date.now(), 200)
-  const first = await call(url, { id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: CLIENT } }, {}, { ...o, timeoutMs: Math.min(left(), 3000) })
+  const first = await call(url, { id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'agentcrush-check', version: '1.0.0' } } }, {}, { ...o, timeoutMs: Math.min(left(), 3000) })
   if (first.status !== undefined) {
     const hello = readRpc(first.body, 1)?.result
     if (typeof hello?.protocolVersion === 'string') {
@@ -153,7 +148,8 @@ async function probeUntil(url, opts, deadline) {
     }
     if (mayBeStateless(first)) {
       const found = await statelessCall(url, 1, 'server/discover', { ...o, timeoutMs: Math.min(left(), 2000) })
-      if (found.status === 200 && Array.isArray(readRpc(found.body, 1)?.result?.supportedVersions)) {
+      if (found.status === 401 && /bearer/i.test(found.headers['www-authenticate'] || '')) return seen('tool_server', STATES.login, found)
+      if (found.status === 200 && isDiscovery(readRpc(found.body, 1))) {
         return seen('tool_server', STATES.working, found, toolsIn(await statelessCall(url, 2, 'tools/list', { ...o, timeoutMs: left(), maxBody: 2_000_000 })))
       }
     }
