@@ -32,7 +32,7 @@ const ENDPOINTS = [
     method: 'GET',
     path: '/api/agent/{handle}/history',
     price: '$0.02',
-    desc: 'Rank and score history over the last 30 days. Includes 30-day trend summary.',
+    desc: 'Rank and score for each recorded day of the last 30 days, and the trend once 7 days can be compared.',
     fields: ['tier', 'history[].rank', 'history[].score_total', 'summary.trend'],
   },
   {

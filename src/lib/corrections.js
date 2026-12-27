@@ -3,6 +3,30 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'paid-history-one-day-2026',
+    title: 'The paid 30-day history held only one day',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The $0.02 history was described as the last 30 days, but it read a table that keeps only the latest day. It returned one row and called the trend "flat". The comparison pages and our older MCP server did the same. The comparison pages also showed the rank within a category without saying so, and called some agents evidence-ranked that were below that level.',
+    affected: '/api/agent/{handle}/history, the pages under /compare and /api/mcp. The free history in /api/mcp/v1 was not affected, except that it could call one comparable day "flat".',
+    change: 'All of them now read the daily record. They give a trend only when at least 7 days can be compared.',
+    record: null,
+  },
+  {
+    id: 'operational-days-2026',
+    title: 'Days since we listed an agent were shown as its days in operation',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The field operationalDays counted the days since we added an agent to our list. The field is meant for how long the agent has been in operation, which we do not know. We also marked this part of the answer as fully covered.',
+    affected: 'The answers of /api/public/trust. No score, rank or verdict used the number.',
+    change: 'operationalDays is now null, and operational_tenure says unavailable.',
+    record: null,
+  },
+  {
     id: 'paid-examples-real-agent-2026',
     title: 'Examples of our paid checks showed wrong facts about CrewAI',
     from: null,
