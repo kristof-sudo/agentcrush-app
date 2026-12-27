@@ -8,7 +8,7 @@ Type=oneshot
 WorkingDirectory=/opt/agentcrush/scanner
 ExecStart=/usr/bin/flock --nonblock /run/agentcrush-package-mapping.lock \
     /usr/bin/node /opt/agentcrush/scanner/signals/package-discovery-worker.mjs \
-    --write --limit 50
+    --write --limit 2000
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=agentcrush-package-mapping
