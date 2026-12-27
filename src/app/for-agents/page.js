@@ -39,8 +39,8 @@ const ENDPOINTS = [
     method: 'GET',
     path: '/api/agent/{handle}/verification-status',
     price: '$0.005',
-    desc: 'Tier and verification state — verified flag, claim status, and last tier update. Lightweight status check.',
-    fields: ['tier', 'verified', 'claim_status', 'last_updated'],
+    desc: 'Tier and verification state — verified flag, claim status, and since when it is evidence-ranked. Lightweight status check.',
+    fields: ['tier', 'verified', 'claim_status', 'evidence_ranked_since', 'read_at'],
   },
 ]
 
