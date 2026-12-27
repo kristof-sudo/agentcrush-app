@@ -21,6 +21,7 @@ const resourceServer = new x402ResourceServer(cdpClient)
 resourceServer.register('eip155:8453', new ExactEvmScheme())
 resourceServer.registerExtension(bazaarResourceServerExtension)
 
+// Example answers below never name a real agent: a buyer would read the made-up values as facts about it.
 const PAY_TO = '0x58e632Fa698383820FFC22156352C9836790E2c0'
 
 const ROUTES = {
@@ -57,7 +58,7 @@ const ROUTES = {
                 type: 'agentcrush.attestation.v1',
                 issuer: 'https://agentcrush.xyz',
                 metric: 'liveness',
-                subject: 'crewai',
+                subject: 'example-agent',
                 value: { liveness: 'alive', last_activity: '2026-06-09T18:00:00Z', window_days: 30 },
                 observed_at: '2026-06-10T12:00:00Z',
                 valid_for_hours: 24,
@@ -100,7 +101,7 @@ const ROUTES = {
           output: {
             example: {
               product: 'AgentCrush deep check',
-              handle: 'crewai',
+              handle: 'example-agent',
               verdict: 'proceed',
               record: { window_days: 90, days_recorded: 90, active_days: 88, best_rank: 3, worst_rank: 7, score_trend: 'flat' },
               proof: { anchored_day: '2026-12-10', agent_included: true, chain: 'base', tx_url: 'https://basescan.org/tx/0x…' },
@@ -137,13 +138,13 @@ const ROUTES = {
           },
           output: {
             example: {
-              handle: 'crewai',
-              name: 'CrewAI',
+              handle: 'example-agent',
+              name: 'Example Agent',
               rank: 1,
-              score: { total: 142, visibility: 80, reputation: 62, weekly_delta: 3 },
+              score: { total: 142, weekly_delta: 3 },
               archetype: 'orchestration',
-              claim_status: 'claimed',
-              verified: true,
+              claim_status: 'unclaimed',
+              verified: false,
               tier: 'evidence_ranked',
               erc8004: {
                 registered: true,
@@ -155,7 +156,7 @@ const ROUTES = {
                 source: '8004scan',
               },
               last_updated: '2026-04-26T12:00:00Z',
-              source: 'https://agentcrush.xyz/agent/crewai',
+              source: 'https://agentcrush.xyz/agent/example-agent',
             },
           },
         }).bazaar,
@@ -189,8 +190,8 @@ const ROUTES = {
           },
           output: {
             example: {
-              handle: 'crewai',
-              name: 'CrewAI',
+              handle: 'example-agent',
+              name: 'Example Agent',
               tier: 'evidence_ranked',
               history: [
                 {
@@ -208,7 +209,7 @@ const ROUTES = {
                 score_current: 142,
                 trend: 'rising',
               },
-              source: 'https://agentcrush.xyz/agent/crewai',
+              source: 'https://agentcrush.xyz/agent/example-agent',
             },
           },
         }).bazaar,
@@ -242,14 +243,14 @@ const ROUTES = {
           },
           output: {
             example: {
-              handle: 'crewai',
-              display_name: 'CrewAI',
+              handle: 'example-agent',
+              display_name: 'Example Agent',
               indexed: true,
               verdict: 'proceed',
               confidence_tier: 'high',
               liveness: 'alive',
               risk_flags: [],
-              claim_status: 'claimed',
+              claim_status: 'unclaimed',
               tier: 'evidence_ranked',
               payment_rails: ['x402'],
               score: 142,
@@ -309,16 +310,16 @@ const ROUTES = {
               candidates: [
                 {
                   rank: 1,
-                  handle: 'example_agent',
+                  handle: 'example-agent',
                   name: 'Example Agent',
                   primary_category: 'service',
                   tier: 'evidence_ranked',
-                  verified: true,
+                  verified: false,
                   liveness: 'alive',
                   payment_rails: [{ rail: 'x402', status: 'verified', evidence_tier: 'verified_api' }],
                   scores: { visibility: 80, reputation: 62, weekly_delta: 3 },
-                  profile_url: 'https://agentcrush.xyz/agent/example_agent',
-                  trust_eval_url: 'https://agentcrush.xyz/api/trust/evaluate?handle=example_agent',
+                  profile_url: 'https://agentcrush.xyz/agent/example-agent',
+                  trust_eval_url: 'https://agentcrush.xyz/api/trust/evaluate?handle=example-agent',
                 },
               ],
               methodology_url: 'https://agentcrush.xyz/methodology',
@@ -339,7 +340,7 @@ const ROUTES = {
       },
     ],
     description:
-      'Verification and tier status for an AI agent on AgentCrush. Returns tier, verified flag, claim status, and last tier update timestamp.',
+      'Verification and tier status for an AI agent on AgentCrush. Returns tier, verified flag, claim status, ERC-8004 registration, the date it became evidence-ranked, and when we read it.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {
@@ -355,13 +356,14 @@ const ROUTES = {
           },
           output: {
             example: {
-              handle: 'crewai',
-              name: 'CrewAI',
+              handle: 'example-agent',
+              name: 'Example Agent',
               tier: 'evidence_ranked',
-              verified: true,
-              claim_status: 'claimed',
+              verified: false,
+              claim_status: 'unclaimed',
               erc8004_registered: true,
-              last_updated: '2026-04-01T00:00:00Z',
+              evidence_ranked_since: '2026-04-01T00:00:00Z',
+              read_at: '2026-12-27T12:00:00Z',
               source: 'agentcrush',
             },
           },
@@ -373,13 +375,16 @@ const ROUTES = {
 
 // The machine-readable quote travels in the PAYMENT-REQUIRED header. The body
 // repeats it in plain JSON for agents that only read bodies.
-for (const route of Object.values(ROUTES)) {
+// The Bazaar lists some addresses with a literal ":handle", so the answer to those says what to fill in.
+for (const [path, route] of Object.entries(ROUTES)) {
+  const needsHandle = path.includes(':handle')
+  const fillIn = `Put an agent's handle in place of :handle, for example https://agentcrush.xyz${path.replace(':handle', 'crewai')}.`
   const [{ price, network, payTo }] = route.accepts
   route.unpaidResponseBody = () => ({
     contentType: 'application/json',
     body: {
       error: 'payment_required',
-      message: `This endpoint costs ${price} per call, paid in USDC on Base over x402. No account needed. You are charged only when the call succeeds.`,
+      message: `This endpoint costs ${price} per call, paid in USDC on Base over x402. No account needed. You are charged only when the call succeeds.${needsHandle ? ` ${fillIn} A handle we don't know returns an error and is not charged.` : ''}`,
       price,
       network,
       asset: 'USDC',

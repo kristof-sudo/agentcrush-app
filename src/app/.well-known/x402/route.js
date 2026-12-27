@@ -69,7 +69,7 @@ const DISCOVERY = {
       url: 'https://agentcrush.xyz/api/agent/{handle}/verification-status',
       method: 'GET',
       description:
-        'Verification and tier status for an AI agent on AgentCrush. Returns tier, verified flag, claim status, and last tier update timestamp.',
+        'Verification and tier status for an AI agent on AgentCrush. Returns tier, verified flag, claim status, ERC-8004 registration, the date it became evidence-ranked, and when we read it.',
       mimeType: 'application/json',
       accepts: [
         {
