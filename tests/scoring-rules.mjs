@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  SCORING_RULE_SINCE, OVERALL_RULE, EVIDENCE_SOURCES, EVIDENCE_MIN, RULES_TEXT, comparableRows, crossesRuleChange,
+  SCORING_RULE_SINCE, OVERALL_RULE, EVIDENCE_SOURCES, EVIDENCE_MIN, RULES_TEXT, comparableRows, crossesRuleChange, categoryRank,
 } from '../src/lib/scoringRules.js'
 
 const root = new URL('..', import.meta.url).pathname
@@ -43,5 +43,11 @@ for (const file of [...files('src'), ...files('runtime'), ...files('tools')]) {
   assert.doesNotMatch(text, /premium_frame_enabled/, `${file}: a paid feature must not affect how an agent is shown`)
   assert.doesNotMatch(text, /verified \|\| \w+\.identity_status/, `${file}: verified has one rule`)
 }
+
+
+// An agent without enough evidence has a position in its category view, but no rank
+assert.equal(categoryRank({ rank_v2_c_public: 1201, evidence_ready_for_public_rank: false }, 'rank_v2_c_public'), null)
+assert.equal(categoryRank({ rank_v2_c_public: 3, evidence_ready_for_public_rank: true }, 'rank_v2_c_public'), 3)
+assert.equal(categoryRank(null, 'rank_v2_c_public'), null)
 
 console.log('scoring rules: ok')

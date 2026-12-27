@@ -30,7 +30,7 @@ import { currentOffersSince } from '@/lib/bazaar-current'
 import { snapshotDb } from '@/lib/snapshot-db'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
-import { comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
+import { categoryRank, comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 
 export const dynamic = 'force-dynamic'
@@ -734,7 +734,7 @@ async function tool_get_agent_details(args) {
     const view = CATEGORY_VIEW[cat]
     if (!view) continue
     const { data } = await supabase.from(view).select('*').eq('agent_id', agent.id).maybeSingle()
-    if (data) categoryScores[cat] = data
+    if (data) categoryScores[cat] = { ...data, [`rank_in_${cat}`]: categoryRank(data, `rank_in_${cat}`) }
   }
 
   // Developer ranking via v2 view
@@ -744,7 +744,7 @@ async function tool_get_agent_details(args) {
       .select('handle, rank_v2_c_public, score_v2_c_public_candidate, active_weight_total, coverage_tier, github_score, package_usage_score, dependency_score, ecosystem_score, docs_quality_score, hn_score, trust_score, evidence_ready_for_public_rank')
       .eq('handle', agent.handle)
       .maybeSingle()
-    if (data) categoryScores.developer = data
+    if (data) categoryScores.developer = { ...data, rank_v2_c_public: categoryRank(data, 'rank_v2_c_public') }
   }
 
   return {

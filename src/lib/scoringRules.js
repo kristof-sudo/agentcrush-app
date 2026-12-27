@@ -50,3 +50,8 @@ export function crossesRuleChange(a, b) {
   const [from, to] = a < b ? [a, b] : [b, a]
   return from < SCORING_RULE_SINCE && to >= SCORING_RULE_SINCE
 }
+
+/** Every agent has a position in its category view, measured or not. Only the ones with enough evidence are ranked. */
+export function categoryRank(row, column) {
+  return row?.evidence_ready_for_public_rank ? row[column] ?? null : null
+}
