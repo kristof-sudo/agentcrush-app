@@ -23,6 +23,8 @@ const REGISTRY = 'https://registry.modelcontextprotocol.io/v0/servers'
 const OFFICIAL = 'io.modelcontextprotocol.registry/official'
 const REGISTRY_PAGE = 100
 const PROTOCOL_VERSION = '2025-11-25'
+const STATELESS_VERSION = '2026-07-28'
+const CLIENT = { name: 'agentcrush-check', version: '1.0.0' }
 const USDC_ON_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'
 const BUDGET_MS = 5000
 const SHOWN_TOOLS = 30
@@ -86,11 +88,26 @@ const call = (url, message, headers, opts) => request(url, {
   until: untilAnswer(message.id),
 })
 
+/**
+ * Since version 2026-07-28 there is no opening handshake: every request says which version it speaks, and
+ * each server has to answer "server/discover". Servers that speak only this version refuse "initialize".
+ */
+const statelessCall = (url, id, method, opts) => call(url, {
+  id, method,
+  params: { _meta: { 'io.modelcontextprotocol/protocolVersion': STATELESS_VERSION, 'io.modelcontextprotocol/clientInfo': CLIENT, 'io.modelcontextprotocol/clientCapabilities': {} } },
+}, { 'mcp-protocol-version': STATELESS_VERSION, 'mcp-method': method }, opts)
+
+/** Only a refusal that such a server would give is worth a second question. */
+const mayBeStateless = (r) => r.status === 400 || (r.status < 500 && isObject(parse(r.body)?.error) && parse(r.body).jsonrpc === '2.0')
+
 async function toolsOf(url, hello, first, opts, left) {
   const headers = { 'mcp-protocol-version': only(TOKEN, hello.protocolVersion) || PROTOCOL_VERSION }
   if (first.headers['mcp-session-id']) headers['mcp-session-id'] = first.headers['mcp-session-id']
   await call(url, { method: 'notifications/initialized' }, headers, { ...opts, timeoutMs: Math.min(left(), 1000) })
-  const r = await call(url, { id: 2, method: 'tools/list', params: {} }, headers, { ...opts, timeoutMs: left(), maxBody: 2_000_000 })
+  return toolsIn(await call(url, { id: 2, method: 'tools/list', params: {} }, headers, { ...opts, timeoutMs: left(), maxBody: 2_000_000 }))
+}
+
+function toolsIn(r) {
   const result = r.body === undefined ? null : readRpc(r.body, 2)?.result
   // It did answer the handshake, so a missing list means "unknown", not "down".
   if (!Array.isArray(result?.tools)) return { tools_listed: null, tools: [] }
@@ -126,13 +143,19 @@ export function probe(url, opts = {}, ms = BUDGET_MS) {
 async function probeUntil(url, opts, deadline) {
   const o = { allowUrl: ordinaryHttps, ...opts }
   const left = () => Math.max(deadline - Date.now(), 200)
-  const first = await call(url, { id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'agentcrush-check', version: '1.0.0' } } }, {}, { ...o, timeoutMs: Math.min(left(), 3000) })
+  const first = await call(url, { id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: CLIENT } }, {}, { ...o, timeoutMs: Math.min(left(), 3000) })
   if (first.status !== undefined) {
     const hello = readRpc(first.body, 1)?.result
     if (typeof hello?.protocolVersion === 'string') {
       return seen('tool_server', STATES.working, first, {
         ...(await toolsOf(url, hello, first, o, left)),
       })
+    }
+    if (mayBeStateless(first)) {
+      const found = await statelessCall(url, 1, 'server/discover', { ...o, timeoutMs: Math.min(left(), 2000) })
+      if (found.status === 200 && Array.isArray(readRpc(found.body, 1)?.result?.supportedVersions)) {
+        return seen('tool_server', STATES.working, found, toolsIn(await statelessCall(url, 2, 'tools/list', { ...o, timeoutMs: left(), maxBody: 2_000_000 })))
+      }
     }
     // Tool servers behind a sign-in say so in this header. A website that refuses a POST doesn't.
     if (first.status === 401 && /bearer/i.test(first.headers['www-authenticate'] || '')) return seen('tool_server', STATES.login, first)

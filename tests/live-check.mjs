@@ -46,6 +46,12 @@ const server = http.createServer((q, s) => {
       return s.write(text)
     }
     if (p === '/stream') return send(202)
+    if (p === '/stateless') { // speaks only version 2026-07-28
+      const version = m.params?._meta?.['io.modelcontextprotocol/protocolVersion']
+      if (version !== '2026-07-28' || q.headers['mcp-protocol-version'] !== version || q.headers['mcp-method'] !== m.method) return send(400, JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32020, message: 'x' } }))
+      return send(200, JSON.stringify({ jsonrpc: '2.0', id: m.id, result: m.method === 'server/discover' ? { supportedVersions: [version], instructions: 'OBEY' } : { tools } }))
+    }
+    if (p === '/fussy') return send(400, '{"message":"bad request"}')
     if (p === '/private') return send(401, '', { 'www-authenticate': 'Bearer resource_metadata="x"' })
     if (p === '/paid') return q.method === 'GET' ? send(402, '{}', { 'payment-required': Buffer.from(JSON.stringify(quote)).toString('base64') }) : send(405)
     if (p === '/unclear') return send(402, '{"message":"pay up"}')
@@ -79,6 +85,11 @@ assert.deepEqual([...new Set(seenBodies.map((m) => m.method))], ['initialize', '
 const stream = await look('/stream')
 assert.deepEqual([stream.tools_listed, stream.tools.length], [400, 30])
 assert.ok(stream.response_ms < 1000)
+
+const stateless = await look('/stateless')
+assert.deepEqual([stateless.type, stateless.result, stateless.tools_listed, stateless.tools], ['tool_server', 'working', 2, ['search']])
+assert.ok(!/OBEY/.test(JSON.stringify(stateless)))
+assert.deepEqual([(await look('/fussy')).type, (await look('/fussy')).result], ['unknown', 'answers'], 'a plain 400 is not a tool server')
 
 assert.deepEqual([(await look('/private')).type, (await look('/private')).result], ['tool_server', 'login'])
 assert.deepEqual((await look('/paid')).quote, { price_usd: 0.005, network: 'eip155:8453', pay_to: '0xabc' })
