@@ -124,7 +124,7 @@ Overall rank: 500 × log10(GitHub stars + 1), plus 3,000 for a code push in the 
 | LMArena (chat.lmarena.ai) dataset | Bradley-Terry capability scores | `runtime/lmarena-adapter.mjs` |
 | Semantic Scholar Graph API | Paper citation counts on canonical lab papers | `runtime/citations-adapter.mjs` |
 | Virtuals Protocol API | Tokenized agent market cap, liquidity, holders, TVL | `runtime/virtuals-agents-adapter.mjs` |
-| Agentverse (Fetch.ai) | Service agent registrations + interactions | `runtime/agentverse-agents-adapter.mjs` |
+| Agentverse (Fetch.ai) | Service agent registrations + interactions. Paused since 27 December 2026: Fetch.ai's terms do not allow automated access | `runtime/agentverse-agents-adapter.mjs` |
 | A2A protocol GitHub crawl | A2A-declared agent repos | `runtime/a2a-crawler.mjs` |
 | ERC-8004 multi-chain registry sync | On-chain agent registrations (Base + Ethereum) | `runtime/erc8004-registry-sync.mjs` |
 | CDP Bazaar `/discovery/resources` | x402 endpoint catalog | `runtime/bazaar-resources-adapter.mjs` |
