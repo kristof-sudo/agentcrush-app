@@ -134,7 +134,7 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
     query: needle,
     filters: { category: category || null, rails: rails || null, alive: !!alive, min_tier: minTier || null },
     total_matches: matches.length,
-    ...(windowed && { note: `ranked within the ${RANK_WINDOW} matches with the most GitHub stars` }),
+    ...(windowed && { note: `Counted and ranked within the ${RANK_WINDOW} entries with the most GitHub stars; there may be more matches.` }),
     candidates,
     methodology_url: 'https://agentcrush.xyz/methodology',
   }

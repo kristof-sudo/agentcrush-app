@@ -592,7 +592,7 @@ const TOOLS = [
       properties: {
         query: { type: 'string' },
         filters: { type: 'object' },
-        total_matches: { type: 'integer' },
+        total_matches: { type: 'integer', description: 'Matches among the 1,000 entries with the most GitHub stars that contain the longest asked word.' },
         candidates: {
           type: 'array',
           items: {
