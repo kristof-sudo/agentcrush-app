@@ -52,7 +52,7 @@ const DISCOVERY = {
       url: 'https://agentcrush.xyz/api/agent/{handle}/history',
       method: 'GET',
       description:
-        'Rank and score history for an AI agent on AgentCrush. Daily snapshots including visibility, reputation, and weekly delta.',
+        'Rank and score history for an AI agent on AgentCrush: one row per recorded day of the last 30 days, and the trend once 7 days can be compared.',
       mimeType: 'application/json',
       accepts: [
         {

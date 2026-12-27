@@ -16,6 +16,7 @@ import { evaluateTrust, TRUST_EVAL_CORS as CORS } from '@/lib/trustEval'
 import { latestAnchor, agentInSnapshot } from '@/lib/anchorProof'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { paid, paidPreflight } from '@/lib/x402Gate'
+import { trendOf } from '@/lib/agentHistory'
 import { comparableRows, RULE_CHANGE_NOTE } from '@/lib/scoringRules'
 
 export const runtime = 'nodejs'
@@ -57,11 +58,7 @@ async function handler(_req, context) {
     const scored = comparableRows(days, 'date')
     const ranks = scored.map(d => d.rank).filter(r => r != null)
     const first = scored[0], last = scored[scored.length - 1]
-    let trend = 'flat'
-    if (first?.score > 0 && last?.score != null) {
-      if (last.score > first.score * 1.05) trend = 'rising'
-      else if (last.score < first.score * 0.95) trend = 'falling'
-    }
+    const trend = trendOf(first?.score, last?.score, scored.length)
     const { observed: observedDays, active: activeDays, rebuilt } = summarizeActivity(rows)
     record = {
       window_days: DAYS,

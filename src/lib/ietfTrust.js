@@ -61,7 +61,7 @@ const DISCLAIMER =
   'AgentCrush is an independent index, not the agent\'s registering Trust Authority. ' +
   'This is an external market-intelligence trust signal — advisory only. spendLimits are ' +
   'reference tiers from draft-sharif-agent-payment-trust-00 for the score band, not ' +
-  'authorizations. Execution-success / payment-history dimensions are not observable to a ' +
+  'authorizations. Execution-success, payment-history and time-in-operation dimensions are not observable to a ' +
   'third party and are reported as unavailable.'
 
 /**
@@ -78,10 +78,6 @@ export async function ietfTrust(handle) {
 
   const score = deriveScore(body)
   const tier = tierFor(score)
-  const operationalDays = body.created_at
-    ? Math.max(0, Math.round((Date.now() - new Date(body.created_at).getTime()) / 86400000))
-    : null
-
   return {
     status: 200,
     body: {
@@ -91,7 +87,7 @@ export async function ietfTrust(handle) {
       recommendation: recommendationFor(body.verdict, body.verified),
       spendLimits: { perTransaction: tier.perTransaction, daily: tier.daily, currency: 'USD', authoritative: false },
       history: {
-        operationalDays,
+        operationalDays: null, // we don't know when an agent started, only when we listed it
         successRate: null, // unavailable to a third-party observer
         transactionCount: null,
       },
@@ -103,7 +99,7 @@ export async function ietfTrust(handle) {
         code_attestation: body.verified ? 'partial' : 'thin',
         execution_success_rate: 'unavailable',
         behavioural_consistency: 'partial',
-        operational_tenure: operationalDays != null ? 'full' : 'thin',
+        operational_tenure: 'unavailable',
         anomaly_history: body.risk_flags?.length != null ? 'partial' : 'thin',
       },
       source: {

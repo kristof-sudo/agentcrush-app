@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { getAgentArchetype, getAgentDisplayName } from '@/lib/agent-quality'
 import EvidenceBadge from '@/components/ui/EvidenceBadge'
 import IndexedBadge from '@/components/ui/IndexedBadge'
+import { readSnapshots, summarizeHistory } from '@/lib/agentHistory'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,13 +38,11 @@ async function fetchAgentFull(supabase, handle) {
              weekly_delta, bio, tagline,
              ecosystem_layer, tier, verified, claim_status, identity_status,
              github_url, website_url`)
+    .eq('status', 'active')
     .ilike('handle', handle)
     .maybeSingle()
 
   if (!agent) return null
-
-  const since30d = new Date()
-  since30d.setDate(since30d.getDate() - 30)
 
   const [rankingRes, eventsRes, historyRes, v2Res] = await Promise.all([
     supabase.from('rankings')
@@ -59,33 +58,22 @@ async function fetchAgentFull(supabase, handle) {
       .order('created_at', { ascending: false })
       .limit(5),
 
-    supabase.from('rankings')
-      .select('global_rank, score_total, computed_at')
-      .eq('agent_id', agent.id)
-      .gte('computed_at', since30d.toISOString())
-      .order('computed_at', { ascending: true }),
+    readSnapshots(agent.id, 30).catch(() => ({ data: null })),
 
     supabase.from('agent_score_v2_top50_public_candidate')
-      .select('rank_v2_c_public, score_v2_c_public_candidate, coverage_tier, github_score, package_usage_score, dependency_score, ecosystem_score, docs_quality_score, hn_score')
+      .select('coverage_tier, github_score, package_usage_score, dependency_score, ecosystem_score, docs_quality_score, hn_score')
       .eq('handle', agent.handle)
       .maybeSingle(),
   ])
 
   const ranking = rankingRes.data
   const v2      = v2Res.data
-  const histRows = historyRes.data || []
-  const histFirst = histRows[0] ?? null
-  const histLast  = histRows[histRows.length - 1] ?? null
+  const { summary: past, compared_days: comparedDays } = summarizeHistory(historyRes.data)
 
-  const isEvidenceRanked = !!v2
-  const globalRank  = v2?.rank_v2_c_public ?? ranking?.global_rank ?? null
-  const scoreTotal  = v2?.score_v2_c_public_candidate ?? ranking?.score_total ?? null
-
-  let trend30d = 'flat'
-  if (histFirst && histLast && histFirst.score_total > 0) {
-    if (histLast.score_total > histFirst.score_total * 1.05) trend30d = 'rising'
-    else if (histLast.score_total < histFirst.score_total * 0.95) trend30d = 'falling'
-  }
+  // The same overall rank, score and evidence level as on the agent page
+  const isEvidenceRanked = agent.tier === 'evidence_ranked'
+  const globalRank  = ranking?.global_rank ?? null
+  const scoreTotal  = ranking?.score_total ?? null
 
   return {
     ...agent,
@@ -102,11 +90,11 @@ async function fetchAgentFull(supabase, handle) {
     dep_score:      v2?.dependency_score ?? null,
     doc_score:      v2?.docs_quality_score ?? null,
     hn_score:       v2?.hn_score ?? null,
-    history_days:   histRows.length,
-    rank_30d_ago:   histFirst?.global_rank ?? null,
-    rank_current:   histLast?.global_rank ?? globalRank,
-    score_30d_ago:  histFirst?.score_total ?? 0,
-    trend30d,
+    history_days:   past.compared_from ? comparedDays : 0,
+    rank_30d_ago:   past.rank_start,
+    rank_current:   past.rank_current ?? globalRank,
+    score_30d_ago:  past.score_start,
+    trend30d:       past.trend,
   }
 }
 
@@ -488,11 +476,11 @@ export default async function CompareSlugPage({ params }) {
                           Score: {agent.score_30d_ago} → {agent.score_current || agent.score_total}
                         </div>
                       )}
-                      <div className="text-[#7a8296]">{agent.history_days} days tracked</div>
+                      <div className="text-[#7a8296]">Over {agent.history_days} recorded days</div>
                     </div>
                   </>
                 ) : (
-                  <div className="font-mono text-[12px] text-[#7a8296]">No 30-day history yet</div>
+                  <div className="font-mono text-[12px] text-[#7a8296]">Not enough history to judge yet</div>
                 )}
               </div>
             ))}

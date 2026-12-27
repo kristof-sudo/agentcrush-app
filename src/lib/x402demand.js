@@ -68,6 +68,13 @@ export function chainsOf(resource) {
   return [...new Set(nets.map(chainLabel))]
 }
 
+/** GET or POST if the seller says how the offer is called, otherwise null. x402 v2 says it once, v1 per price. */
+export function methodOf(resource) {
+  const said = [resource.extensions?.bazaar?.info?.input, ...(resource.accepts || []).map((a) => a?.outputSchema?.input)]
+    .map((input) => String(input?.method || '').toUpperCase()).find(Boolean)
+  return said === 'GET' || said === 'POST' ? said : null
+}
+
 /** Minimal projection of a Bazaar resource — everything ranking needs, nothing else. */
 function slim(r) {
   const q = r.quality || {}
@@ -76,6 +83,7 @@ function slim(r) {
     serviceName: r.serviceName || null,
     tags: Array.isArray(r.tags) ? r.tags.slice(0, 12) : [],
     accepts: (r.accepts || []).map((a) => ({ network: a.network })),
+    method: methodOf(r),
     quality: {
       l30DaysUniquePayers: q.l30DaysUniquePayers,
       l30DaysTotalCalls: q.l30DaysTotalCalls,

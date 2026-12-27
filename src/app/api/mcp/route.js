@@ -9,6 +9,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { readSnapshots, summarizeHistory } from '@/lib/agentHistory'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -264,49 +265,14 @@ async function getHistory(args) {
   const { data: agent } = await supabase
     .from('agents')
     .select('id, handle, display_name, tier')
+    .eq('status', 'active')
     .ilike('handle', handle)
     .maybeSingle()
 
   if (!agent) return { error: `Agent not found: ${handle}`, history: [] }
 
-  const since = new Date()
-  since.setDate(since.getDate() - days)
-
-  const { data: rows } = await supabase
-    .from('rankings')
-    .select('global_rank, score_total, computed_at')
-    .eq('agent_id', agent.id)
-    .gte('computed_at', since.toISOString())
-    .order('computed_at', { ascending: true })
-
-  // Deduplicate to one entry per calendar day
-  const byDate = {}
-  for (const row of rows ?? []) {
-    const date = row.computed_at.slice(0, 10)
-    byDate[date] = row
-  }
-
-  const history = Object.keys(byDate)
-    .sort()
-    .map((date) => {
-      const row = byDate[date]
-      return {
-        date,
-        rank: row.global_rank ?? null,
-        score_total: row.score_total ?? null,
-      }
-    })
-
-  const first = history[0] ?? null
-  const last = history[history.length - 1] ?? null
-
-  let trend = 'flat'
-  const s0 = first?.score_total ?? 0
-  const sN = last?.score_total ?? 0
-  if (s0 > 0) {
-    if (sN > s0 * 1.05) trend = 'rising'
-    else if (sN < s0 * 0.95) trend = 'falling'
-  }
+  const { data: rows } = await readSnapshots(agent.id, days)
+  const { history, summary, note } = summarizeHistory(rows)
 
   return {
     handle: agent.handle,
@@ -315,13 +281,8 @@ async function getHistory(args) {
     days_requested: days,
     snapshot_count: history.length,
     history,
-    summary: {
-      rank_start: first?.rank ?? null,
-      rank_current: last?.rank ?? null,
-      score_start: s0,
-      score_current: sN,
-      trend,
-    },
+    summary,
+    ...(note ? { note } : {}),
     profile_url: `https://agentcrush.xyz/agent/${agent.handle}`,
   }
 }
