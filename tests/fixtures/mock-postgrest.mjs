@@ -54,6 +54,11 @@ const TABLES = {
     last_release_tag: 'v1.2', last_release_published_at: iso(today - 5 * DAY), archived: id === 7, created_at: '2024-01-05T00:00:00Z',
     owner: 'example', owner_type: 'Organization', license: 'MIT',
   })),
+  agent_evidence_latest: [{
+    agent_id: 1, repo_asked: 'example/1', read_at: iso(today),
+    repo: { created_on: '2024-01-05', archived: false, months_with_commits: 12, owner_verified_by_github: true, releases: { last_365_days: 30, complete: true } },
+    packages: [{ registry: 'pypi', name: 'good-agent', version: '1.2.0', belongs_to_repo: true, releases: { last_365_days: 28, complete: true }, security: { in_newest_version: 2, worst_in_newest: 'LOW' } }],
+  }],
   agent_package_download_latest: [
     { agent_id: 1, registry: 'pypi', package_name: 'good-agent', downloads: 5000, period_end: day(3), download_window: 'weekly', mapping_status: 'high_auto' },
     { agent_id: 1, registry: 'npm', package_name: 'not-sure', downloads: 9000, period_end: day(3), download_window: 'weekly', mapping_status: 'candidate' },

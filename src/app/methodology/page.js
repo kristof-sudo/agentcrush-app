@@ -326,6 +326,18 @@ export default async function MethodologyHubPage() {
         </ul>
       </section>
 
+      <section id="facts" className="mb-10 scroll-mt-24">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-2">Facts about the last 12 months</h2>
+        <p className="mb-3 text-[15px] text-[#a3a9b8] leading-relaxed">For every agent with a public GitHub repository, we read the same facts in turn. They don&apos;t change the rank.</p>
+        <ul className="list-disc space-y-2 pl-5 text-[15px] text-[#a3a9b8] leading-relaxed">
+          <li>Code changes: the number of 30-day periods with at least one change on the main branch. The dates come from the project itself.</li>
+          <li>Releases: finished releases, without test versions, on GitHub or in the package registry (PyPI, npm), whichever lists more.</li>
+          <li>Owner: whether GitHub has verified the web domain of the organization that owns the code.</li>
+          <li>Security: known problems in the newest version of its package, from the public OSV database. We only use a package if its registry page or its signed build record points to the repository. No known problem doesn&apos;t prove that it is safe.</li>
+        </ul>
+        <p className="mt-3 text-[15px] text-[#a3a9b8] leading-relaxed">If a fact is missing, we could not read it. That means unknown, not bad.</p>
+      </section>
+
       {/* Our own mistake, in the open */}
       <section id="rule-change" className="mb-10 scroll-mt-24">
         <h2 className="text-[17px] font-medium text-[#eef0f5] mb-2">What we corrected on 27 December 2026</h2>
