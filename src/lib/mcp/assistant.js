@@ -12,8 +12,11 @@
  */
 
 import { normalizeAddress } from '../agent-address.js'
+import { comparableRows } from '../scoringRules.js'
 
 const HISTORY_ROWS = 30
+/** Days needed before we give a share or a trend. The website uses the same number. */
+const MIN_DAYS = 7
 
 const nullable = (type, description) => ({ type: [type, 'null'], ...(description && { description }) })
 const HANDLE = { type: 'string', description: 'Name or AgentCrush handle, e.g. "crewai", or the https:// address of its website or code repository.' }
@@ -45,6 +48,8 @@ const LIVE_OUTPUT = {
   },
 }
 
+const ACTIVE_PCT = nullable('number', `Share of the days with an activity reading on which it was active (0-100). null = fewer than ${MIN_DAYS} such days, too few to say.`)
+
 const CHECK_OUTPUT = {
   tracked: { type: 'boolean', description: 'false = it is not in the AgentCrush index, so there is no verdict. That means unknown, not bad.' },
   handle: { type: 'string' },
@@ -55,8 +60,9 @@ const CHECK_OUTPUT = {
   rank: nullable('number', 'Position in the AgentCrush index.'),
   active_last_30_days: nullable('boolean', 'A public activity signal was seen in the last 30 days. null = no current signal held, so unknown.'),
   last_activity_at: nullable('string'),
-  days_observed: nullable('number'),
-  active_days_pct: nullable('number', 'Share of observed days with an activity signal (0-100).'),
+  days_observed: nullable('number', 'Days with a daily record. Not all of them have an activity reading.'),
+  activity_days_observed: nullable('number', 'Days with an activity reading.'),
+  active_days_pct: ACTIVE_PCT,
   checked_at: nullable('string'),
   profile_url: nullable('string'),
   suggestions: { type: 'array', items: { type: 'object' }, description: 'Tracked entries it may be instead, when there is no single match.' },
@@ -146,11 +152,13 @@ export const ASSISTANT_TOOLS = [
         tracked: { type: 'boolean' },
         handle: { type: 'string' },
         name: nullable('string'),
-        days_observed: nullable('number'),
-        active_days_pct: nullable('number'),
-        rank_start: nullable('number'),
+        days_observed: nullable('number', 'Days with a daily record. Not all of them have an activity reading.'),
+        activity_days_observed: nullable('number', 'Days with an activity reading.'),
+        active_days_pct: ACTIVE_PCT,
+        compared_from: nullable('string', `First day whose rank can be compared with the latest one. null = fewer than ${MIN_DAYS} such days, so there is no trend yet.`),
+        rank_start: nullable('number', 'Rank on compared_from.'),
         rank_current: nullable('number'),
-        trend: nullable('string', 'rising, falling or flat, from the score.'),
+        trend: nullable('string', 'rising, falling or flat, from the score since compared_from.'),
         daily: { type: 'array', items: { type: 'object' }, description: 'date, rank, active' },
         on_date: { type: ['object', 'null'], description: 'date, observed, rank, active, verify_url' },
         note: nullable('string'),
@@ -261,6 +269,9 @@ function liveResult(r) {
   }
 }
 
+/** "Active on 100% of days" means nothing when only one day has a reading. */
+const activeShare = (days, pct) => ({ activity_days_observed: days ?? null, active_days_pct: days >= MIN_DAYS ? pct ?? null : null })
+
 async function check(core, raw, live) {
   const { error, missing, why, result: r } = await lookup(core, 'verify_counterparty', raw)
   if (error) return { error }
@@ -280,7 +291,7 @@ async function check(core, raw, live) {
     active_last_30_days: r.liveness?.alive ?? null,
     last_activity_at: r.liveness?.last_code_or_event_signal_at ?? null,
     days_observed: r.track_record?.days_observed ?? null,
-    active_days_pct: r.track_record?.alive_days_pct ?? null,
+    ...activeShare(r.track_record?.activity_days_observed, r.track_record?.alive_days_pct),
     checked_at: r.checked_at ?? null,
     profile_url: r.profile_url ?? null,
   }
@@ -323,13 +334,18 @@ async function history(core, { handle, days, date }) {
     const d = r.on_date
     return { ...base, on_date: { date: d.date, observed: d.observed, rank: d.rank ?? null, active: d.alive ?? null, verify_url: d.proof_url ?? null }, note: [d.note, d.activity_note].filter(Boolean).join(' ') || null }
   }
+  // Same rows as the core's summary: ranks from before a scoring change can't be compared with later ones.
+  const current = r.history.filter((h) => h.anchored !== false) // false = the older table, on another scale
+  const compared = comparableRows(current.length ? current : r.history, 'date')
+  const enough = compared.length >= MIN_DAYS
   return {
     ...base,
     days_observed: r.snapshot_count,
-    active_days_pct: r.alive_days_pct,
-    rank_start: r.summary?.rank_start ?? null,
+    ...activeShare(r.activity_days_observed, r.alive_days_pct),
+    compared_from: enough ? compared[0].date : null,
+    rank_start: enough ? r.summary?.rank_start ?? null : null,
     rank_current: r.summary?.rank_current ?? null,
-    trend: r.summary?.trend ?? null,
+    trend: enough ? r.summary?.trend ?? null : null,
     daily: r.history.slice(-HISTORY_ROWS).map((h) => ({ date: h.date, rank: h.rank ?? null, active: h.alive ?? null })),
     note: r.coverage_note ?? 'active = a public activity signal was seen that day. A missing day was not observed; it does not mean the agent was down.',
   }
