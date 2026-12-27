@@ -22,6 +22,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { findAgents } from '@/lib/agent-find'
+import { MIN_TREND_DAYS, trendOf } from '@/lib/agentHistory'
 import { findByAddress } from '@/lib/agent-address'
 import { trackHit, trackOutcome } from '@/lib/telemetry'
 import { classifyToolResult } from '@/lib/mcp-outcome'
@@ -30,7 +31,6 @@ import { currentOffersSince } from '@/lib/bazaar-current'
 import { snapshotDb } from '@/lib/snapshot-db'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
-import { MIN_TREND_DAYS, trendOf } from '@/lib/agentHistory'
 import { comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 
