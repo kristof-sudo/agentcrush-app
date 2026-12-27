@@ -14,8 +14,8 @@ Older historical DB changes existed before this process was formalized and may n
   puts one measured formula in `recompute_blended_rankings()`. `recalc_rankings()` (called by `canonkeeper_tick()`
   and by the GitHub job) no longer has a formula of its own. `create_daily_events()` is dropped. Old values are kept
   in `retired_manual_scores`; past snapshot rows are not touched. Needs `20261226_1000_activity_rule.sql`.
-  **STATUS: rehearsed on a full copy of the production database (26 December), not applied. Apply on the change date in the file,
-  then deploy the code the same day.**
+  **STATUS: APPLIED 2026-12-27 07:20 UTC, after a fresh full backup and rehearsals on a full copy. Checksums of all past
+  days are identical before and after.**
 
 ## 2026-12-26: No writes for the public API roles through an old view
 - `20261226_1900_close_anon_writes.sql`: takes the write rights on `agent_endpoint_uptime_v1` and the right to call
