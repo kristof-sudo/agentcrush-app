@@ -124,7 +124,9 @@ try {
     assert.deepEqual([closed.decision, closed.active_last_30_days], ['caution', true])
     assert.ok(closed.reason_codes.includes('repository_archived'))
     assert.match(closed.reason, /makers have archived/)
-    assert.equal((await call('verify_counterparty', { handle: 'new-agent' })).structuredContent.evidence, null)
+    const light = (await call('verify_counterparty', { handle: 'new-agent' })).structuredContent.evidence
+    assert.deepEqual([light.repository.stars, light.repository.archived], [996, null], 'only the daily reading: stars, and nothing about archiving')
+    assert.equal((await call('verify_counterparty', { handle: 'silent-agent' })).structuredContent.evidence, null)
   })
   await test('something we do not track gets live facts, without a verdict or a price', async () => {
     const schema = tools.find((t) => t.name === 'verify_counterparty').outputSchema
