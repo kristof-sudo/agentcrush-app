@@ -18,7 +18,8 @@ const db = connect()
 const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN
 if (!token) throw new Error('GITHUB_TOKEN not set')
 
-const repoOf = (a) => a.github_full_name || String(a.github_url || '').match(/github\.com\/([^/\s]+\/[^/\s?#]+)/i)?.[1].replace(/\.git$/, '') || null
+// The address first, like the rest of the site: some stored names are cut off at a dot.
+const repoOf = (a) => String(a.github_url || '').match(/github\.com\/([^/\s]+\/[^/\s?#]+)/i)?.[1].replace(/\.git$/, '') || a.github_full_name || null
 
 const agents = []
 for await (const rows of pages(db, 'agents', 'id, handle, github_full_name, github_url', { filter: (q) => q.eq('status', 'active') })) {

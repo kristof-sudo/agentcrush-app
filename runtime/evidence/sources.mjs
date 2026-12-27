@@ -180,8 +180,15 @@ function versionRhythm(registry, versions, now) {
   return { ...releaseRhythm((stable.length ? stable : versions).map(([, t]) => t), now), only_pre_releases: !stable.length && versions.length > 0 }
 }
 
-/** Does the registry page of the package name this repository? */
-const namesRepo = (urls, repoName) => urls.some((u) => typeof u === 'string' && Boolean(repoName) && new RegExp(`github\\.com[/:]${repoName.replace(/[.]/g, '\\.')}(\\.git|[/#?]|$)`, 'i').test(u))
+/**
+ * Does the registry page of the package name this repository? true, false if it names another one on GitHub,
+ * null if it names none. Renamed projects can give false too, so false means "not confirmed", not "fake".
+ */
+function namesRepo(urls, repoName) {
+  if (!repoName) return null
+  const named = urls.flatMap((u) => (typeof u === 'string' ? u.match(/github\.com[/:]([\w.-]+\/[\w.-]+)/i)?.[1] ?? [] : [])).map((n) => n.replace(/\.git$/, '').toLowerCase())
+  return named.length ? named.includes(repoName.toLowerCase()) : null
+}
 
 export function parsePypi(info, simple, repoName, now) {
   const files = simple.files.filter((f) => f['upload-time'])
@@ -290,7 +297,9 @@ export async function readOsv({ registry, name, version }) {
     }
   }
   const [ever, now] = await Promise.all([ask({ package: pkg }), ask({ package: pkg, version })])
-  return { version, ever: ever.count, in_newest_version: now.count, worst_in_newest: now.worst, malicious: ever.malicious, items_in_newest: now.items }
+  return { version, ever: ever.count, in_newest_version: now.count, worst_in_newest: now.worst,
+    // A hijacked release that was taken down is history, not the state of the newest version.
+    malicious_in_newest: now.malicious, malicious_before: ever.malicious && !now.malicious, items_in_newest: now.items }
 }
 
 // ── One project ─────────────────────────────────────────────────────────────
