@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS agent_evidence (
   agent_id    UUID        NOT NULL REFERENCES agents (id) ON DELETE CASCADE,
   read_on     DATE        NOT NULL DEFAULT CURRENT_DATE,
   read_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  repo_asked  TEXT        NOT NULL,  -- the agent's repository when it was read. A reading counts only while this is still its repository.
   repo        JSONB,      -- archived, owner, verified by GitHub, commits per month, releases; {"missing": true} if gone
   issues      JSONB,      -- opened 30 to 120 days ago: answered or closed within 14 days
   advisories  JSONB,      -- security advisories published by the project on GitHub

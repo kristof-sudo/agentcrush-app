@@ -25,7 +25,7 @@ for await (const rows of pages(db, 'agents', 'id, handle, github_full_name, gith
   agents.push(...rows.map((a) => ({ id: a.id, handle: a.handle, repo: repoOf(a) })).filter((a) => a.repo))
 }
 const lastRead = new Map()
-for await (const rows of pages(db, 'agent_evidence_latest', 'agent_id, read_on', { by: 'agent_id' })) for (const r of rows) lastRead.set(r.agent_id, r.read_on)
+for await (const rows of pages(db, 'agent_evidence_latest', 'agent_id, read_on, repo_asked', { by: 'agent_id' })) for (const r of rows) lastRead.set(r.agent_id, r)
 
 const packages = new Map()
 for (let from = 0; ; from += 1000) {
@@ -36,8 +36,10 @@ for (let from = 0; ; from += 1000) {
   if (rows.length < 1000) break
 }
 
-const due = agents.filter((a) => lastRead.get(a.id) !== today())
-  .sort((a, b) => (lastRead.get(a.id) || '').localeCompare(lastRead.get(b.id) || '') || a.id.localeCompare(b.id)).slice(0, max)
+// A reading of another repository doesn't count, so an agent whose address changed is as new.
+const turn = (a) => { const r = lastRead.get(a.id); return r?.repo_asked === a.repo ? r.read_on : '' }
+const due = agents.filter((a) => lastRead.get(a.id)?.read_on !== today())
+  .sort((a, b) => turn(a).localeCompare(turn(b)) || a.id.localeCompare(b.id)).slice(0, max)
 
 let stored = 0, failed = 0, partial = 0, inARow = 0
 for (const a of due) {
@@ -52,7 +54,7 @@ for (const a of due) {
   }
   inARow = 0
   if (e.errors.length) partial++
-  if (write) must(await db.from('agent_evidence').insert({ agent_id: a.id, repo: e.repo, issues: e.issues, advisories: e.advisories, packages: e.packages, errors: e.errors }))
+  if (write) must(await db.from('agent_evidence').insert({ agent_id: a.id, repo_asked: a.repo, repo: e.repo, issues: e.issues, advisories: e.advisories, packages: e.packages, errors: e.errors }))
   else console.log(JSON.stringify({ handle: a.handle, ...e }))
   stored++
 }
