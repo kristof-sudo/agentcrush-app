@@ -16,7 +16,7 @@
 
 import { request } from '../../runtime/services/http.mjs'
 import { REASON_NAMES, REASONS, STATE_NAMES, STATES } from './serviceRecord.js'
-import { stateOf } from '../../runtime/services/probes.mjs'
+import { DISCOVER, isDiscovery, stateOf } from '../../runtime/services/probes.mjs'
 import { normalizeAddress } from './agent-address.js'
 
 const REGISTRY = 'https://registry.modelcontextprotocol.io/v0/servers'
@@ -86,11 +86,23 @@ const call = (url, message, headers, opts) => request(url, {
   until: untilAnswer(message.id),
 })
 
+/**
+ * Since version 2026-07-28 there is no opening handshake: every request says which version it speaks, and each
+ * server has to answer "server/discover". The nightly check asks the same way, so both give the same answer.
+ */
+const statelessCall = (url, id, method, opts) => call(url, { id, method, params: JSON.parse(DISCOVER.body).params }, { ...DISCOVER.headers, 'mcp-method': method }, opts)
+
+/** A server that speaks only that version refuses the old handshake. One that asks for payment did understand us. */
+const mayBeStateless = (r) => r.status !== 402 && [STATES.answers, STATES.missing, STATES.error].includes(stateOf(r))
+
 async function toolsOf(url, hello, first, opts, left) {
   const headers = { 'mcp-protocol-version': only(TOKEN, hello.protocolVersion) || PROTOCOL_VERSION }
   if (first.headers['mcp-session-id']) headers['mcp-session-id'] = first.headers['mcp-session-id']
   await call(url, { method: 'notifications/initialized' }, headers, { ...opts, timeoutMs: Math.min(left(), 1000) })
-  const r = await call(url, { id: 2, method: 'tools/list', params: {} }, headers, { ...opts, timeoutMs: left(), maxBody: 2_000_000 })
+  return toolsIn(await call(url, { id: 2, method: 'tools/list', params: {} }, headers, { ...opts, timeoutMs: left(), maxBody: 2_000_000 }))
+}
+
+function toolsIn(r) {
   const result = r.body === undefined ? null : readRpc(r.body, 2)?.result
   // It did answer the handshake, so a missing list means "unknown", not "down".
   if (!Array.isArray(result?.tools)) return { tools_listed: null, tools: [] }
@@ -133,6 +145,13 @@ async function probeUntil(url, opts, deadline) {
       return seen('tool_server', STATES.working, first, {
         ...(await toolsOf(url, hello, first, o, left)),
       })
+    }
+    if (mayBeStateless(first)) {
+      const found = await statelessCall(url, 1, 'server/discover', { ...o, timeoutMs: Math.min(left(), 2000) })
+      if (found.status === 401 && /bearer/i.test(found.headers['www-authenticate'] || '')) return seen('tool_server', STATES.login, found)
+      if (found.status === 200 && isDiscovery(readRpc(found.body, 1))) {
+        return seen('tool_server', STATES.working, found, toolsIn(await statelessCall(url, 2, 'tools/list', { ...o, timeoutMs: left(), maxBody: 2_000_000 })))
+      }
     }
     // Tool servers behind a sign-in say so in this header. A website that refuses a POST doesn't.
     if (first.status === 401 && /bearer/i.test(first.headers['www-authenticate'] || '')) return seen('tool_server', STATES.login, first)
