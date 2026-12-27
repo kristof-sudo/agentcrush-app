@@ -3,7 +3,7 @@
  * watchlist-alert-worker — the monitoring product's delivery arm (K10 v1).
  *
  * Hourly: for every active watch_subscription, collect index changes
- * (deaths, resurrections, rank moves, tier promotions) for its handles
+ * (deaths, rank moves, tier promotions) for its handles
  * since its last_alerted_at watermark, POST them as ONE signed payload to
  * the subscriber's webhook, advance the watermark.
  *
@@ -22,6 +22,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { reportedOnly } from '../src/lib/changes.js'
 
 const DRY = process.argv.includes('--dry-run')
 const WRITE = process.argv.includes('--write')
@@ -89,9 +90,9 @@ if (!subs?.length) {
 
 let sent = 0, quiet = 0, failed = 0, paused = 0
 for (const sub of subs) {
-  const { data: events, error } = await sb
+  const { data: events, error } = await reportedOnly(sb
     .from('changes_today_v1')
-    .select('change_type, handle, display_name, detail, happened_at')
+    .select('change_type, handle, display_name, detail, happened_at'))
     .in('handle', sub.handles)
     .gt('happened_at', sub.last_alerted_at)
     .order('happened_at', { ascending: true })
