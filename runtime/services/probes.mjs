@@ -58,17 +58,19 @@ const ASK = {
   GET: { headers: { accept: 'application/json' } },
   POST: { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', accept: 'application/json' } },
 }
-/** Answers to a GET that can mean "this address only takes a POST". */
-const MAYBE_POST = [404, 405, 501]
+/** These accepted an empty POST without naming a price, so it may have started something. They get no more POSTs. */
+const NO_POST = new Set(['via-router.floot.app', 'agents.ai-rook.com', 'agent44labs.com', 'design-drift.llmpreneur.com'])
 
 /**
  * Tries up to three of the host's offers and keeps the most telling answer. GET always comes first, because it
- * can't start anything. A POST follows only if GET brought no price, and only where the listing says POST or, if it
- * names no method, where the GET was refused. The POST body is empty and carries no payment.
+ * can't start anything. A POST follows only if GET brought no price and the listing says POST. Its body is empty
+ * and carries no payment.
+ * Returns null if only a POST could tell and we don't send one: that is unknown, not broken.
+ * `took_post` marks a service that accepted the POST without naming a price: add its host to NO_POST.
  */
 export async function probeX402(service, opts) {
   const rank = [STATES.working, STATES.login, STATES.answers, STATES.limited, STATES.error, STATES.missing, STATES.unreachable]
-  let best = null
+  let best = null, unknown = false, mayPost = !NO_POST.has(service.host), took_post = false
   for (const [i, url] of service.probe_urls.slice(0, 3).entries()) {
     const listed = service.stats?.methods?.[i]
     for (const how of [ASK.GET, ASK.POST]) {
@@ -76,11 +78,18 @@ export async function probeX402(service, opts) {
       const got = reading(isQuote(r) ? STATES.working : stateOf(r), r)
       if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
       // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
-      if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return best
-      if (listed ? listed !== 'POST' : !MAYBE_POST.includes(r.status)) break
+      if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return { ...best, took_post }
+      if (how === ASK.POST) {
+        if (r.status >= 200 && r.status < 300) { took_post = true; mayPost = false }
+      } else if (listed === 'GET') break
+      else if (listed !== 'POST' || !mayPost) {
+        // Without a listed method, a refused GET can mean that the address only takes a POST.
+        unknown ||= listed === 'POST' || [404, 405, 501].includes(r.status)
+        break
+      }
     }
   }
-  return best
+  return unknown && !took_post && best.state !== STATES.login ? null : { ...best, took_post }
 }
 
 export const probe = (service, opts) => (service.kind === 'mcp' ? probeMcp : probeX402)(service, opts)
