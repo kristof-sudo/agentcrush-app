@@ -318,7 +318,6 @@ export default async function MethodologyHubPage() {
         </p>
       </section>
 
-      {/* Our own mistake, in the open */}
       <section id="verdict" className="mb-10 scroll-mt-24">
         <h2 className="text-[17px] font-medium text-[#eef0f5] mb-2">Proceed, caution or reject</h2>
         <p className="mb-3 text-[15px] text-[#a3a9b8] leading-relaxed">Every page, API and MCP tool uses this one rule.</p>
@@ -327,6 +326,7 @@ export default async function MethodologyHubPage() {
         </ul>
       </section>
 
+      {/* Our own mistake, in the open */}
       <section id="rule-change" className="mb-10 scroll-mt-24">
         <h2 className="text-[17px] font-medium text-[#eef0f5] mb-2">What we corrected on 27 December 2026</h2>
         <div className="space-y-3 text-[15px] text-[#a3a9b8] leading-relaxed">
@@ -337,7 +337,7 @@ export default async function MethodologyHubPage() {
             <li>The evidence level was never taken away again. Under one rule for everyone, 60 agents lost it and 6 gained it.</li>
             <li>Every model family got the activity bonus, although we don&apos;t measure their activity.</li>
           </ul>
-          <p>As a result, many ranks moved at once. Claude Code went from 1st to about 6th and LangGraph from 5th to about 43rd. OpenAI, Claude and Gemini as model families have no overall rank now, because we measure neither stars nor code activity for them. They are still in the model family ranking.</p>
+          <p>As a result, many ranks moved at once. Claude Code went from 1st to about 6th and LangGraph from 5th to about 41st. OpenAI, Claude and Gemini as model families have no overall rank now, because we measure neither stars nor code activity for them. They are still in the model family ranking.</p>
           <p>Ranks before and after that day are not comparable. The daily record on the blockchain keeps the old days exactly as they were.</p>
         </div>
       </section>

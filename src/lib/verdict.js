@@ -37,7 +37,7 @@ export function reasonCodes({ tier, verified, alive, walletBinding = null }) {
 }
 
 export function decisionReason({ decision, tier, verified, alive, walletBinding = null }) {
-  if (decision === 'reject') return 'We have archived this agent. It is no longer in the public index.'
+  if (decision === 'reject') return 'We have archived this agent.'
   if (decision === 'proceed') {
     return [
       'It has enough measured public evidence and was active in the last 30 days. We have not tested whether it can do the job.',
