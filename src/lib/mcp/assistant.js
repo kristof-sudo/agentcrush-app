@@ -60,7 +60,6 @@ const CHECK_OUTPUT = {
   rank: nullable('number', 'Position in the AgentCrush index.'),
   active_last_30_days: nullable('boolean', 'A public activity signal was seen in the last 30 days. null = no current signal held, so unknown.'),
   last_activity_at: nullable('string'),
-  days_observed: nullable('number', 'Days with a daily record. Not all of them have an activity reading.'),
   activity_days_observed: nullable('number', 'Days with an activity reading.'),
   active_days_pct: ACTIVE_PCT,
   checked_at: nullable('string'),
@@ -152,7 +151,6 @@ export const ASSISTANT_TOOLS = [
         tracked: { type: 'boolean' },
         handle: { type: 'string' },
         name: nullable('string'),
-        days_observed: nullable('number', 'Days with a daily record. Not all of them have an activity reading.'),
         activity_days_observed: nullable('number', 'Days with an activity reading.'),
         active_days_pct: ACTIVE_PCT,
         compared_from: nullable('string', `First day whose rank can be compared with the latest one. null = fewer than ${MIN_DAYS} such days, so there is no trend yet.`),
@@ -269,7 +267,7 @@ function liveResult(r) {
   }
 }
 
-/** "Active on 100% of days" means nothing when only one day has a reading. */
+/** "Active on 100% of days" means nothing when only one day has a reading. How long our record runs is not published, so it is left out. */
 const activeShare = (days, pct) => ({ activity_days_observed: days ?? null, active_days_pct: days >= MIN_DAYS ? pct ?? null : null })
 
 async function check(core, raw, live) {
@@ -290,7 +288,6 @@ async function check(core, raw, live) {
     rank: r.trust?.rank ?? null,
     active_last_30_days: r.liveness?.alive ?? null,
     last_activity_at: r.liveness?.last_code_or_event_signal_at ?? null,
-    days_observed: r.track_record?.days_observed ?? null,
     ...activeShare(r.track_record?.activity_days_observed, r.track_record?.alive_days_pct),
     checked_at: r.checked_at ?? null,
     profile_url: r.profile_url ?? null,
@@ -340,7 +337,6 @@ async function history(core, { handle, days, date }) {
   const enough = compared.length >= MIN_DAYS
   return {
     ...base,
-    days_observed: r.snapshot_count,
     ...activeShare(r.activity_days_observed, r.alive_days_pct),
     compared_from: enough ? compared[0].date : null,
     rank_start: enough ? r.summary?.rank_start ?? null : null,

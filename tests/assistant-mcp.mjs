@@ -139,7 +139,8 @@ try {
     const seven = await ask('get_agent_history', history(week, 7))
     assert.deepEqual([seven.active_days_pct, seven.compared_from, seven.rank_start, seven.trend], [100, '2026-12-27', 36, 'flat'])
     const check = await ask('verify_counterparty', { handle: 'x', track_record: { days_observed: 220, activity_days_observed: 1, alive_days_pct: 100 } })
-    assert.deepEqual([check.days_observed, check.activity_days_observed, check.active_days_pct], [220, 1, null])
+    assert.deepEqual([check.activity_days_observed, check.active_days_pct], [1, null])
+    for (const r of [one, seven, check]) assert.ok(!('days_observed' in r), 'the length of our record is not published')
   })
   await test('history is capped at 30 rows', async () => {
     assert.ok((await call('get_agent_history', { handle: known, days: 60 })).structuredContent.daily.length <= 30)
