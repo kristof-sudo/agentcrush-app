@@ -14,7 +14,7 @@
  */
 
 export const VERDICT_RULE = {
-  proceed: 'Proceed: enough measured evidence, a public activity signal in the last 30 days, a code repository its makers have not archived, and no payment address mismatch.',
+  proceed: 'Proceed: enough measured evidence, a public activity signal in the last 30 days, no payment address mismatch, and no sign that its makers have archived the code repository.',
   caution: 'Caution: evidence is missing, there was no activity in the last 30 days, activity is unknown, its makers have archived the code repository, or the payment address does not match.',
   reject: 'Reject: we have archived the agent.',
   limits: 'No verdict means that we tested the agent. We don’t run test jobs, and we say when the owner is not confirmed.',
