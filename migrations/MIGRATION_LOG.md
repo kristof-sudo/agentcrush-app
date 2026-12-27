@@ -14,8 +14,20 @@ Older historical DB changes existed before this process was formalized and may n
   puts one measured formula in `recompute_blended_rankings()`. `recalc_rankings()` (called by `canonkeeper_tick()`
   and by the GitHub job) no longer has a formula of its own. `create_daily_events()` is dropped. Old values are kept
   in `retired_manual_scores`; past snapshot rows are not touched. Needs `20261226_1000_activity_rule.sql`.
-  **STATUS: tested on a local PostgreSQL 16 with exported data, not applied. Apply on the change date in the file,
+  **STATUS: rehearsed on a full copy of the production database (26 December), not applied. Apply on the change date in the file,
   then deploy the code the same day.**
+
+## 2026-12-26: No writes for the public API roles through an old view
+- `20261226_1900_close_anon_writes.sql`: takes the write rights on `agent_endpoint_uptime_v1` and the right to call
+  `process_relationship_signals()` away from `anon` and `authenticated`. **STATUS: APPLIED 2026-12-26 17:26 UTC.**
+
+## 2026-12-26: Daily record of tools and paid services
+- `20261226_1500_addresses_from_archived_copies.sql`: copies the website of nine archived duplicates (such as
+  CrewAI) to the current entry of the same repository. **STATUS: APPLIED 2026-12-26 17:20 UTC, 9 rows.**
+- `20261226_1100_service_registry.sql`: new tables `service_registry`, `service_listings`, `service_sources`, `service_daily`,
+  `service_runs`, `service_anchors` and the function `service_apply_day`. Nothing existing is touched. Used by
+  `runtime/services/*` and `/api/services/v1`. The public API roles have no rights on
+  any of it. **STATUS: APPLIED 2026-12-26 17:21 UTC, after a fresh full backup.**
 
 ## 2026-12-26 — Correct the outdated AutoGPT description
 - `20261226_1000_correct_autogpt_description.sql` — replaces the 2023 bio and fills the empty website URL for `autogpt`, from the project's public README. Text only, no scores or activity fields. **STATUS: APPLIED 2026-12-26** (checked on the live API at 15:47 UTC).
@@ -29,8 +41,8 @@ Older historical DB changes existed before this process was formalized and may n
 - `20261226_1000_activity_rule.sql`: adds `activity_rule` and `activity_rebuilt` to `agent_snapshots`,
   rebuilds past activity from stored push dates, and points `agent_reliability_v1` at them. The daily
   `is_alive` flag had not changed for any agent since 26 June. Existing `is_alive`, rank and score
-  values are not touched. **STATUS: written and tested on a local PostgreSQL 16, not applied.
-  Apply BEFORE deploying the code that reads the new columns.**
+  values are not touched. **STATUS: applied to production
+  on 2026-12-26 at 10:16 UTC, after a full backup and a rehearsal on a copy. Existing fingerprints verified afterwards.**
 
 ## 2026-12-03 — Materialize agent_score_v2_top50_public_candidate (VPS load fix)
 - `20261203_1000_materialize_agent_score_v2_top50.sql` — the view cost ~7s/query (same on Supabase) and is hit ~350×/hour by agent pages/OG/llm-summary/MCP; on the 1-vCPU VPS that produced ~3,000 statement-timeout 500s overnight 2026-12-02→03 and pool-starvation 504s. Renames the logic to `*_live`, stores its result in `*_mv` (unique index on handle), and recreates the original name as a thin view over the MV; repoints dependent `agent_score_developer_v2c_with_confidence`. No caller changes. Refreshed hourly (:07) by `agentcrush-rankings.service` (`REFRESH MATERIALIZED VIEW CONCURRENTLY`, ~8s). Dry-run in a rolled-back transaction on the VPS DB: 1465 rows, query 7s → ~1ms. Rollback SQL in the file header. **STATUS: PENDING APPLY by Kris.**

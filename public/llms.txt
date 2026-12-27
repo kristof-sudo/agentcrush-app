@@ -36,7 +36,7 @@ AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. I
 - **Model Families** (`/rankings/model-families`) — 5-signal methodology: HuggingFace adoption + LMArena capability + HF derivatives + paper citations + cross-protocol deployment. Data as of May 2026, not updated since.
 - **Tokenized Agents** (`/rankings/tokenized-agents`) — 6-signal economics-first: market cap + liquidity/volume + holders/concentration + price momentum + TVL + social.
 - **Service Agents** (`/rankings/service-agents`) — 6-signal: adoption + source quality + activity recency + protocol breadth + forks + social.
-- **Developer Agents** (`/rankings`) — Multi-signal v2.c-public methodology across GitHub, package usage, dependencies, docs, ecosystem, discourse, trust.
+- **Developer Agents** (`/rankings`) — Multi-signal v2.d-measured-only methodology across GitHub, package usage, dependencies, docs and Hacker News.
 - **MCP Servers** (`/rankings`, category `mcp_server`) — evidence-gated MCP server index (stars, multi-registry presence, activity).
 
 ## Core human-readable pages
@@ -82,7 +82,7 @@ AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. I
   - `/api/ghost-index/v1` — the Ghost Index: daily liveness of the whole index (share of agents still active, overall and per category, 7-day delta, history). Recomputed nightly.
   - `/api/changes/v1` — daily change feed: rank moves, new agents, tier promotions, deaths, resurrections. Also /changes (page) and /changes.xml (RSS).
   - `/api/guard/v1?pay_to=0x...&resource=<url>` — FREE deterministic pre-settlement check on any x402 payment address BEFORE funds move: is the payTo advertised on the CDP Bazaar for the resource actually being paid, is it a registered ERC-8004 owner, and what the index knows about the counterparty (tier, liveness, wallet-binding). Returns proceed/caution/reject with machine-readable reason_codes. CORS-open.
-  - `/api/check/v1?target=<https address, MCP registry name or plain name>` — live facts about a tool server, agent or paid service, also when we have no record of it: does it answer now, does it need a sign-in, which tools it lists, its price, and who listed it in the official MCP registry. A plain name lists who publishes under it. Facts about this moment, not a verdict or a track record. 20 new checks a minute; 503 means no check was made.
+  - `/api/check/v1?target=<https address, MCP registry name or plain name>` — live facts about a tool server, agent or paid service, also when we have no record of it: does it answer now, does it need a sign-in, which tools it lists, its price, and who listed it in the official MCP registry. A plain name lists who publishes under it. When our nightly check knows the address, `record` holds its latest result and on how many days it answered properly (no tool is run, nothing is paid). Facts, not a verdict. 20 new checks a minute; 503 means no check was made.
   - `/api/agents/find?q=<capability>&rails=x402&alive=true` — ranked shortlist of agents that match X, with evidence to check before you pay (top-3 free; full list paid)
   - `/api/corrections` — our own published mistakes: what was wrong, what it affected, and when it was fixed. Page: /corrections.
   - `/api/verify` and `/api/verify/agent/{handle}` — recompute the daily Merkle record and per-agent inclusion proofs against the on-chain anchor. Human version: /oracle.

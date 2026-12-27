@@ -31,7 +31,7 @@ const METHODOLOGY_VERSION = {
   model_family: 'v1.4-with-deployment',
   tokenized:    'v1.1-tokenized-tvl',
   service:      'v1.1-service-forks',
-  developer:    'v2.c-public',
+  developer:    'v2.d-measured-only',
 }
 
 function sanitizeHandle(raw) {

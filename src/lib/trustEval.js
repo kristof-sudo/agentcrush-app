@@ -54,7 +54,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     .from('agent_snapshots')
     .select('score, rank, github_stars, github_forks, follower_count, snapshot_date')
     .eq('agent_id', agent.id)
-    .order('created_at', { ascending: false })
+    .order('snapshot_date', { ascending: false })
     .limit(1)
     .maybeSingle()
 

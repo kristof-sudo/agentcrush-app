@@ -14,7 +14,7 @@
 --
 -- After it:
 --   score    = 500 * log10(stars + 1) + activity (pushed within 30 days 3000, within 90 days 1200, older 0, unknown 300)
---              A repository's stars are split between the entries that point to it.
+--              A repository's stars are split between the entries that point to it, also under an old address.
 --   unranked = we measured neither stars nor a push. Rank and score are NULL ("unknown"), not a low rank.
 --   evidence = one rule over measured sources, applied in both directions.
 --   verified = only with claim_status 'verified'. Enforced by a constraint.
@@ -63,6 +63,8 @@ WHERE NOT EXISTS (SELECT 1 FROM scoring_rule_changes WHERE rule = 'measured-only
 -- 2. Unknown is NULL.
 ALTER TABLE rankings ALTER COLUMN global_rank DROP NOT NULL;
 ALTER TABLE rankings ALTER COLUMN score_total DROP NOT NULL;
+ALTER TABLE agents ALTER COLUMN socially_visible DROP NOT NULL;
+ALTER TABLE agents ALTER COLUMN socially_visible DROP DEFAULT;
 COMMIT;
 
 -- Separate transactions, so that no lock on a table or view is held while the evidence view is computed.
@@ -74,12 +76,24 @@ RETURNS void
 LANGUAGE plpgsql
 AS $$
 BEGIN
-  WITH live AS (
+  WITH repo AS (
     SELECT a.id, a.github_stars_live, a.github_pushed_at, a.github_checked_at,
-           count(*) FILTER (WHERE a.github_stars_live IS NOT NULL)
-             OVER (PARTITION BY coalesce(lower(regexp_replace(a.github_url, '(\.git)?/*$', '')), a.id::text)) AS sharing
+           lower(regexp_replace(a.github_url, '(\.git)?/*$', '')) AS address
       FROM agents a
-     WHERE a.tier IS DISTINCT FROM 'archived'
+     WHERE a.status = 'active' AND a.tier IS DISTINCT FROM 'archived'
+  ),
+  live AS (
+    -- GitHub keeps the old address of a renamed repository alive. So entries share a repository if they have the same
+    -- address, or if GitHub reports the same last push (to the second) and nearly the same stars for both.
+    SELECT r.id, r.github_stars_live, r.github_pushed_at, r.github_checked_at,
+           (SELECT count(*) FROM repo o
+             WHERE o.github_stars_live IS NOT NULL
+               AND (o.id = r.id
+                    OR o.address = r.address
+                    OR (o.github_pushed_at = r.github_pushed_at
+                        AND abs(o.github_stars_live - r.github_stars_live) <= greatest(5, 0.01 * r.github_stars_live)))
+           ) AS sharing
+      FROM repo r
   ),
   scored AS (
     SELECT id AS agent_id,
@@ -144,6 +158,11 @@ BEGIN
   PERFORM recompute_blended_rankings();
 END;
 $$;
+
+-- Anyone could call the ranking function through the public API. Only our own jobs need it.
+REVOKE ALL ON FUNCTION recompute_blended_rankings() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION recalc_rankings() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION recompute_blended_rankings(), recalc_rankings() TO service_role;
 
 -- Gave points to agents picked by a hash of the date. Nothing calls it any more.
 DROP FUNCTION IF EXISTS create_daily_events(date, integer);
@@ -639,7 +658,12 @@ NOTIFY pgrst, 'reload schema';
 --      UPDATE agents a SET visibility_score = o.visibility_score, reputation_score = o.reputation_score, tier = o.tier,
 --             tier_promoted_at = o.tier_promoted_at, verified = o.verified, socially_visible = o.socially_visible
 --        FROM retired_manual_scores o WHERE o.agent_id = a.id;
+--      UPDATE agents SET socially_visible = false WHERE socially_visible IS NULL;
+--      ALTER TABLE agents ALTER COLUMN socially_visible SET DEFAULT false, ALTER COLUMN socially_visible SET NOT NULL;
 --      UPDATE rankings r SET score_visibility = o.score_visibility, score_reputation = o.score_reputation
 --        FROM retired_manual_scores o WHERE o.agent_id = r.agent_id;
 -- 2. Re-create recalc_rankings, recompute_blended_rankings and the changed views from the definitions saved before
 --    this migration ran (pg_get_functiondef / pg_get_viewdef), then SELECT recompute_blended_rankings().
+-- 3. Before this file is applied again: ALTER TABLE retired_manual_scores RENAME TO retired_manual_scores_1; and
+--    DROP TABLE scoring_rule_changes; otherwise the values aren't saved afresh and the date check is skipped.
+-- Not restored: weekly_delta (the nightly recorder calculates it again) and empty values allowed in rankings.

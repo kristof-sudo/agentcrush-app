@@ -41,7 +41,7 @@ const CATEGORIES = [
     id: 'developer',
     label: 'Developer',
     href: '/rankings/developer',
-    methodology: 'v2.c-public',
+    methodology: 'v2.d-measured-only',
     color: '#00d4ff',
     colorDim: 'rgba(0,212,255,0.08)',
     colorBorder: 'rgba(0,212,255,0.25)',

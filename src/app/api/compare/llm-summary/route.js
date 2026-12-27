@@ -86,7 +86,7 @@ export async function GET(req) {
         headlineScore = data?.score_v2_c_public_candidate ?? null
         rank = data?.rank_v2_c_public ?? null
         evidenceReady = data?.evidence_ready_for_public_rank ?? false
-        methodology = 'v2.c-public'
+        methodology = 'v2.d-measured-only'
       } else if (agent.primary_category === 'model_family') {
         const { data } = await supabase
           .from('agent_score_model_family_v1')

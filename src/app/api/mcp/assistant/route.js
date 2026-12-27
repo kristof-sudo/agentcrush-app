@@ -8,6 +8,7 @@
 import { GET as coreGet, POST as corePost, OPTIONS as coreOptions } from '../v1/route'
 import { ASSISTANT_INSTRUCTIONS, ASSISTANT_TOOLS, runAssistantTool } from '@/lib/mcp/assistant'
 import { liveCheck } from '@/lib/live-check'
+import { lookupOwnRecord } from '@/lib/service-db'
 import { mcpCaller } from '@/lib/mcp/client'
 import { trackHit } from '@/lib/telemetry'
 
@@ -77,7 +78,7 @@ async function callTool(request, id, params) {
   // nginx sets x-real-ip itself; x-forwarded-for can start with anything the caller made up.
   const caller = request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim()
   // LIVE_CHECK_OFF=1 stops all outside requests made here (used by the tests, and as an off switch).
-  const live = async (text) => (process.env.LIVE_CHECK_OFF === '1' ? null : liveCheck(text, { caller }))
+  const live = async (text) => (process.env.LIVE_CHECK_OFF === '1' ? null : liveCheck(text, { caller, lookup: lookupOwnRecord }))
   let result
   try {
     result = await runAssistantTool(core, params.name, params.arguments || {}, live)
