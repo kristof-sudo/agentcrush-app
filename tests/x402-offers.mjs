@@ -1,5 +1,5 @@
 /**
- * Every paid offer must tell a buyer what to send. The discovery library ignores
+ * Every paid offer must tell a buyer what to send, and fit into a response header. The discovery library ignores
  * field names it doesn't know, so a wrong name leaves the inputs empty without an error.
  *
  * Run: npm run test:offers
@@ -14,6 +14,9 @@ const table = source.match(/const ROUTES = (\{[\s\S]*?\n\})\n/)?.[1]
 assert.ok(table, 'the table of offers was not found in x402Gate.js')
 
 const KNOWN = new Set(['method', 'input', 'inputSchema', 'pathParams', 'pathParamsSchema', 'output'])
+// nginx allows 4,096 bytes for all response headers. The others take about 500, and the
+// price header also repeats the buyer's own address and query, so leave room for both.
+const MAX_HEADER = 3000
 const declared = []
 const routes = new Function('declareDiscoveryExtension', 'PAY_TO', `return ${table}`)((config) => {
   declared.push(config)
@@ -27,6 +30,20 @@ assert.equal(declared.length, paths.length)
 paths.forEach((path, i) => {
   const config = declared[i]
   for (const key of Object.keys(config)) assert.ok(KNOWN.has(key), `${path}: the library ignores "${key}"`)
+
+  const route = routes[path]
+  const quote = {
+    x402Version: 2,
+    error: 'Payment required',
+    resource: { url: `https://agentcrush.xyz${path}`, description: route.description, mimeType: route.mimeType },
+    accepts: [{
+      scheme: 'exact', network: 'eip155:8453', amount: '250000', asset: `0x${'0'.repeat(40)}`, payTo: `0x${'0'.repeat(40)}`,
+      maxTimeoutSeconds: 300, extra: { name: 'USD Coin', version: '2' },
+    }],
+    extensions: route.extensions,
+  }
+  const size = Buffer.from(JSON.stringify(quote)).toString('base64').length
+  assert.ok(size <= MAX_HEADER, `${path}: the price header has ${size} characters, more than ${MAX_HEADER}`)
 
   const { info, schema } = routes[path].extensions.bazaar
   const inPath = path.includes(':')
