@@ -62,21 +62,23 @@ const ASK = {
 const MAYBE_POST = [404, 405, 501]
 
 /**
- * Tries up to three of the host's offers and keeps the most telling answer. An offer is asked with the method
- * its listing names. If it names none, GET comes first, and POST only when the GET was refused: a POST could
- * start something on an address that doesn't ask for payment. The POST body is empty and carries no payment.
+ * Tries up to three of the host's offers and keeps the most telling answer. GET always comes first, because it
+ * can't start anything. A POST follows only if GET brought no price, and only where the listing says POST or, if it
+ * names no method, where the GET was refused. The POST body is empty and carries no payment.
  */
 export async function probeX402(service, opts) {
   const rank = [STATES.working, STATES.login, STATES.answers, STATES.limited, STATES.error, STATES.missing, STATES.unreachable]
   let best = null
   for (const [i, url] of service.probe_urls.slice(0, 3).entries()) {
     const listed = service.stats?.methods?.[i]
-    let r = await request(url, { ...(ASK[listed] || ASK.GET), ...opts })
-    if (!listed && MAYBE_POST.includes(r.status)) r = await request(url, { ...ASK.POST, ...opts })
-    const got = reading(isQuote(r) ? STATES.working : stateOf(r), r)
-    if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
-    // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
-    if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return best
+    for (const how of [ASK.GET, ASK.POST]) {
+      const r = await request(url, { ...how, ...opts })
+      const got = reading(isQuote(r) ? STATES.working : stateOf(r), r)
+      if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
+      // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
+      if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return best
+      if (listed ? listed !== 'POST' : !MAYBE_POST.includes(r.status)) break
+    }
   }
   return best
 }

@@ -137,7 +137,9 @@ assert.equal((await pay('/post-crash')).state, S.error)
   const asked = async (path, method) => { calls.length = 0; const r = await probe({ kind: 'x402', probe_urls: [base + path], stats: { methods: [method] } }, opts); return [r.state, ...calls] }
   for (const path of ['/page', '/401', '/403', '/402bad', '/400', '/500', '/429']) assert.deepEqual((await asked(path, null)).slice(1), ['GET'], path)
   for (const path of ['/404', '/405', '/501']) assert.deepEqual((await asked(path, null)).slice(1), ['GET', 'POST'], path)
-  assert.deepEqual(await asked('/post-only', 'POST'), [S.working, 'POST'])
+  assert.deepEqual(await asked('/post-only', 'POST'), [S.working, 'GET', 'POST'])
+  assert.deepEqual(await asked('/page', 'POST'), [S.answers, 'GET', 'POST'])
+  assert.deepEqual(await asked('/402', 'POST'), [S.working, 'GET'], 'GET brought the price, so no POST')
   assert.deepEqual(await asked('/post-only', 'GET'), [S.missing, 'GET'])
   assert.deepEqual([methodOf({ extensions: { bazaar: { info: { input: { method: 'post' } } } } }), methodOf({ accepts: [{ outputSchema: { input: { method: 'GET' } } }] }), methodOf({ accepts: [{}] }), methodOf({ extensions: { bazaar: { info: { input: { method: 'DELETE' } } } } })], ['POST', 'GET', null, null])
 }
