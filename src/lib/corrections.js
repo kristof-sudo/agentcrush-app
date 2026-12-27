@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'operational-days-2026',
+    title: 'Days since we listed an agent were shown as its days in operation',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The field operationalDays counted the days since we added an agent to our list. The field is meant for how long the agent has been in operation, which we do not know. We also marked this part of the answer as fully covered.',
+    affected: 'The answers of /api/public/trust. No score, rank or verdict used the number.',
+    change: 'operationalDays is now null, and operational_tenure says unavailable.',
+    record: null,
+  },
+  {
     id: 'paid-examples-real-agent-2026',
     title: 'Examples of our paid checks showed wrong facts about CrewAI',
     from: null,

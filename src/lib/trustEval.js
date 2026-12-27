@@ -32,7 +32,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
       id, handle, display_name, bio, primary_category, tier,
       github_pushed_at, github_checked_at, last_event_at, claim_status, verified,
       identity_type, payment_rails_supported, website_url, github_url,
-      x_handle, created_at, weekly_delta
+      x_handle, weekly_delta
     `)
     .eq('status', 'active')
 
@@ -138,7 +138,6 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     signals_total:       signalsTotal,
     score:               snap?.score ?? null,
     rank:                snap?.rank ?? null,
-    created_at:          agent.created_at ?? null,
     evaluated_at:        new Date().toISOString(),
     methodology_version: 'v1.0',
     methodology_url:     'https://agentcrush.xyz/methodology',
