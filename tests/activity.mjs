@@ -1,7 +1,7 @@
 /** Rules for src/lib/activity.js. No database.  node tests/activity.mjs */
 import assert from 'node:assert/strict'
 import { activityOf, recordedActivity, summarizeActivity, ACTIVITY_RULE } from '../src/lib/activity.js'
-import { decide, reasonCodes, decisionReason } from '../src/lib/verifyCounterparty.js'
+import { decide, reasonCodes, decisionReason } from '../src/lib/verdict.js'
 
 const now = Date.parse('2026-12-26T12:00:00Z')
 const ago = (days) => new Date(now - days * 86400000).toISOString()

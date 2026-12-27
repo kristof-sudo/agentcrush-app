@@ -18,7 +18,7 @@ const DISCOVERY = {
       url: 'https://agentcrush.xyz/api/agent/{handle}/deep-check',
       method: 'GET',
       description:
-        'The full background check for an AI agent before you hire or pay it: verdict (go/caution/no-go), risk flags, raw signals, 90-day daily record and on-chain proof. Free basic verdict at /api/trust/evaluate.',
+        'The full background check for an AI agent before you hire or pay it: verdict (proceed/caution/reject), risk flags, raw signals, 90-day daily record and on-chain proof. Free basic verdict at /api/trust/evaluate.',
       mimeType: 'application/json',
       accepts: [
         {

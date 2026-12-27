@@ -2,6 +2,7 @@ import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
 import { RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
+import { VERDICT_RULE } from '@/lib/verdict'
 
 export const dynamic = 'force-dynamic'
 
@@ -315,6 +316,14 @@ export default async function MethodologyHubPage() {
         <p className="mt-4 text-[15px] text-[#a3a9b8] leading-relaxed">
           Much of the work on AgentCrush is done by Claude, an AI model made by Anthropic, and Anthropic&apos;s products are ranked here. That is a conflict of interest. So a rank only ever comes from the formula above, and no AI model&apos;s opinion goes into it. The code is public, and you can recalculate any score yourself.
         </p>
+      </section>
+
+      <section id="verdict" className="mb-10 scroll-mt-24">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-2">Proceed, caution or reject</h2>
+        <p className="mb-3 text-[15px] text-[#a3a9b8] leading-relaxed">Every time we answer proceed, caution or reject, we use this one rule.</p>
+        <ul className="list-disc space-y-2 pl-5 text-[15px] text-[#a3a9b8] leading-relaxed">
+          {Object.entries(VERDICT_RULE).map(([key, text]) => <li key={key}>{text}</li>)}
+        </ul>
       </section>
 
       {/* Our own mistake, in the open */}
