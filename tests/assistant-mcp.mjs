@@ -146,6 +146,18 @@ try {
     assert.equal((await ask('nothing', null)).live_check, null)
     assert.equal((await ask('https://shared.example.com/x', facts)).live_check, null, 'our own entries come first')
   })
+  await test('the index-only address has the same four tools, but never names or makes a live check', async () => {
+    const path = `${ASSISTANT}/lookup`
+    const list = (await rpc(path, 'tools/list')).result.tools
+    assert.deepEqual(list.map((t) => t.name), tools.map((t) => t.name))
+    assert.ok(list.every((t) => t.annotations.openWorldHint === false && t.annotations.readOnlyHint === true))
+    const ask = async (handle) => (await rpc(path, 'tools/call', { name: 'verify_counterparty', arguments: { handle } })).result.structuredContent
+    const unknown = await ask('https://nobody.example.net/mcp')
+    assert.deepEqual([unknown.tracked, unknown.decision], [false, null])
+    assert.ok(!/live_check|contacted/.test(JSON.stringify([list, unknown])))
+    assert.equal((await ask(known)).handle, known)
+    assert.equal((await rpc(path, 'tools/call', { name: 'get_top_movers', arguments: {} })).error.code, -32602)
+  })
   await test('protocol 2026-07-28 works on both servers, next to the older versions', async () => {
     for (const [path, count] of [[ASSISTANT, 4], ['/api/mcp/v1', 14]]) {
       const found = await modern(path, 'server/discover')

@@ -1401,7 +1401,7 @@ async function handlePost(request) {
   }
 
   // /api/mcp/assistant (the store-listed plugin) runs on this same handler; count its traffic separately.
-  const surface = new URL(request.url).pathname === '/api/mcp/assistant' ? '/api/mcp/assistant' : '/api/mcp/v1'
+  const surface = new URL(request.url).pathname.startsWith('/api/mcp/assistant') ? '/api/mcp/assistant' : '/api/mcp/v1'
 
   switch (method) {
     case 'initialize':
