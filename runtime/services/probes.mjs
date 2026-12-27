@@ -1,15 +1,25 @@
 /**
  * The checks. Both are free, read-only and need no account:
- *   mcp   the protocol's own handshake ("initialize"). Runs no tool.
+ *   mcp   the protocol's own handshake ("initialize"), or "server/discover", which replaced it in the
+ *         version of 2026-07-28. Runs no tool.
  *   x402  asks for the price of an offer. Nothing is paid.
  */
 import { REASONS, STATES } from '../../src/lib/serviceRecord.js'
 import { request } from './http.mjs'
 
-const INIT = JSON.stringify({
-  jsonrpc: '2.0', id: 1, method: 'initialize',
-  params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'agentcrush-check', version: '1.0.0' } },
-})
+const CLIENT = { name: 'agentcrush-check', version: '1.0.0' }
+const JSON_OR_STREAM = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }
+const HELLO = {
+  headers: JSON_OR_STREAM,
+  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: CLIENT } }),
+}
+export const DISCOVER = {
+  headers: { ...JSON_OR_STREAM, 'mcp-protocol-version': '2026-07-28', 'mcp-method': 'server/discover' },
+  body: JSON.stringify({
+    jsonrpc: '2.0', id: 1, method: 'server/discover',
+    params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientInfo': CLIENT, 'io.modelcontextprotocol/clientCapabilities': {} } },
+  }),
+}
 
 /** Outcome of any HTTP answer that is not a success in the service's own protocol. */
 export function stateOf(r) {
@@ -31,6 +41,7 @@ function messages(r) {
   return parts.flatMap((p) => { try { const j = JSON.parse(p); return Array.isArray(j) ? j : [j] } catch { return [] } })
 }
 const isHandshake = (m) => m?.id === 1 && typeof m?.result?.protocolVersion === 'string' && typeof m.result.serverInfo === 'object'
+export const isDiscovery = (m) => m?.id === 1 && Array.isArray(m?.result?.supportedVersions)
 
 export async function probeMcp(service, opts) {
   const url = service.probe_urls[0]
@@ -39,12 +50,15 @@ export async function probeMcp(service, opts) {
     const ok = r.status === 200 && /text\/event-stream/i.test(r.headers['content-type'] || '') && /event:\s*endpoint/.test(r.body)
     return reading(ok ? STATES.working : stateOf(r), r)
   }
-  const r = await request(url, {
-    method: 'POST', body: INIT,
-    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-    until: (t) => /"result"|"error"/.test(t) && /\n\r?\n/.test(t), ...opts,
-  })
-  return reading(r.status >= 200 && r.status < 300 && messages(r).some(isHandshake) ? STATES.working : stateOf(r), r)
+  const ask = async (how, isAnswer) => {
+    const r = await request(url, { method: 'POST', ...how, until: (t) => /"result"|"error"/.test(t) && /\n\r?\n/.test(t), ...opts })
+    return reading(r.status >= 200 && r.status < 300 && messages(r).some(isAnswer) ? STATES.working : stateOf(r), r)
+  }
+  const first = await ask(HELLO, isHandshake)
+  if (![STATES.answers, STATES.missing, STATES.error].includes(first.state)) return first
+  // A server that speaks only the new version refuses the old handshake.
+  const second = await ask(DISCOVER, isDiscovery)
+  return [STATES.working, STATES.login].includes(second.state) ? second : first
 }
 
 export function isQuote(r) {

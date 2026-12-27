@@ -65,6 +65,17 @@ const server = http.createServer((q, s) => {
   if (p === '/402bad') return send(402, '{"message":"pay up"}')
   if (p === '/post-only') return q.method === 'POST' ? send(402, JSON.stringify(quote)) : send(404, '')
   if (p === '/post-crash') return q.method === 'POST' ? send(500, '') : send(404, '')
+  if (p === '/new-only' || p === '/new-login') {
+    let text = ''
+    q.on('data', (d) => { text += d }).on('end', () => {
+      const m = JSON.parse(text), h = q.headers
+      const ok = m.method === 'server/discover' && h['mcp-method'] === m.method && h['mcp-protocol-version'] === '2026-07-28' && m.params._meta['io.modelcontextprotocol/protocolVersion'] === '2026-07-28'
+      if (!ok) return send(400, JSON.stringify({ jsonrpc: '2.0', id: m.id, error: { code: -32020, message: 'Header mismatch' } }))
+      if (p === '/new-login') return send(401, '')
+      send(200, JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { resultType: 'complete', supportedVersions: ['2026-07-28'], capabilities: { tools: {} } } }))
+    })
+    return
+  }
   if (p === '/flaky') return ++flaky === 1 ? send(503, '') : send(200, hello(1))
   if (p === '/slow') { most = Math.max(most, ++inside); return setTimeout(() => { inside--; send(200, hello(1)) }, 20) }
   if (/^\/\d{3}$/.test(p)) return send(Number(p.slice(1)), '')
@@ -117,6 +128,9 @@ for (const path of ['/silent', '/stalls', '/late']) {
   assert(r.ms < 600, `name lookup took ${r.ms} ms`)
   dns.close()
 }
+// servers of the protocol version of 2026-07-28 know no handshake
+assert.deepEqual([(await mcp('/new-only')).state, (await mcp('/new-login')).state], [S.working, S.login])
+for (const [path, n] of [['/json', 1], ['/401', 1], ['/429', 1], ['/404', 2]]) { calls.length = 0; await mcp(path); assert.equal(calls.length, n, path) }
 assert.equal((await mcp('/reset')).reason, R.reset)
 // Node's own TLS errors carry a text in `reason`; only our numbers may reach the record
 assert.equal((await request(base.replace('http:', 'https:'), opts)).reason, R.tls)
