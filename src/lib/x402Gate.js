@@ -44,8 +44,8 @@ const ROUTES = {
         tags: ['ai-agents', 'oracle', 'attestation', 'resolution', 'trust', 'kya'],
         ...declareDiscoveryExtension({
           method: 'GET',
-          queryParams: { metric: 'liveness', handle: 'crewai' },
-          queryParamsSchema: {
+          input: { metric: 'liveness', handle: 'crewai' },
+          inputSchema: {
             properties: {
               metric: { type: 'string', description: 'One of: liveness, tier, ghost_index' },
               handle: { type: 'string', description: 'Agent handle (required for liveness/tier)' },
@@ -231,8 +231,8 @@ const ROUTES = {
         tags: ['ai-agents', 'trust', 'verification', 'analytics', 'risk', 'kya'],
         ...declareDiscoveryExtension({
           method: 'GET',
-          queryParams: { handle: 'autogpt' },
-          queryParamsSchema: {
+          input: { handle: 'autogpt' },
+          inputSchema: {
             properties: { handle: { type: 'string', description: 'Agent handle slug (e.g. "autogpt", "devin", "cursor")' } },
             required: ['handle'],
           },
@@ -284,8 +284,8 @@ const ROUTES = {
         tags: ['ai-agents', 'discovery', 'counterparty', 'trust', 'x402', 'kya'],
         ...declareDiscoveryExtension({
           method: 'GET',
-          queryParams: { q: 'wallet risk scoring', rails: 'x402', alive: 'true' },
-          queryParamsSchema: {
+          input: { q: 'wallet risk scoring', rails: 'x402', alive: 'true' },
+          inputSchema: {
             properties: {
               q: { type: 'string', description: 'Capability keyword (required), e.g. "trading", "risk scoring", "code review"' },
               category: { type: 'string', description: 'developer | tokenized | service | model_family | mcp_server' },
