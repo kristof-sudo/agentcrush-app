@@ -1064,7 +1064,7 @@ export default async function AgentPage({ params }) {
   const category = agent.primary_category ? String(agent.primary_category).replace(/_/g, ' ') : 'agent'
   // a rank held for a few days under a new rule says little, so say how active it was instead
   const trackRecord = comparableRecent.length < 7
-    ? (recentObserved ? `Active on ${recentActive} of the last ${recentObserved} recorded days.` : 'Not enough history to judge yet.')
+    ? (recentObserved >= 7 ? `Active on ${recentActive} of the last ${recentObserved} recorded days.` : 'Not enough history to judge yet.')
     : bestRank == null ? 'Not enough history to judge yet.'
       : bestRank === worstRank ? `Held #${bestRank} every day of the last ${comparableRecent.length} days.`
         : `Ranked between #${bestRank} and #${worstRank} over the last ${comparableRecent.length} days.`
