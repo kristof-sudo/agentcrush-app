@@ -197,6 +197,14 @@ export const ASSISTANT_TOOLS = [
   },
 ].map((t) => ({ ...t, annotations: { title: t.title, ...t.annotations } })) // some stores read the title only from here
 
+/** The same tools without the look from outside. */
+export const INDEX_ONLY_TOOLS = ASSISTANT_TOOLS.map((t) => (t.name !== 'verify_counterparty' ? t : {
+  ...t,
+  description: 'Looks up one AI agent or tool server (MCP server) in the AgentCrush index and returns proceed, caution or reject with the reason, whether it has shown public activity in the last 30 days (or unknown), and a short track record. Use when the user asks whether a named agent or MCP server is active or reliable, or wants it checked before using or paying it. For anything AgentCrush does not track it returns tracked: false. It reads only that index and contacts nothing else.',
+  annotations: { ...t.annotations, openWorldHint: false },
+  outputSchema: { ...t.outputSchema, properties: INDEX_OUTPUT },
+}))
+
 export const ASSISTANT_INSTRUCTIONS =
   'AgentCrush is the background check for AI agents. It looks up AI agents and tool servers (MCP servers) in its own index: recent activity, the record over time, and a proceed / caution / reject result with the reason. Read-only, no sign-in. A result describes observed public signals; it is not a guarantee. tracked: false means unknown, not bad.'
 
@@ -206,9 +214,9 @@ const UNKNOWN = 'This one is not in the AgentCrush index, so there is no verdict
 
 /**
  * @param core (toolName, args) => result object of the /api/mcp/v1 tool; throws when the call itself failed
- * @param live (text) => liveCheck() result or null, for what we don't track
+ * @param live (text) => liveCheck() result or null, for what we don't track; left out = nothing outside is contacted
  */
-export async function runAssistantTool(core, name, args = {}, live = async () => null) {
+export async function runAssistantTool(core, name, args = {}, live) {
   switch (name) {
     case 'verify_counterparty': return check(core, args.handle, live)
     case 'compare_agents': return compare(core, args.handles)
