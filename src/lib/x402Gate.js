@@ -21,6 +21,8 @@ const resourceServer = new x402ResourceServer(cdpClient)
 resourceServer.register('eip155:8453', new ExactEvmScheme())
 resourceServer.registerExtension(bazaarResourceServerExtension)
 
+// The whole offer travels in one response header, and nginx refuses more than 4 KB of headers with a 502.
+// `npm run test:offers` keeps every offer small enough.
 // Example answers below never name a real agent: a buyer would read the made-up values as facts about it.
 const PAY_TO = '0x58e632Fa698383820FFC22156352C9836790E2c0'
 
@@ -275,7 +277,7 @@ const ROUTES = {
       },
     ],
     description:
-      'Agent Discovery: ranked shortlist of AI agents that match X, with evidence to check before you pay. Filters by capability keyword, category, payment rails (x402/MCP/ERC-8004), liveness (30-day Ghost Index rule), and evidence tier. Each candidate includes trust tier, liveness verdict, verified payment rails, scores, and endpoints. Top-3 preview free at /api/agents/find.',
+      'Agent search: a ranked shortlist of up to 50 AI agents for a job, each with activity, evidence tier, payment rails and scores. Top 3 free at /api/agents/find.',
     mimeType: 'application/json',
     extensions: {
       bazaar: {
@@ -287,19 +289,18 @@ const ROUTES = {
           input: { q: 'wallet risk scoring', rails: 'x402', alive: 'true' },
           inputSchema: {
             properties: {
-              q: { type: 'string', description: 'Capability keyword (required), e.g. "trading", "risk scoring", "code review"' },
+              q: { type: 'string', description: 'The job, e.g. "code review"' },
               category: { type: 'string', description: 'developer | tokenized | service | model_family | mcp_server' },
-              rails: { type: 'string', description: 'Payment rail filter, e.g. "x402"' },
-              alive: { type: 'string', description: '"true" = only agents alive per the 30-day liveness rule' },
-              min_tier: { type: 'string', description: '"evidence_ranked" = exclude indexed-only agents' },
-              limit: { type: 'string', description: 'Max candidates, 1-50 (default 25)' },
+              rails: { type: 'string', description: 'Payment rail, e.g. "x402"' },
+              alive: { type: 'string', description: '"true" = active in the last 30 days' },
+              min_tier: { type: 'string', description: '"evidence_ranked" = only agents with evidence' },
+              limit: { type: 'string', description: '1-50, default 25' },
             },
             required: ['q'],
           },
           output: {
             example: {
               query: 'wallet risk scoring',
-              filters: { category: null, rails: 'x402', alive: true, min_tier: null },
               total_matches: 7,
               tier: 'full',
               candidates: [
@@ -307,17 +308,13 @@ const ROUTES = {
                   rank: 1,
                   handle: 'example-agent',
                   name: 'Example Agent',
-                  primary_category: 'service',
                   tier: 'evidence_ranked',
                   verified: false,
                   liveness: 'alive',
                   payment_rails: [{ rail: 'x402', status: 'verified', evidence_tier: 'verified_api' }],
                   scores: { visibility: 80, reputation: 62, weekly_delta: 3 },
-                  profile_url: 'https://agentcrush.xyz/agent/example-agent',
-                  trust_eval_url: 'https://agentcrush.xyz/api/trust/evaluate?handle=example-agent',
                 },
               ],
-              methodology_url: 'https://agentcrush.xyz/methodology',
             },
           },
         }).bazaar,
