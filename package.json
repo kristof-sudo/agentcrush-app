@@ -11,7 +11,7 @@
     "test:rules": "node tests/verdict.mjs && node tests/activity.mjs && node tests/scoring-rules.mjs",
     "test:services": "node tests/services.mjs",
     "test:plugin": "node tools/build-plugin.mjs --check && node tests/assistant-mcp.mjs",
-    "test:check": "node tests/live-check.mjs",
+    "test:check": "node tests/live-check.mjs && node tests/tool-list.mjs",
     "build:plugin": "node tools/build-plugin.mjs",
     "create-wallet": "node scripts/cdp-create-server-wallet.mjs",
     "create-buyer-wallet": "node scripts/cdp-create-buyer-wallet.mjs",
