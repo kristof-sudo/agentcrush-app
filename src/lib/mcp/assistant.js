@@ -166,7 +166,7 @@ export const ASSISTANT_TOOLS = [
       required: ['tracked', 'handle'],
     },
   },
-]
+].map((t) => ({ ...t, annotations: { title: t.title, ...t.annotations } })) // some stores read the title only from here
 
 export const ASSISTANT_INSTRUCTIONS =
   'AgentCrush is the background check for AI agents. It looks up AI agents and tool servers (MCP servers) in its own index: recent activity, the record over time, and a proceed / caution / reject result with the reason. Read-only, no sign-in. A result describes observed public signals; it is not a guarantee. tracked: false means unknown, not bad.'

@@ -82,6 +82,7 @@ try {
     assert.deepEqual(tools.map((t) => t.name).sort(), Object.keys(SAMPLE).sort())
     for (const t of tools) {
       assert.ok(t.title)
+      assert.equal(t.annotations.title, t.title)
       for (const h of ['readOnlyHint', 'destructiveHint', 'openWorldHint']) assert.equal(typeof t.annotations[h], 'boolean', `${t.name}.${h}`)
     }
   })
