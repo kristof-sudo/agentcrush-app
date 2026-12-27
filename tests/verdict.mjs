@@ -14,17 +14,20 @@ is({ alive: false }, 'caution')
 is({ tier: 'indexed' }, 'caution')
 is({ tier: null, alive: null }, 'caution')
 is({ walletBinding: 'mismatch' }, 'caution')
+is({ repoArchived: true }, 'caution') // even with a push in the last 30 days
+is({ repoArchived: false }, 'proceed')
+is({ repoArchived: null }, 'proceed')
 is({ tier: 'archived' }, 'reject')
 // a confirmed owner never changes the verdict
 for (const tier of ['evidence_ranked', 'indexed', 'archived']) for (const alive of [true, false, null])
   assert.equal(decide({ tier, alive, verified: true }), decide({ tier, alive, verified: false }))
 
 // every caution names a reason, and proceed states its limits
-for (const change of [{ alive: null }, { alive: false }, { tier: 'indexed' }, { walletBinding: 'mismatch' }]) {
+for (const change of [{ alive: null }, { alive: false }, { tier: 'indexed' }, { walletBinding: 'mismatch' }, { repoArchived: true }]) {
   const v = verdictFor({ ...good, verified: true, ...change })
   assert.equal(v.reason_codes.length, 1)
   assert.ok(v.reason.length > 'Use caution: .'.length)
 }
 assert.match(verdictFor(good).reason, /not tested whether it can do the job/)
-assert.match(verdictFor(good).reason, /not confirmed who is behind it/)
+assert.match(verdictFor(good).reason, /owner has not confirmed the profile/)
 console.log('verdict: all checks passed')

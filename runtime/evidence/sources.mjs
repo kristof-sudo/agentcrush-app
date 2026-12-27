@@ -8,7 +8,7 @@
  *   OSV       known security problems, and which of them affect the newest version
  *
  * Every part is null when it could not be read. null means "unknown" and never "none".
- * The parse* functions are pure; tests/evidence.mjs covers them.
+ * The parse* functions are pure; tests/evidence-sources.mjs covers them.
  */
 
 export const ISSUE_WINDOW = { fromDays: 120, toDays: 30, answerDays: 14, sample: 50 }

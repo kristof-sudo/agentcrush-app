@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'archived-projects-proceed-2026',
+    title: 'We said "proceed" for a project its makers had archived',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'GitHub says when the makers of a project have archived it, which means they no longer work on it. We read that flag but did not use it. NVIDIA NeMo-Agent-Toolkit got a proceed on 27 December although its repository was archived. Other archived projects, such as AutoGen, got caution for being inactive, but we did not say that they were archived.',
+    affected: 'The verdict in all our checks and on the agent pages. We did not check past days, so other archived projects may have had a proceed before.',
+    change: 'An archived repository now means caution, never proceed, and the answer says so. We read the flag from GitHub again for every project we watch.',
+    record: null,
+  },
+  {
     id: 'paid-history-one-day-2026',
     title: 'The paid 30-day history held only one day',
     from: null,

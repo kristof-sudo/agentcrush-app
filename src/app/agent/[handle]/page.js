@@ -1,3 +1,4 @@
+import { archivedByMakers, evidenceOf } from '@/lib/evidence'
 import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
@@ -1054,14 +1055,19 @@ export default async function AgentPage({ params }) {
   const recentRanks = comparableRecent.map((r) => r.rank).filter((r) => r != null)
   const fmtDay = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
   const lastSignal = activity.last_signal_at ? activity.last_signal_at.slice(0, 10) : null
+  const [walletBinding, evidence] = await Promise.all([
+    walletBindingOf(createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ), agent.id),
+    evidenceOf(agent),
+  ])
   const { decision, reason: verdictReason } = verdictFor({
     tier: agent.tier,
     verified: agent.verified === true,
     alive: activity.active,
-    walletBinding: await walletBindingOf(createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    ), agent.id),
+    walletBinding,
+    repoArchived: archivedByMakers(evidence),
   })
   const VERDICT = {
     proceed: { label: 'Proceed', color: '#4cc38a' },

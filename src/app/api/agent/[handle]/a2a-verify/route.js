@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { trackHit } from '@/lib/telemetry'
+import { archivedByMakers, evidenceOf } from '@/lib/evidence'
 import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import { CORS_HEADERS, corsPreflight } from '@/lib/api-response'
 import { activityOf } from '@/lib/activity'
@@ -72,8 +73,8 @@ export async function GET(req, context) {
   const tier     = agent.tier ?? null
   const verified = agent.verified === true
   const { active: alive } = activityOf(agent)
-  const walletBinding = await walletBindingOf(supabase, agent.id)
-  const { decision, reason, reason_codes } = verdictFor({ tier, verified, alive, walletBinding })
+  const [walletBinding, evidence] = await Promise.all([walletBindingOf(supabase, agent.id), evidenceOf(agent)])
+  const { decision, reason, reason_codes } = verdictFor({ tier, verified, alive, walletBinding, repoArchived: archivedByMakers(evidence) })
 
   // Log interaction — non-fatal if it fails
   try {
