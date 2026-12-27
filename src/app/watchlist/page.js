@@ -9,7 +9,7 @@ export const metadata = {
   },
   openGraph: {
     title: 'My Watchlist — AgentCrush',
-    description: 'Track AI agents you depend on. Get rank moves, ghost alerts, and resurrections as a personalized feed.',
+    description: 'Track AI agents you depend on. Get rank moves and ghost alerts as a personalized feed.',
     url: 'https://agentcrush.xyz/watchlist',
     siteName: 'AgentCrush',
     type: 'website',
@@ -18,7 +18,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'My Watchlist',
-    description: 'Track AI agents you depend on. Get rank moves, ghost alerts, and resurrections as a personalized feed.',
+    description: 'Track AI agents you depend on. Get rank moves and ghost alerts as a personalized feed.',
     images: ['https://agentcrush.xyz/og/watchlist.png'],
   },
 }

@@ -6,28 +6,31 @@
  *   alive          activityOf(agent).active: true, false, or null for unknown
  *   verified       owner has proven control. Reported, never required.
  *   walletBinding  'match' | 'mismatch' | null (no data), see walletBindingOf()
+ *   repoArchived   its makers archived the code repository: true, false, or null for unknown (evidence.js)
  *
  * Missing evidence and silence are caution, never reject: a finished tool can be quiet
- * for a month and still work. We don't test agents, so no verdict says "can do the job".
+ * for a month and still work. An archived repository is caution as well, because a project can
+ * move or go on as a hosted service. We don't test agents, so no verdict says "can do the job".
  */
 
 export const VERDICT_RULE = {
-  proceed: 'Proceed: enough measured evidence, a public activity signal in the last 30 days, and no payment address mismatch.',
-  caution: 'Caution: evidence is missing, there was no activity in the last 30 days, activity is unknown, or the payment address does not match.',
+  proceed: 'Proceed: enough measured evidence, a public activity signal in the last 30 days, no payment address mismatch, and no sign that its makers have archived the code repository.',
+  caution: 'Caution: evidence is missing, there was no activity in the last 30 days, activity is unknown, its makers have archived the code repository, or the payment address does not match.',
   reject: 'Reject: we have archived the agent.',
   limits: 'No verdict means that we tested the agent. We don’t run test jobs, and we say when the owner is not confirmed.',
 }
 
-export function decide({ tier, alive, walletBinding = null }) {
+export function decide({ tier, alive, walletBinding = null, repoArchived = null }) {
   if (tier === 'archived') return 'reject'
   // A separate treasury address can be legitimate, but the payer should know before funds move.
-  return tier === 'evidence_ranked' && alive === true && walletBinding !== 'mismatch' ? 'proceed' : 'caution'
+  return tier === 'evidence_ranked' && alive === true && walletBinding !== 'mismatch' && repoArchived !== true ? 'proceed' : 'caution'
 }
 
 /** Machine-readable codes, so callers can branch without parsing prose. */
-export function reasonCodes({ tier, verified, alive, walletBinding = null }) {
+export function reasonCodes({ tier, verified, alive, walletBinding = null, repoArchived = null }) {
   const codes = []
   if (tier === 'archived') codes.push('archived')
+  if (repoArchived === true) codes.push('repository_archived')
   if (alive === false) codes.push('not_alive')
   if (alive === null) codes.push('activity_unknown')
   if (!verified) codes.push('unverified')
@@ -36,12 +39,12 @@ export function reasonCodes({ tier, verified, alive, walletBinding = null }) {
   return codes
 }
 
-export function decisionReason({ decision, tier, verified, alive, walletBinding = null }) {
+export function decisionReason({ decision, tier, verified, alive, walletBinding = null, repoArchived = null }) {
   if (decision === 'reject') return 'We have archived this agent.'
   if (decision === 'proceed') {
     return [
       'It has enough measured public evidence and was active in the last 30 days. We have not tested whether it can do the job.',
-      verified ? 'The owner has proven control of the profile.' : 'We have not confirmed who is behind it.',
+      verified ? 'The owner has proven control of the profile.' : 'Its owner has not confirmed the profile with us.',
       walletBinding === 'match'
         ? 'Its advertised payment address matches its on-chain registration.'
         : 'Before a large payment, confirm the address through its official channels.',
@@ -49,10 +52,11 @@ export function decisionReason({ decision, tier, verified, alive, walletBinding 
   }
   const parts = []
   if (walletBinding === 'mismatch') parts.push('its advertised payment address differs from the owner registered on-chain, so confirm the address before you pay')
+  if (repoArchived === true) parts.push('its makers have archived its code repository, so expect no updates or security fixes there')
   if (alive === null) parts.push('we hold no current activity signal for it, so we cannot say whether it is active')
   if (alive === false) parts.push('it showed no public activity in the last 30 days')
-  if (tier !== 'evidence_ranked') parts.push('we have not measured enough evidence about it')
-  if (!verified) parts.push('we have not confirmed who is behind it')
+  if (tier !== 'evidence_ranked') parts.push('we do not yet hold enough kinds of measured evidence for a proceed')
+  if (!verified) parts.push('its owner has not confirmed the profile with us')
   return `Use caution: ${parts.join('; ')}.`
 }
 

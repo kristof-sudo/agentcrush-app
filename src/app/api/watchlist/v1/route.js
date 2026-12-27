@@ -13,6 +13,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { NOT_REPORTED, reportedOnly } from '@/lib/changes'
 import { trackHit } from '@/lib/telemetry'
 import { activityOf } from '@/lib/activity'
 
@@ -62,9 +63,9 @@ export async function GET(req) {
         .select('handle, display_name, tier, primary_category, github_url, last_event_at, github_pushed_at, github_checked_at')
         .eq('status', 'active')
         .in('handle', handles),
-      client
+      reportedOnly(client
         .from('changes_today_v1')
-        .select('change_type, handle, display_name, primary_category, tier, detail, happened_at')
+        .select('change_type, handle, display_name, primary_category, tier, detail, happened_at'))
         .in('handle', handles)
         .gte('happened_at', since)
         .order('happened_at', { ascending: false })
@@ -105,6 +106,7 @@ export async function GET(req) {
         agents,
         unknown_handles,
         changes,
+        not_reported: NOT_REPORTED,
         feed_url: `https://agentcrush.xyz/api/watchlist/feed.xml?handles=${handles.join(',')}`,
         watchlist_url: 'https://agentcrush.xyz/watchlist',
         methodology: 'https://agentcrush.xyz/methodology',

@@ -1,3 +1,4 @@
+import { archivedByMakers, evidenceOf } from '@/lib/evidence'
 import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import Link from 'next/link'
 import { createClient } from '@supabase/supabase-js'
@@ -263,6 +264,21 @@ function buildAlternativeAgents(ecosystemConnections, fallbackAgents) {
   }
 
   return items
+}
+
+/** Rows of the yearly section. A fact we could not read has no row. */
+function yearRows({ upkeep: u, security }) {
+  return [
+    { label: 'Code changes', value: u.months_with_code_changes === null ? null : `In ${u.months_with_code_changes} of ${u.months_looked_at} months` },
+    { label: 'Releases', value: u.releases_last_12_months === null ? null : `${u.releases_is_minimum ? 'At least ' : ''}${u.releases_last_12_months.toLocaleString('en-US')}` },
+    { label: 'Owner’s web domain', value: u.owner_domain_verified_by_github ? 'Verified by GitHub' : null },
+    ...security.map((p) => ({
+      label: `Security, ${p.name} ${p.version}`,
+      value: p.listed_as_malicious ? 'Listed as malicious (OSV)'
+        : p.known_problems_in_version ? `${p.known_problems_in_version} known problem${p.known_problems_in_version === 1 ? '' : 's'}${p.worst ? `, worst: ${p.worst}` : ''} (OSV)`
+          : 'No known problem (OSV)',
+    })),
+  ]
 }
 
 function sentenceCase(value) {
@@ -1054,14 +1070,19 @@ export default async function AgentPage({ params }) {
   const recentRanks = comparableRecent.map((r) => r.rank).filter((r) => r != null)
   const fmtDay = (d) => d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
   const lastSignal = activity.last_signal_at ? activity.last_signal_at.slice(0, 10) : null
+  const [walletBinding, evidence] = await Promise.all([
+    walletBindingOf(createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    ), agent.id),
+    evidenceOf(agent),
+  ])
   const { decision, reason: verdictReason } = verdictFor({
     tier: agent.tier,
     verified: agent.verified === true,
     alive: activity.active,
-    walletBinding: await walletBindingOf(createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    ), agent.id),
+    walletBinding,
+    repoArchived: archivedByMakers(evidence),
   })
   const VERDICT = {
     proceed: { label: 'Proceed', color: '#4cc38a' },
@@ -1212,6 +1233,19 @@ export default async function AgentPage({ params }) {
             </div>
           )}
         </Section>
+
+        {evidence?.upkeep && (
+          <Section
+            title="The last 12 months"
+            aside={<Link href="/methodology#facts" className="text-[13px] text-[#7a8296] underline decoration-white/20 underline-offset-2 hover:text-[#a3a9b8]">Where this comes from</Link>}
+          >
+            <KV rows={yearRows(evidence)} />
+            <p className="mt-4 text-[13px] leading-relaxed text-[#7a8296]">
+              Read on {fmtDay(evidence.upkeep.read_on)}. These facts show upkeep, not quality.
+              {evidence.upkeep.repository_shared_with_other_entries ? ' Other entries share this repository, so they describe all of them together.' : ''}
+            </p>
+          </Section>
+        )}
 
         {useCases.length > 0 && (
           <Section title="What it’s for">

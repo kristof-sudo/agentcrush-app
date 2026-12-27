@@ -4,6 +4,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { reportedOnly } from '@/lib/changes'
 
 export const runtime = 'nodejs'
 export const revalidate = 3600
@@ -14,7 +15,6 @@ const LABEL = {
   new_agent: '+ Newly indexed',
   tier_promotion: '★ Promoted to evidence-ranked',
   died: '✝ Went ghost',
-  resurrected: '↻ Resurrected',
 }
 
 function esc(s) {
@@ -34,8 +34,6 @@ function describe(row) {
       return 'promoted to evidence-ranked'
     case 'died':
       return 'no public signal for 30 days — moved to ghost'
-    case 'resurrected':
-      return 'first public signal after 30+ days of silence'
     default:
       return row.change_type
   }
@@ -49,9 +47,9 @@ export async function GET() {
   if (sbUrl && sbKey) {
     try {
       const supabase = createClient(sbUrl, sbKey)
-      const { data } = await supabase
+      const { data } = await reportedOnly(supabase
         .from('changes_today_v1')
-        .select('change_type, handle, display_name, detail, primary_category, happened_at')
+        .select('change_type, handle, display_name, detail, primary_category, happened_at'))
         .order('happened_at', { ascending: false })
         .limit(100)
       rows = data || []
@@ -80,7 +78,7 @@ export async function GET() {
   <channel>
     <title>AgentCrush — What Changed</title>
     <link>https://agentcrush.xyz/changes</link>
-    <description>Daily diff of the AgentCrush index: rank movers, new agents, tier promotions, deaths and resurrections.</description>
+    <description>Daily diff of the AgentCrush index: rank movers, new agents, tier promotions and deaths.</description>
     <language>en-us</language>
     <atom:link href="https://agentcrush.xyz/changes.xml" rel="self" type="application/rss+xml" />
     ${items}

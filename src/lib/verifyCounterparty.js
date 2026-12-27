@@ -1,4 +1,5 @@
 import { activityOf } from './activity.js'
+import { archivedByMakers, evidenceOf } from './evidence.js'
 import { verdictFor, walletBindingOf } from './verdict.js'
 
 /**
@@ -30,7 +31,7 @@ export async function verifyCounterparty(supabase, rawHandle) {
 
   const { data: agent, error: agentErr } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, last_event_at')
+    .select('id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, github_stars_live, last_event_at')
     .eq('status', 'active')
     .ilike('handle', handle)
     .maybeSingle()
@@ -50,12 +51,13 @@ export async function verifyCounterparty(supabase, rawHandle) {
   const verified = agent.verified === true
   const { active: alive, last_signal_at: lastSignalAt } = activityOf(agent)
 
-  const walletBinding = await walletBindingOf(supabase, agent.id)
+  const [walletBinding, evidence] = await Promise.all([walletBindingOf(supabase, agent.id), evidenceOf(agent)])
 
   return {
     handle: agent.handle,
     name: agent.display_name || agent.handle,
-    ...verdictFor({ tier, verified, alive, walletBinding }),
+    ...verdictFor({ tier, verified, alive, walletBinding, repoArchived: archivedByMakers(evidence) }),
+    evidence,
     wallet_binding: walletBinding,
     trust: { score, tier, verified, rank: ranking?.global_rank ?? null },
     liveness: { alive, last_code_or_event_signal_at: lastSignalAt },

@@ -3,6 +3,42 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'log-retention-2026',
+    title: 'Our privacy page said that all server logs are deleted after 14 days',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'The 14 days were true for our web server logs, within a day. Our system and security logs can also hold IP addresses, and we keep them for up to about five weeks. From 18 August to 26 December 2026, a debug line in our payment code wrote the IP address, path and user-agent of visitors to the system log. The page also did not say that we stored a hashed form of the IP address with feedback.',
+    affected: 'The page /privacy.',
+    change: 'The page now gives the real periods. The debug line was removed on 26 December, and its old lines disappear with the log by the end of January 2027. We no longer store the hashed IP address with new feedback.',
+    record: null,
+  },
+  {
+    id: 'resurrected-agents-2026',
+    title: 'Agents were listed as "resurrected" that had not come back',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'Our changes feed called an agent "resurrected" when we recorded something about it after 30 days without a record. On 27 December we began to read the repositories of about 100 agents again after a long gap on our side, and the feed said that all of them had come back. Many were never silent, CrewAI and LangChain among them. Before that day the same rule also listed quiet projects as returned, for example because they had gained a GitHub star.',
+    affected: '/changes, /changes.xml, /api/changes/v1 and the watchlist feeds. No score, rank or verdict used it.',
+    change: 'We no longer report agents as resurrected. A gap in our own reading no longer counts as news about an agent.',
+    record: null,
+  },
+  {
+    id: 'archived-projects-proceed-2026',
+    title: 'We said "proceed" for a project its makers had archived',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-27',
+    wrong:
+      'GitHub says when the makers of a project have archived it, which means they no longer work on it. We read that flag but did not use it. NVIDIA NeMo-Agent-Toolkit got a proceed on 27 December although its repository was archived. Other archived projects, such as AutoGen, got caution for being inactive, but we did not say that they were archived.',
+    affected: 'The verdict in all our checks and on the agent pages. We did not check past days, so other archived projects may have had a proceed before.',
+    change: 'An archived repository now means caution, never proceed, and the answer says so. We read the flag from GitHub again for every project we watch.',
+    record: null,
+  },
+  {
     id: 'paid-history-one-day-2026',
     title: 'The paid 30-day history held only one day',
     from: null,

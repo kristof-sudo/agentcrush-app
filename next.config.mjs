@@ -20,6 +20,9 @@ const nextConfig = {
   async rewrites() {
     return [
       { source: '/.well-known/x402.json', destination: '/.well-known/x402' },
+      // Where agents look for an API description first. Served in place, because not every client follows a redirect.
+      { source: '/openapi.json', destination: '/api/openapi.json' },
+      { source: '/.well-known/openapi.json', destination: '/api/openapi.json' },
       {
         source: '/embed/:handle.svg',
         destination: '/embed/:handle',
