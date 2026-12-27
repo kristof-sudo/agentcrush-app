@@ -13,7 +13,6 @@
  *   5. x402 paywall alive — flagship gated endpoint answers 402 with a quote (born 2026-07-02:
  *      the CDP key rotation left Vercel without facilitator credentials and every paid
  *      endpoint 500'd for 2+ days; telemetry showed it only as gated_402 dropping to 0)
- *   6. Paid conversion (wake-up trigger T1) — the one signal worth a same-day ping
  *
  * Daily VPS timer ~07:00 UTC. Sends only via runtime/telegram-sender.mjs (private to Kris).
  */
@@ -98,14 +97,8 @@ try {
   }
 } catch (e) { issues.push(`x402 paywall check failed: ${e.message}`) }
 
-// 6. paid conversion — wake-up trigger T1: the monthly brief checks this, but the first
-// real conversion ever is worth a same-day ping.
-try {
-  if (!db) throw new Error('no db client')
-  const { data: paid } = await db.from('api_telemetry_daily').select('outcome, count').gte('day', yday).in('outcome', ['paid_pass', 'pro_pass'])
-  const paidTotal = (paid || []).reduce((s, r) => s + (r.count || 0), 0)
-  if (paidTotal > 0) issues.push(`🚨 PAID CONVERSION — ${paidTotal} paid/pro pass(es) since ${yday}. Wake-up trigger T1 fired: start a Claude strategy session ("AgentCrush T1 fired").`)
-} catch { /* telemetry table absent = nothing to report */ }
+// Payments are not checked here: a payment is not a failure, and the telemetry counts can't tell a
+// buyer from our own tests. The daily operations check reads the payer from the blockchain instead.
 
 const header = `⚠️ AgentCrush VPS — ACTION NEEDED (${issues.length})`
 const message = (issues.length ? issues.join('\n\n') + '\n\n— — —\n' : '') + ok.join(' · ')
