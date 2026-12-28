@@ -269,7 +269,7 @@ async function listingsOf(url, opts) {
 const plain = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 
 /** "github-mcp-server" and "Stripe MCP" are really called "github" and "stripe". */
-const bareName = (s) => plain(String(s || '').replace(/([\s_-]+(mcp|server|connector|plugin))+$/i, ''))
+export const bareName = (s) => plain(String(s || '').replace(/([\s_-]+(mcp|server|connector|plugin))+$/i, ''))
 const GENERIC = new Set(['mcp', 'server', 'mcpserver', 'api'])
 
 /**
@@ -278,18 +278,22 @@ const GENERIC = new Set(['mcp', 'server', 'mcpserver', 'api'])
  */
 export function rankMatches(servers, name) {
   const wanted = bareName(name)
-  return servers
+  const text = (s) => String(s.server.description || '').trim()
+  const publisherKey = (p) => `${p?.type}:${p?.id.toLowerCase()}`
+  const matches = servers
     .map((s) => {
       const entry = registryEntry(s)
       const { type, id } = entry.publisher || {}
       const publisherHasName = plain(type === 'domain' ? registeredDomain(id)[0] : id) === wanted
       const own = s.server.name.split('/')[1]
       const named = [s.server.title, own].some((n) => bareName(n) === wanted) || (publisherHasName && GENERIC.has(plain(own)))
-      return { ...entry, publisher_has_this_name: publisherHasName, named }
+      return { ...entry, publisher_has_this_name: publisherHasName, named, text: text(s) }
     })
     .filter((m) => m.named)
     .sort((a, b) => b.publisher_has_this_name - a.publisher_has_this_name)
-    .map(({ named, ...m }) => m)
+  // How many other publishers use this very description too. The text itself is a stranger's and stays here.
+  const sharing = (m) => new Set(matches.filter((o) => m.text.length >= 20 && o.text === m.text).map((o) => publisherKey(o.publisher)))
+  return matches.map(({ named, text: _, ...m }, i) => ({ ...m, same_text_publishers: Math.max(sharing(matches[i]).size - 1, 0) }))
 }
 
 // ── In words ─────────────────────────────────────────────────────────────────
