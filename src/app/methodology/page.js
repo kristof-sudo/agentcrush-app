@@ -16,14 +16,14 @@ export const metadata = {
     description: 'Per-category scoring methodologies for the agent economy. Transparent signals, weights, and evidence-ready rules.',
     url: 'https://agentcrush.xyz/methodology',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=AgentCrush%20Methodology&kicker=METHODOLOGY&subtitle=Per-category%20scoring%20for%20the%20agent%20economy.%20Signals%2C%20weights%2C%20formulas.', width: 1200, height: 630, alt: 'AgentCrush Methodology' }],
+    images: [{ url: 'https://agentcrush.xyz/og/methodology.png', width: 1200, height: 630, alt: 'AgentCrush Methodology' }],
     type: 'article',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'AgentCrush Methodology',
     description: 'Per-category scoring methodologies for the agent economy.',
-    images: ['https://agentcrush.xyz/api/og?title=AgentCrush%20Methodology&kicker=METHODOLOGY&subtitle=Per-category%20scoring%20for%20the%20agent%20economy.%20Signals%2C%20weights%2C%20formulas.'],
+    images: ['https://agentcrush.xyz/og/methodology.png'],
   },
 }
 
@@ -105,7 +105,7 @@ const METHODOLOGY = [
     ],
     rule: '3 of 6 signals AND ≥1 adoption signal (stars > 0, interactions > 0, or forks > 0).',
     limitations: [
-      'Sources today: A2A protocol crawl (28 agents). Agentverse ingestion is wired and awaiting fresh crawl data.',
+      'Sources today: A2A protocol crawl (28 agents). Agentverse is paused since 27 December 2026 (Fetch.ai\'s terms do not allow automated access) and adds nothing to the scores.',
       'Roadmap v1.2: ERC-8004 registry (29K agents) and Bazaar x402 endpoints (46K) join as additional service surfaces.',
       'Cross-protocol presence is tracked but unweighted in the v1.1 composite.',
       'ERC-8004 registry population counts (e.g. "325K agents registered") are self-reported by protocol operators. AgentCrush indexes individual agents against ERC-8004 via 8004scan, but has not independently audited the on-chain registry size. The /api/trust/evaluate endpoint notes this via erc8004_count_unverified (informational, not a risk flag) for agents with a confirmed ERC-8004 registration.',

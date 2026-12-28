@@ -22,18 +22,17 @@ export const metadata = {
     'Use AgentCrush signed attestations as a prediction-market resolution source. Copy-paste market rule templates for agent liveness, tier, and Ghost Index questions. Ed25519-signed, anchored on Base daily.',
   alternates: { canonical: 'https://agentcrush.xyz/oracle' },
   openGraph: {
-    title: 'AgentCrush Oracle — resolution-grade agent-economy data',
-    description:
-      'Signed, timestamped, on-chain-anchored attestations for agent liveness, tier, and the Ghost Index. Market-rule templates included.',
+    title: 'Check any day of the AgentCrush record yourself',
+    description: 'Pick a day. Your browser reads that day’s rows, works out the fingerprint again and compares it with the one we published.',
     url: 'https://agentcrush.xyz/oracle',
     siteName: 'AgentCrush',
     type: 'website',
-    images: [{ url: 'https://agentcrush.xyz/og/oracle.png', width: 1200, height: 630, alt: 'AgentCrush Oracle — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/oracle.png', width: 1200, height: 630, alt: 'Don’t take our word for it. Redo the math.' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'AgentCrush Oracle',
-    description: 'Signed, timestamped, on-chain-anchored attestations for agent liveness, tier, and the Ghost Index. Market-rule templates included.',
+    title: 'Check any day of the AgentCrush record yourself',
+    description: 'Pick a day. Your browser reads that day’s rows, works out the fingerprint again and compares it with the one we published.',
     images: ['https://agentcrush.xyz/og/oracle.png'],
   },
 }

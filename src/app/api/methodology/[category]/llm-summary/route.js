@@ -69,7 +69,7 @@ const METHODOLOGY = {
     ],
     evidence_ready_rule: '3 of 6 signals AND ≥1 adoption signal (stars > 0, interactions > 0, or forks > 0).',
     limitations: [
-      'Currently sources from A2A (28 agents) + Agentverse (0 active — all is_active=false in current scrape).',
+      'Currently sources from A2A (28 agents). Agentverse is paused since 27 December 2026 (Fetch.ai\'s terms do not allow automated access) and adds nothing to the scores.',
       'v1.2 will add ERC-8004 registry (29K agents) and Bazaar x402 endpoints (46K) as additional service surfaces.',
     ],
   },

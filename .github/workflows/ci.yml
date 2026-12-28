@@ -1,0 +1,39 @@
+# Build check for every pull request and every push to main. Merges to main
+# auto-deploy, so a broken build must be visible before the merge.
+# Uses no secrets: pages that need the database render their fallback state.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Syntax check for server workers and tools
+        run: git ls-files 'runtime/*.mjs' 'tools/*.mjs' 'scripts/*.mjs' 'tests/*.mjs' | xargs -n 1 node --check
+      - name: Tests that need no database
+        run: |
+          node --test tests/*.test.mjs
+          npm run test:services
+          npm run test:plugin
+          npm run test:check
+      - run: npm run build
+      - name: No critical vulnerabilities in production dependencies
+        run: npm audit --omit=dev --audit-level=critical

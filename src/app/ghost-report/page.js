@@ -27,14 +27,14 @@ export const metadata = {
     description: 'Top-starred agent repos, hundreds of thousands of combined stars, no recent commits. Liveness vs hype.',
     url: 'https://agentcrush.xyz/ghost-report',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=The%20Ghost%20Report&kicker=AGENTCRUSH&subtitle=Famous%20agent%20repos%20that%20went%20dark.%20Stars%20are%20history%3B%20liveness%20is%20now.', width: 1200, height: 630, alt: 'The Ghost Report — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/ghost-report.png', width: 1200, height: 630, alt: 'The Ghost Report — AgentCrush' }],
     type: 'article',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'The Ghost Report — famous AI agents that went dark',
     description: 'Top-starred agent repos, no recent commits. Liveness vs hype.',
-    images: ['https://agentcrush.xyz/api/og?title=The%20Ghost%20Report&kicker=AGENTCRUSH&subtitle=Famous%20agent%20repos%20that%20went%20dark.'],
+    images: ['https://agentcrush.xyz/og/ghost-report.png'],
   },
 }
 

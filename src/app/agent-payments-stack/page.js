@@ -12,14 +12,14 @@ export const metadata = {
     description: 'The 6-layer infrastructure map for agent payments: settlement, wallets, routing, protocol, governance, application. Who covers what, ranked by stack depth.',
     url: 'https://agentcrush.xyz/agent-payments-stack',
     siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/api/og?title=Agent%20Payments%20Stack&kicker=PAYMENTS&subtitle=6-layer%20map%20of%20how%20agents%20pay%20and%20get%20paid', width: 1200, height: 630, alt: 'The Agent Payments Stack — AgentCrush' }],
+    images: [{ url: 'https://agentcrush.xyz/og/agent-payments-stack.png', width: 1200, height: 630, alt: 'The Agent Payments Stack — AgentCrush' }],
     type: 'article',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'The Agent Payments Stack — AgentCrush',
     description: '6-layer infrastructure map for how AI agents pay and get paid.',
-    images: ['https://agentcrush.xyz/api/og?title=Agent%20Payments%20Stack&kicker=PAYMENTS&subtitle=6-layer%20map%20of%20how%20agents%20pay%20and%20get%20paid'],
+    images: ['https://agentcrush.xyz/og/agent-payments-stack.png'],
   },
 }
 
