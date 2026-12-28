@@ -13,10 +13,11 @@
  *   format=json (default)  → paginated JSON with metadata envelope + _attribution
  *   format=jsonl           → newline-delimited JSON stream, one agent per line
  *   format=csv             → CSV with header row
+ *                            Both give every agent, unless page or limit is set.
  *   page=N                 → page number (1-indexed, default 1)
- *   limit=N                → agents per page (default 500, max 2000)
+ *   limit=N                → agents per page (default 500, max 1000)
  *   category=developer|tokenized|service|model_family  → filter
- *   tier=evidence_ranked|indexed|archived              → filter
+ *   tier=evidence_ranked|indexed|archived              → filter (archived entries, mostly old copies, only on request)
  *   min_score=N            → only agents with score >= N
  *
  * Headers (all formats):
@@ -63,6 +64,8 @@ const HEADERS_CSV = {
 const VALID_CATEGORIES = ['developer', 'tokenized', 'service', 'model_family', 'mcp_server']
 const VALID_TIERS = ['evidence_ranked', 'indexed', 'archived', 'virtuals_economic', 'agentverse_service']
 
+const MAX_ROWS = 1000 // the most the database returns at once
+
 const CSV_FIELDS = [
   'handle', 'name', 'category', 'tier', 'score', 'rank',
   'github_stars', 'github_forks', 'follower_count', 'weekly_delta',
@@ -77,25 +80,26 @@ function db() {
 }
 
 function agentToRecord(agent) {
-  const category = agent.primary_category || agent.category || null
+  const category = agent.primary_category || null
+  const ranking = Array.isArray(agent.rankings) ? agent.rankings[0] : agent.rankings
   return {
     handle: agent.handle,
-    name: agent.display_name || agent.name || null,
-    description: (agent.bio || agent.description || '').slice(0, 400) || null,
+    name: agent.display_name || null,
+    description: (agent.bio || '').slice(0, 400) || null,
     category,
     tier: agent.tier || null,
-    // score/rank/github_stars live in agent_snapshots — null in base agents query
-    score: agent.score != null ? Number(agent.score) : null,
-    rank: agent.rank != null ? Number(agent.rank) : null,
-    github_stars: agent.github_stars != null ? Number(agent.github_stars) : null,
-    github_forks: agent.github_forks != null ? Number(agent.github_forks) : null,
-    follower_count: agent.follower_count != null ? Number(agent.follower_count) : null,
+    score: ranking?.score_total ?? null,
+    rank: ranking?.global_rank ?? null,
+    github_stars: agent.github_stars_live ?? null,
+    // not collected at the moment, kept so that readers of these columns don't break
+    github_forks: null,
+    follower_count: null,
     weekly_delta: agent.weekly_delta != null ? Number(agent.weekly_delta) : null,
     identity_type: agent.identity_type || null,
     claim_status: agent.claim_status || null,
-    homepage_url: agent.website_url || agent.homepage_url || null,
+    homepage_url: agent.website_url || null,
     github_url: agent.github_url || null,
-    profile_url: `https://agentcrush.xyz/rankings/${category || 'developer'}/${agent.handle}`,
+    profile_url: `https://agentcrush.xyz/agent/${encodeURIComponent(agent.handle)}`,
   }
 }
 
@@ -120,11 +124,12 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url)
     const format  = (searchParams.get('format') || 'json').toLowerCase()
-    const page    = Math.max(1, parseInt(searchParams.get('page') || '1', 10))
-    const limit   = Math.min(2000, Math.max(1, parseInt(searchParams.get('limit') || '500', 10)))
+    const page    = Math.max(1, parseInt(searchParams.get('page'), 10) || 1)
+    const limit   = Math.min(MAX_ROWS, Math.max(1, parseInt(searchParams.get('limit'), 10) || 500))
     const category = searchParams.get('category')
     const tier     = searchParams.get('tier')
-    const minScore = searchParams.get('min_score') ? Number(searchParams.get('min_score')) : null
+    const minScore = parseFloat(searchParams.get('min_score') ?? '')
+    const hasMinScore = Number.isFinite(minScore)
 
     // Validate params
     if (category && !VALID_CATEGORIES.includes(category)) {
@@ -141,38 +146,45 @@ export async function GET(request) {
     }
 
     const supabase = db()
-    // Use actual agents table column names:
-    //   display_name (not name), bio (not description), primary_category (not category)
-    //   website_url (not homepage_url), weekly_delta exists, no score/rank/github_stars on agents
-    // For score/rank/stars we'd need to join agent_snapshots — omit for now, returns null
-    let query = supabase
-      .from('agents')
-      .select(`
-        handle, display_name, bio, primary_category, tier, weekly_delta,
-        identity_type, claim_status, website_url, github_url
-      `, { count: 'exact' })
-      .order('handle', { ascending: true })
-
-    if (category) query = query.eq('primary_category', category)
-    if (tier) query = query.eq('tier', tier)
-    // min_score not applicable without snapshot join — ignore gracefully
-
-    // For JSONL format, fetch up to 5000 at once (full dump)
-    if (format === 'jsonl' || format === 'ndjson') {
-      query = query.range(0, 4999)
-    } else {
-      const from = (page - 1) * limit
-      query = query.range(from, from + limit - 1)
+    const select = (from, to) => {
+      let query = supabase
+        .from('agents')
+        .select(`
+          handle, display_name, bio, primary_category, tier, weekly_delta, github_stars_live,
+          identity_type, claim_status, website_url, github_url, rankings${hasMinScore ? '!inner' : ''} ( global_rank, score_total )
+        `, { count: 'exact' })
+        .eq('status', 'active')
+        .order('handle', { ascending: true })
+        .range(from, to)
+      if (category) query = query.eq('primary_category', category)
+      query = tier ? query.eq('tier', tier) : query.neq('tier', 'archived')
+      if (hasMinScore) query = query.gte('rankings.score_total', minScore)
+      return query
     }
 
-    const { data, error, count } = await query
-    if (error) throw new Error(`Supabase: ${error.message}`)
+    const isJsonl = format === 'jsonl' || format === 'ndjson'
+    const everything = (isJsonl || format === 'csv') && !searchParams.has('page') && !searchParams.has('limit')
+    const rows = []
+    let totalCount = 0
+    for (let from = everything ? 0 : (page - 1) * limit; ; from += MAX_ROWS) {
+      const { data, error, count } = await select(from, from + (everything ? MAX_ROWS : limit) - 1)
+      if (error?.code === 'PGRST103') { // past the last page
+        if (everything) break
+        return new Response(JSON.stringify({
+          error: { code: 'page_not_found', message: `There is no page ${page} with ${limit} agents per page.` },
+          _attribution: attributionBlock({ sourceUrl: 'https://agentcrush.xyz/rankings' }),
+        }), { status: 404, headers: { ...HEADERS_JSON, 'Cache-Control': 'no-store' } })
+      }
+      if (error) throw new Error(`Supabase: ${error.message}`)
+      rows.push(...data)
+      totalCount = count ?? rows.length
+      if (!everything || data.length < MAX_ROWS) break
+    }
 
-    const agents = (data || []).map(agentToRecord)
-    const totalCount = count ?? agents.length
+    const agents = rows.map(agentToRecord)
 
     // ── JSONL format ──────────────────────────────────────────────────────────
-    if (format === 'jsonl' || format === 'ndjson') {
+    if (isJsonl) {
       const attribution = attributionBlock({
         sourceUrl: 'https://agentcrush.xyz/rankings',
         methodologyUrl: 'https://agentcrush.xyz/methodology',
@@ -183,7 +195,7 @@ export async function GET(request) {
       const header = JSON.stringify({
         _type: 'agentcrush_dataset_header',
         exported_at: new Date().toISOString(),
-        filters: { category: category || null, tier: tier || null, min_score: minScore },
+        filters: { category: category || null, tier: tier || null, min_score: hasMinScore ? minScore : null },
         _attribution: attribution,
       })
       const lines = [header, ...agents.map(a => JSON.stringify(a))]
@@ -196,8 +208,7 @@ export async function GET(request) {
     // ── CSV format ────────────────────────────────────────────────────────────
     if (format === 'csv') {
       const headerRow = CSV_FIELDS.join(',')
-      const rows = agents.map(toCSVRow)
-      return new Response([headerRow, ...rows].join('\n') + '\n', {
+      return new Response([headerRow, ...agents.map(toCSVRow)].join('\n') + '\n', {
         status: 200,
         headers: HEADERS_CSV,
       })
@@ -210,7 +221,7 @@ export async function GET(request) {
       const parts = [`page=${p}`, `limit=${limit}`]
       if (category) parts.push(`category=${category}`)
       if (tier) parts.push(`tier=${tier}`)
-      if (minScore != null) parts.push(`min_score=${minScore}`)
+      if (hasMinScore) parts.push(`min_score=${minScore}`)
       return parts.join('&')
     }
 
@@ -228,7 +239,7 @@ export async function GET(request) {
         filters: {
           category: category || null,
           tier: tier || null,
-          min_score: minScore,
+          min_score: hasMinScore ? minScore : null,
         },
         formats: {
           json: `${base}?format=json`,
