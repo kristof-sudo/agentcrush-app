@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase-client'
 import { NextResponse } from 'next/server'
 import { paid, paidPreflight } from '@/lib/x402Gate'
+import { currentEntry, currentEntryNote } from '@/lib/agent-address'
 import { readSnapshots, summarizeHistory } from '@/lib/agentHistory'
 
 export const runtime = 'nodejs'
@@ -35,9 +36,9 @@ async function handler(_req, context) {
   const supabase = getSupabase()
   if (!supabase) return err('Server is missing Supabase configuration.', 500)
 
-  const { data: agent, error: agentErr } = await supabase
+  const { data: asked, error: agentErr } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier')
+    .select('id, handle, display_name, tier, github_url')
     .eq('status', 'active')
     .ilike('handle', handle.trim())
     .maybeSingle()
@@ -46,9 +47,11 @@ async function handler(_req, context) {
     console.error('[history] agent lookup error:', agentErr)
     return err('Database error.', 500)
   }
-  if (!agent) {
+  if (!asked) {
     return err('Agent not found.', 404)
   }
+  const current = await currentEntry(supabase, asked, 'id, handle, display_name')
+  const agent = current || asked
 
   const { data: rows, error: rowsErr } = await readSnapshots(agent.id, DAYS)
   if (rowsErr) {
@@ -59,7 +62,8 @@ async function handler(_req, context) {
   // An error is not charged, an empty history would be.
   if (!rows?.length) return err(`No recorded days for this agent in the last ${DAYS} days.`, 404)
 
-  const { history, summary, note } = summarizeHistory(rows)
+  const { history, summary, note: rowsNote } = summarizeHistory(rows)
+  const note = [current ? currentEntryNote(asked.handle, current) : null, rowsNote].filter(Boolean).join(' ')
 
   return ok({
     handle: agent.handle,

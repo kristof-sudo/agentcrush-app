@@ -243,8 +243,8 @@ async function lookup(core, tool, raw, extra = {}) {
   if (address) {
     const { agents = [], error } = await core('search_agents', { query: `https://${address}` })
     if (error) throw new Error(error)
-    // Some agents are listed twice, with the address only on the archived copy. Rejecting on that copy would be
-    // wrong, and the same name alone doesn't prove it is the same agent, so the current entry is only suggested.
+    // Some agents are listed twice, with the address only on the archived copy. That copy says nothing about
+    // the project, and the same name alone doesn't prove it is the same agent, so the current entry is only suggested.
     if (agents.length === 1 && agents[0].tier === 'archived') {
       // Search on the longest word, because the copies may be spelled "Good Agent" and "good-agent".
       const word = agents[0].name.split(/[^\p{L}\p{N}]+/u).sort((a, b) => b.length - a.length)[0]

@@ -2,7 +2,8 @@ import { archivedByMakers, evidenceOf } from '@/lib/evidence'
 import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase-client'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { currentEntry } from '@/lib/agent-address'
 import {
   getAgentArchetype,
   getAgentDisplayName,
@@ -572,6 +573,9 @@ export default async function AgentPage({ params }) {
   if (!agent) {
     notFound()
   }
+
+  const current = await currentEntry(supabase, agent, 'handle')
+  if (current) permanentRedirect(`/agent/${encodeURIComponent(current.handle)}`)
 
   const { data: ranking } = await supabase
     .from('rankings')

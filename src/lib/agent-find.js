@@ -24,7 +24,7 @@ const RANK_WINDOW = 1000 // the most the database returns at once
 const LIVENESS_ORDER = ['alive', 'unknown', 'ghost']
 function compareCandidates(a, b) {
   const live = (x) => LIVENESS_ORDER.indexOf(livenessOf(x))
-  const tier = (x) => (x.tier === 'evidence_ranked' ? 0 : x.tier === 'archived' ? 2 : 1)
+  const tier = (x) => (x.tier === 'evidence_ranked' ? 0 : 1)
   return live(a) - live(b) || b.fit - a.fit || tier(a) - tier(b) || (b.github_stars_live ?? -1) - (a.github_stars_live ?? -1)
 }
 
@@ -85,6 +85,7 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
     .from('agents')
     .select(SELECT_COLS, { count: 'exact' })
     .eq('status', 'active')
+    .neq('tier', 'archived') // old copies, see currentEntry() in agent-address.js
     .or(
       terms.flatMap((t) => ['handle', 'display_name', 'tagline', 'bio'].map((c) => `${c}.ilike.%${t}%`)).join(',')
     )

@@ -8,6 +8,7 @@
 
 import { createClient } from './supabase-client.js'
 import { activityOf } from './activity.js'
+import { currentEntry, currentEntryNote } from './agent-address.js'
 import { archivedByMakers, evidenceOf } from './evidence.js'
 import { verdictFor, walletBindingOf } from './verdict.js'
 
@@ -24,17 +25,19 @@ function db() {
   )
 }
 
+const EVAL_COLUMNS = `
+  id, handle, display_name, bio, primary_category, tier,
+  github_pushed_at, github_checked_at, github_stars_live, last_event_at, claim_status, verified,
+  identity_type, payment_rails_supported, website_url, github_url,
+  x_handle, weekly_delta
+`
+
 export async function evaluateTrust({ handle, depth = 'standard' }) {
   const supabase = db()
 
   const agentQuery = () => supabase
     .from('agents')
-    .select(`
-      id, handle, display_name, bio, primary_category, tier,
-      github_pushed_at, github_checked_at, github_stars_live, last_event_at, claim_status, verified,
-      identity_type, payment_rails_supported, website_url, github_url,
-      x_handle, weekly_delta
-    `)
+    .select(EVAL_COLUMNS)
     .eq('status', 'active')
 
   // Exact match first, then ignore case ("CrewAI" finds "crewai").
@@ -50,6 +53,10 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
       body: { error: `Agent '${handle}' not found in AgentCrush index.`, indexed: false },
     }
   }
+
+  const asked = agent.handle
+  const current = await currentEntry(supabase, agent, EVAL_COLUMNS)
+  if (current) agent = current
 
   const { data: snap } = await supabase
     .from('agent_snapshots')
@@ -112,13 +119,14 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
   if (hasErc8004) notes.push({ flag: 'erc8004_count_unverified', detail: 'This agent holds an ERC-8004 identity. Note: ERC-8004 registry population counts are self-reported by protocol operators and have not been independently on-chain verified by AgentCrush. See agentcrush.xyz/methodology for scope.' })
 
   const [walletBinding, evidence] = await Promise.all([walletBindingOf(supabase, agent.id), evidenceOf(agent)])
-  const { decision, reason, reason_codes } = verdictFor({
+  const { decision, reason: verdictReason, reason_codes } = verdictFor({
     tier: agent.tier,
     verified: agent.verified === true,
     alive: activity.active,
     walletBinding,
     repoArchived: archivedByMakers(evidence),
   })
+  const reason = current ? `${currentEntryNote(asked, current)} ${verdictReason}` : verdictReason
 
   const result = {
     handle:              agent.handle,

@@ -223,7 +223,7 @@ try {
       }
       assert.equal((await call('verify_counterparty', { handle: 'good-agent' })).structuredContent.decision, 'proceed')
       assert.equal((await call('verify_counterparty', { handle: 'quiet-agent' })).structuredContent.decision, 'caution')
-      assert.equal((await call('verify_counterparty', { handle: 'gone-agent' })).structuredContent.decision, 'reject')
+      assert.equal((await call('verify_counterparty', { handle: 'gone-agent' })).structuredContent.decision, 'caution')
     })
     await test('activity comes from dated signals, never from the old label', async () => {
       const silent = (await call('verify_counterparty', { handle: 'silent-agent' })).structuredContent
@@ -250,11 +250,22 @@ try {
         assert.equal(r.handle, 'tool-server', handle)
       }
     })
-    await test('an address on an archived copy points to the current entry; a closed agent is still rejected', async () => {
+    await test('an address on an archived copy points to the current entry; one without a current entry gets caution', async () => {
       const twin = (await call('verify_counterparty', { handle: 'https://twin.example.org' })).structuredContent
       assert.equal(twin.decision, null)
       assert.deepEqual(twin.suggestions.map((s) => s.handle), ['twin'])
-      assert.equal((await call('verify_counterparty', { handle: 'https://closed.example.org' })).structuredContent.decision, 'reject')
+      assert.equal((await call('verify_counterparty', { handle: 'https://closed.example.org' })).structuredContent.decision, 'caution')
+    })
+    await test('an old duplicate gets the answer of the current entry with the same repository', async () => {
+      const now = (await call('verify_counterparty', { handle: 'tool-server' })).structuredContent
+      const old = (await call('verify_counterparty', { handle: 'old-tool-server' })).structuredContent
+      assert.deepEqual([old.handle, old.decision, old.rank], ['tool-server', now.decision, now.rank])
+      assert.match(old.reason, /^This answer is for "tool-server".*"old-tool-server" is an old duplicate/)
+      const past = (await call('get_agent_history', { handle: 'old-tool-server' })).structuredContent
+      assert.equal(past.handle, 'tool-server')
+      assert.match(past.note, /old duplicate/)
+      const found = (await call('find_agents', { q: 'tool server' })).structuredContent.agents.map((a) => a.handle)
+      assert.ok(!found.includes('old-tool-server'))
     })
     await test('an entry taken off the site is not tracked, by name or by address', async () => {
       for (const handle of ['removed-copy', 'https://removed.example.org']) {

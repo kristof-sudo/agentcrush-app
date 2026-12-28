@@ -17,7 +17,10 @@ is({ walletBinding: 'mismatch' }, 'caution')
 is({ repoArchived: true }, 'caution') // even with a push in the last 30 days
 is({ repoArchived: false }, 'proceed')
 is({ repoArchived: null }, 'proceed')
-is({ tier: 'archived' }, 'reject')
+// archived = our own list was tidied up, which says nothing about the project
+is({ tier: 'archived' }, 'caution')
+assert.match(verdictFor({ ...good, tier: 'archived' }).reason, /says nothing about the project/)
+assert.ok(verdictFor({ ...good, tier: 'archived' }).reason_codes.includes('entry_not_updated'))
 // a confirmed owner never changes the verdict
 for (const tier of ['evidence_ranked', 'indexed', 'archived']) for (const alive of [true, false, null])
   assert.equal(decide({ tier, alive, verified: true }), decide({ tier, alive, verified: false }))

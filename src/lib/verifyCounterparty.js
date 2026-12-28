@@ -1,4 +1,5 @@
 import { activityOf } from './activity.js'
+import { currentEntry, currentEntryNote } from './agent-address.js'
 import { archivedByMakers, evidenceOf } from './evidence.js'
 import { verdictFor, walletBindingOf } from './verdict.js'
 
@@ -13,6 +14,8 @@ import { verdictFor, walletBindingOf } from './verdict.js'
  * /api/agent/{handle}/a2a-verify; full risk decomposition, history, and
  * signed receipts stay on the paid endpoints.
  */
+
+const COLUMNS = 'id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, github_stars_live, last_event_at'
 
 const DEPTH_UPSELL = {
   full_evaluation: { url: 'https://agentcrush.xyz/api/trust/evaluate/full?handle={handle}', price: '$0.10 x402 or Pro key' },
@@ -29,14 +32,16 @@ export async function verifyCounterparty(supabase, rawHandle) {
   const handle = String(rawHandle || '').trim()
   if (!handle) return { error: 'handle is required', status: 400 }
 
-  const { data: agent, error: agentErr } = await supabase
+  const { data: asked, error: agentErr } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, github_stars_live, last_event_at')
+    .select(COLUMNS)
     .eq('status', 'active')
     .ilike('handle', handle)
     .maybeSingle()
   if (agentErr) return { error: 'Database error.', status: 500 }
-  if (!agent) return { error: `Agent "${handle}" not found in the index.`, status: 404 }
+  if (!asked) return { error: `Agent "${handle}" not found in the index.`, status: 404 }
+  const current = await currentEntry(supabase, asked, COLUMNS)
+  const agent = current || asked
 
   const { data: ranking } = await supabase
     .from('rankings')
@@ -53,10 +58,13 @@ export async function verifyCounterparty(supabase, rawHandle) {
 
   const [walletBinding, evidence] = await Promise.all([walletBindingOf(supabase, agent.id), evidenceOf(agent)])
 
+  const verdict = verdictFor({ tier, verified, alive, walletBinding, repoArchived: archivedByMakers(evidence) })
+  if (current) verdict.reason = `${currentEntryNote(asked.handle, current)} ${verdict.reason}`
+
   return {
     handle: agent.handle,
     name: agent.display_name || agent.handle,
-    ...verdictFor({ tier, verified, alive, walletBinding, repoArchived: archivedByMakers(evidence) }),
+    ...verdict,
     evidence,
     wallet_binding: walletBinding,
     trust: { score, tier, verified, rank: ranking?.global_rank ?? null },
