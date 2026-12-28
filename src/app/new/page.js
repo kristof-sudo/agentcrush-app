@@ -231,9 +231,9 @@ export default async function NewAgentsPage() {
 
       {/* Machine-readable */}
       <div className="text-[12px] text-[#7a8296] mb-8">
-        Machine-readable:{' '}
-        <a href="/api/agents/dataset?sort=created_at&order=desc&limit=50" className="text-[#a3a9b8] hover:text-[#a3a9b8] font-mono transition-colors">
-          /api/agents/dataset?sort=created_at&order=desc
+        All agents, machine-readable:{' '}
+        <a href="/api/agents/dataset" className="text-[#a3a9b8] hover:text-[#a3a9b8] font-mono transition-colors">
+          /api/agents/dataset
         </a>
       </div>
 
