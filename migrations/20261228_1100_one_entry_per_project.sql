@@ -85,10 +85,12 @@ FROM pair p WHERE a.id = p.old_id AND a.tier IS DISTINCT FROM 'archived';
 UPDATE agents a SET tier = 'indexed'
 FROM pair p WHERE a.id = p.kept_id AND a.tier = 'archived';
 
--- Everyone ranked below an archived copy moves up. That is our change, so it is not reported as news about the agents.
+-- The kept entries no longer share their repository's stars with a second entry, and everyone below an archived entry
+-- moves up. That is our change, so the changes list shows no rank moves for this day (real ones of the day are left out
+-- too). One row per day: if another rule change has the same date, its row does the same job.
 INSERT INTO scoring_rule_changes (effective_date, rule, note)
 SELECT current_date, 'one-entry-per-project',
-       'Second entries of 17 projects archived, one project listed again. The formula did not change; agents below an archived entry moved up.'
+       'Second entries of 17 projects archived, one project listed again. The formula did not change. The kept entries no longer share the stars of their repository, and agents below an archived entry moved up.'
 WHERE NOT EXISTS (SELECT 1 FROM scoring_rule_changes WHERE rule = 'one-entry-per-project')
 ON CONFLICT (effective_date) DO NOTHING;
 
@@ -102,4 +104,5 @@ COMMIT;
 --   DELETE FROM scoring_rule_changes WHERE rule = 'one-entry-per-project';
 --   DROP TABLE retired_duplicate_entries;
 --   SELECT recompute_blended_rankings();
+--   UPDATE rankings SET score_total = 0 WHERE agent_id = (SELECT id FROM agents WHERE handle = 'dmtrkovalenko_fff');
 -- A website copied to a kept entry stays; both entries describe the same project.

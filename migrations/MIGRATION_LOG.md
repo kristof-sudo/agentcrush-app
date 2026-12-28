@@ -14,7 +14,8 @@ Older historical DB changes existed before this process was formalized and may n
   Each keeps the entry with the most recorded days (with equally many: the one named after the current address), the
   other is archived. `dmtrkovalenko_fff` is listed again, because both of its entries were archived. Old values are in
   `retired_duplicate_entries`. **STATUS: NOT APPLIED.** Apply after pull request 386 is live and after 31 December
-  13:00 UTC, with a full backup and a rehearsal on a full copy first.
+  13:00 UTC, with a full backup.
+  Rehearsed on a full copy on 28 December: no errors, past days identical, the way back works.
 
 ## 2026-12-27: repository names follow the repository address
 - `20261227_1200_repository_names_from_address.sql`: 32 agents had an empty or wrong `github_full_name`, so the evidence
