@@ -13,6 +13,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { agentsWithRepository, weeklyPart } from './agents-due.mjs';
 import fs from 'fs/promises';
 
 const ENV_PATHS = [
@@ -21,7 +22,7 @@ const ENV_PATHS = [
 ];
 
 const DEFAULT_LIMIT = 25;
-const MAX_LIMIT = 100;
+const MAX_LIMIT = 310;   // about 23 minutes; every agent once in four weeks
 const HN_BASE = 'https://hn.algolia.com/api/v1/search';
 const HITS_PER_QUERY = 10;
 const USER_AGENT = 'AgentCrush-HN-Mention-Worker/1.0';
@@ -128,26 +129,8 @@ async function loadEnvFiles(paths) {
 // ─── Agent fetching ──────────────────────────────────────────────────────────
 
 async function fetchAgents(supabase, limit) {
-  const fields = 'id, handle, name, display_name, github_full_name, github_repo_url, score_total, rank';
-  let { data, error } = await supabase
-    .from('agents')
-    .select(fields)
-    .not('github_full_name', 'is', null)
-    .limit(limit);
-
-  if (error && isMissingColumnError(error)) {
-    const fallbackFields = 'id, handle, display_name, github_full_name, github_repo_url';
-    const fallback = await supabase
-      .from('agents')
-      .select(fallbackFields)
-      .not('github_full_name', 'is', null)
-      .limit(limit);
-    data = fallback.data;
-    error = fallback.error;
-  }
-
-  if (error) throw error;
-  return data || [];
+  const agents = await agentsWithRepository(supabase, 'id, handle, display_name, github_full_name, github_repo_url');
+  return weeklyPart(agents, limit);
 }
 
 async function buildAgentMapForIds(supabase, agentIds) {
@@ -164,11 +147,6 @@ async function buildAgentMapForIds(supabase, agentIds) {
   const map = new Map();
   for (const a of data || []) map.set(a.id, a);
   return map;
-}
-
-function isMissingColumnError(error) {
-  const msg = `${error?.message || ''} ${error?.details || ''}`;
-  return /column|schema cache|could not find/i.test(msg);
 }
 
 // ─── Text utilities ──────────────────────────────────────────────────────────

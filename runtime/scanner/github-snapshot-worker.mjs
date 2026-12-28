@@ -127,7 +127,7 @@ async function main() {
 
       const row = {
         agent_id: agent.id,
-        github_full_name: fullName,
+        github_full_name: repo.full_name ?? fullName,
         stars: repo.stargazers_count ?? null,
         forks: repo.forks_count ?? null,
         open_issues: repo.open_issues_count ?? null,
@@ -180,6 +180,16 @@ async function main() {
         .eq('id', agent.id);
 
       if (updateError) throw updateError;
+
+      // GitHub redirects a renamed repository: follow it, so that every job looks at the current name
+      if (repo.full_name && repo.full_name.toLowerCase() !== fullName.toLowerCase()) {
+        const { error: renameError } = await supabase
+          .from('agents')
+          .update({ github_url: repo.html_url, github_full_name: repo.full_name, github_repo_url: repo.html_url })
+          .eq('id', agent.id);
+        if (renameError) throw renameError;
+        console.log(`renamed ${agent.handle}: ${fullName} -> ${repo.full_name}`);
+      }
 
       inserted += 1;
       console.log(`ok ${agent.handle} -> ${fullName}`);
