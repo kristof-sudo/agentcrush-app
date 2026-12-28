@@ -271,7 +271,7 @@ export async function GET() {
           operationId: 'checkLive',
           parameters: [{ name: 'target', in: 'query', required: true, schema: { type: 'string', maxLength: 500 }, description: 'An https:// address on the standard port without a login, a name from the official MCP registry (com.stripe/mcp), or a plain name (Notion).', example: 'https://mcp.context7.com/mcp' }],
           responses: {
-            '200': { description: 'live.result is working, login, answers, missing, error, unreachable or limited. live.type is tool_server, paid_service, website or unknown. record is what our nightly check found, or null. tracked_agents lists agents we track at this address, with their profile. publisher, same_name and summary say who publishes it.' },
+            '200': { description: 'live.result is working, login, answers, missing, error, unreachable or limited. live.type is tool_server, paid_service, website or unknown. record is what our nightly check found, or null. tracked_agents lists agents we track at this address, with their profile. publisher, same_name and summary say who publishes it. same_text says how many other publishers in the official MCP registry list the same name and description at another address (null = not known); it never says which one is the original.' },
             '400': { description: 'The target cannot be used' },
             '503': { description: 'No check was made, see Retry-After. This says nothing about the target.' },
           },
