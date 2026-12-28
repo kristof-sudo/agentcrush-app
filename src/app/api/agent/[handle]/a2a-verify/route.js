@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase-client'
 import { NextResponse } from 'next/server'
 import { trackHit } from '@/lib/telemetry'
 import { currentEntry, currentEntryNote } from '@/lib/agent-address'
-import { archivedByMakers, evidenceOf } from '@/lib/evidence'
+import { evidenceOf, findingsOf } from '@/lib/evidence'
 import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import { CORS_HEADERS, corsPreflight } from '@/lib/api-response'
 import { activityOf } from '@/lib/activity'
@@ -49,7 +49,7 @@ export async function GET(req, context) {
   const supabase = getSupabase()
   if (!supabase) return err('Server is missing Supabase configuration.', 500)
 
-  const columns = 'id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, last_event_at'
+  const columns = 'id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, github_stars_live, last_event_at'
   const { data: asked, error: agentErr } = await supabase
     .from('agents')
     .select(columns)
@@ -78,7 +78,7 @@ export async function GET(req, context) {
   const verified = agent.verified === true
   const { active: alive } = activityOf(agent)
   const [walletBinding, evidence] = await Promise.all([walletBindingOf(supabase, agent.id), evidenceOf(agent)])
-  const { decision, reason: verdictReason, reason_codes } = verdictFor({ tier, verified, alive, walletBinding, repoArchived: archivedByMakers(evidence) })
+  const { decision, reason: verdictReason, reason_codes } = verdictFor({ tier, verified, alive, walletBinding, ...findingsOf(evidence) })
   const reason = current ? `${currentEntryNote(asked.handle, current)} ${verdictReason}` : verdictReason
 
   // Log interaction — non-fatal if it fails

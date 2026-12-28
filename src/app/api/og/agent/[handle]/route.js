@@ -35,7 +35,7 @@ export async function GET(req, context) {
     subtitle: `As of ${today}`,
     rows: [
       { text: 'Active in the last 30 days', value: active === null ? 'Unknown' : active ? 'Yes' : 'No' },
-      { text: 'Enough measured evidence', value: agent.tier === 'evidence_ranked' ? 'Yes' : 'No' },
+      { text: 'Evidence level', value: agent.tier === 'evidence_ranked' ? 'Reached' : 'Not yet' },
       ...(ranking?.global_rank ? [{ text: 'Overall rank', value: `#${ranking.global_rank}` }] : []),
     ],
     height,

@@ -1,4 +1,4 @@
-import { archivedByMakers, evidenceOf } from '@/lib/evidence'
+import { evidenceOf, findingsOf } from '@/lib/evidence'
 import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase-client'
@@ -1086,7 +1086,7 @@ export default async function AgentPage({ params }) {
     verified: agent.verified === true,
     alive: activity.active,
     walletBinding,
-    repoArchived: archivedByMakers(evidence),
+    ...findingsOf(evidence),
   })
   const VERDICT = {
     proceed: { label: 'Proceed', color: '#4cc38a' },

@@ -9,7 +9,7 @@
 import { createClient } from './supabase-client.js'
 import { activityOf } from './activity.js'
 import { currentEntry, currentEntryNote } from './agent-address.js'
-import { archivedByMakers, evidenceOf } from './evidence.js'
+import { evidenceOf, findingsOf } from './evidence.js'
 import { verdictFor, walletBindingOf } from './verdict.js'
 
 export const TRUST_EVAL_CORS = {
@@ -124,7 +124,7 @@ export async function evaluateTrust({ handle, depth = 'standard' }) {
     verified: agent.verified === true,
     alive: activity.active,
     walletBinding,
-    repoArchived: archivedByMakers(evidence),
+    ...findingsOf(evidence),
   })
   const reason = current ? `${currentEntryNote(asked, current)} ${verdictReason}` : verdictReason
 

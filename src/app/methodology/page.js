@@ -233,7 +233,7 @@ export default async function MethodologyHubPage() {
     keywords: ['AI agents', 'agent ranking', 'agent economy', 'multi-signal scoring', 'evidence-ranked', 'methodology', 'model families', 'tokenized agents', 'service agents'],
     creator: { '@type': 'Organization', name: 'AgentCrush', url: 'https://agentcrush.xyz' },
     publisher: { '@type': 'Organization', name: 'AgentCrush', url: 'https://agentcrush.xyz' },
-    dateModified: '2026-12-27',
+    dateModified: '2026-12-28',
     license: 'https://agentcrush.xyz/terms',
     isAccessibleForFree: true,
     distribution: [
@@ -324,6 +324,10 @@ export default async function MethodologyHubPage() {
         <ul className="list-disc space-y-2 pl-5 text-[15px] text-[#a3a9b8] leading-relaxed">
           {Object.entries(VERDICT_RULE).map(([key, text]) => <li key={key}>{text}</li>)}
         </ul>
+        {/* Set the date to the day this goes live. */}
+        <p className="mt-3 text-[15px] text-[#a3a9b8] leading-relaxed">
+          Changed on 28 December 2026: before that day, only agents with the evidence level could get a proceed, and that level mostly depends on whether we find a package. Now steady upkeep counts too, a serious known security problem means caution, and a malicious package means reject. On that day 214 agents gained a proceed, 1 lost it and none got a reject. We could not check the 214 for known security problems, because we don&apos;t know their packages, and their answers say so. No entry tied to Anthropic changed. Claude Code had a proceed before and still has it.
+        </p>
       </section>
 
       <section id="facts" className="mb-10 scroll-mt-24">
