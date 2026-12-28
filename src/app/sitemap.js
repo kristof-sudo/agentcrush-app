@@ -81,6 +81,7 @@ export default async function sitemap() {
         .from('agents')
         .select('id, handle, tier')
         .eq('status', 'active')
+        .neq('tier', 'archived') // old copies, see currentEntry() in agent-address.js
         .order('id')
         .range(agents.length, agents.length + PAGE - 1)
       // A shorter sitemap is better than a failed deploy.

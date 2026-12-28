@@ -23,7 +23,7 @@
 import { createClient } from '@/lib/supabase-client'
 import { findAgents } from '@/lib/agent-find'
 import { MIN_TREND_DAYS, trendOf } from '@/lib/agentHistory'
-import { findByAddress } from '@/lib/agent-address'
+import { currentEntry, currentEntryNote, findByAddress } from '@/lib/agent-address'
 import { trackHit, trackOutcome } from '@/lib/telemetry'
 import { classifyToolResult } from '@/lib/mcp-outcome'
 import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
@@ -214,6 +214,7 @@ async function fuzzySuggestHandles(query, limit = 5) {
   const { data } = await supabase
     .from('agents')
     .select('handle, display_name')
+    .neq('tier', 'archived')
     .or(`handle.ilike.%${safe}%,display_name.ilike.%${safe}%`)
     .limit(limit)
   return (data || []).map((r) => ({ handle: r.handle, name: r.display_name || r.handle }))
@@ -676,6 +677,7 @@ async function tool_search_agents(args) {
   let q = supabase
     .from('agents')
     .select(SEARCH_COLUMNS)
+    .neq('tier', 'archived') // old copies, see currentEntry()
     .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
 
   if (filters.primary_category && isValidCategory(filters.primary_category)) {
@@ -708,18 +710,20 @@ const searchResult = (a) => ({
   profile_url: `https://agentcrush.xyz/agent/${a.handle}`,
 })
 
+const DETAIL_COLUMNS = 'id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, github_url'
+
 async function tool_get_agent_details(args) {
   const handle = sanitizeHandle(args?.handle)
   if (!handle) return { error: 'handle is required' }
 
   const supabase = db()
-  const { data: agent } = await supabase
+  const { data: asked } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name')
+    .select(DETAIL_COLUMNS)
     .ilike('handle', handle)
     .maybeSingle()
 
-  if (!agent) {
+  if (!asked) {
     const suggestions = await fuzzySuggestHandles(handle)
     return {
       error: `Agent not found: ${handle}`,
@@ -727,6 +731,8 @@ async function tool_get_agent_details(args) {
       hint: suggestions.length > 0 ? 'Did you mean one of the suggestions? Use search_agents for broader search.' : 'No similar handles found. Try search_agents with a partial keyword.',
     }
   }
+  const current = await currentEntry(supabase, asked, DETAIL_COLUMNS)
+  const agent = current || asked
 
   // Collect category scores for all categories this agent participates in
   const categoriesToCheck = new Set([agent.primary_category, ...(agent.secondary_categories || [])])
@@ -753,6 +759,7 @@ async function tool_get_agent_details(args) {
   return {
     handle: agent.handle,
     name: agent.display_name || agent.handle,
+    ...(current ? { note: currentEntryNote(asked.handle, current) } : {}),
     tier: agent.tier,
     archetype: agent.archetype,
     primary_category: agent.primary_category,
@@ -799,16 +806,18 @@ async function tool_get_agent_history(args) {
   const days = clamp(args?.days, 30, 1, 1000)
 
   const supabase = db()
-  const { data: agent } = await supabase
+  const { data: asked } = await supabase
     .from('agents')
-    .select('id, handle, display_name, tier')
+    .select('id, handle, display_name, tier, github_url')
     .ilike('handle', handle)
     .maybeSingle()
 
-  if (!agent) {
+  if (!asked) {
     const suggestions = await fuzzySuggestHandles(handle)
     return { error: `Agent not found: ${handle}`, suggestions, history: [] }
   }
+  const current = await currentEntry(supabase, asked, 'id, handle, display_name')
+  const agent = current || asked
 
   if (args?.date !== undefined && args?.date !== null && args?.date !== '') {
     return agentOnDate(agent, String(args.date).trim())
@@ -869,8 +878,8 @@ async function tool_get_agent_history(args) {
     alive_days_pct: activity.pct,
     history,
     verify: `Days from ${MODERN_SNAPSHOTS_START} on are part of that day's Merkle root; proof for one day: https://agentcrush.xyz/api/verify/agent/${agent.handle}?date=YYYY-MM-DD (days without a stored anchor have no proof).`,
-    ...(legacy.length || activity.rebuilt || series.length < modern.length
-      ? { coverage_note: [legacy.length ? LEGACY_COVERAGE_NOTE : null, activity.rebuilt ? REBUILT_ACTIVITY_NOTE : null, series.length < modern.length ? RULE_CHANGE_NOTE : null].filter(Boolean).join(' ') }
+    ...(current || legacy.length || activity.rebuilt || series.length < modern.length
+      ? { coverage_note: [current ? currentEntryNote(asked.handle, current) : null, legacy.length ? LEGACY_COVERAGE_NOTE : null, activity.rebuilt ? REBUILT_ACTIVITY_NOTE : null, series.length < modern.length ? RULE_CHANGE_NOTE : null].filter(Boolean).join(' ') }
       : {}),
     activity_days_observed: activity.observed,
     summary: {

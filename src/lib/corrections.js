@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'duplicates-rejected-2026',
+    title: 'We said "reject" for projects that we had only listed twice',
+    from: null,
+    found: '2026-12-28',
+    fixed: '2026-12-28',
+    wrong:
+      'When a project is on our list twice, we keep one entry and archive the other. Anyone who asked about the archived one got a reject, with the reason that we had archived the agent. That was about our own list, not about the project. CrewAI got a proceed under one name and a reject under the other on the same day. All 20 archived entries were affected. We found none that we had archived because of a problem with the project.',
+    affected: 'The verdict in all our checks and on the pages of these 20 entries. Among them are second entries of AutoGen, OpenHands, MetaGPT, Flowise and SuperAGI.',
+    change: 'A question about an old duplicate now gets the answer for the current entry with the same code repository, and says so. If there is no such entry, the answer is caution. Reject is kept for a proven problem. No agent gets it at the moment, because we have no rule yet that could prove one.',
+    record: null,
+  },
+  {
     id: 'log-retention-2026',
     title: 'Our privacy page said that all server logs are deleted after 14 days',
     from: null,

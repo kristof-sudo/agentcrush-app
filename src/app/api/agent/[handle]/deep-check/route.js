@@ -42,7 +42,7 @@ async function handler(_req, context) {
   }
 
   const db = service()
-  const { data: agent } = await db.from('agents').select('id, handle').eq('status', 'active').ilike('handle', handle.trim()).maybeSingle()
+  const { data: agent } = await db.from('agents').select('id, handle').eq('status', 'active').eq('handle', evalRes.body.handle).maybeSingle()
 
   let record = null
   let proof = null
