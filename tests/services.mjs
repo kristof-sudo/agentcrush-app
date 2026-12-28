@@ -137,6 +137,9 @@ assert.equal((await request(base.replace('http:', 'https:'), opts)).reason, R.tl
 assert.equal((await probe({ kind: 'mcp', probe_urls: ['http://127.0.0.1:1/'] }, opts)).reason, R.refused)
 assert.equal((await pay('/402')).state, S.working)
 assert.equal((await pay('/402v2')).state, S.working)
+assert.deepEqual((await pay('/404', '/402')).price, { url: `${base}/402`, accepts: [{ network: 'base', asset: null, amount: '1000', pay_to: '0x1' }] })
+assert.deepEqual((await pay('/402v2')).price.accepts, [{ network: 'eip155:8453', asset: null, amount: '5', pay_to: '0x1' }])
+assert.equal((await pay('/402bad')).price, undefined)
 assert.equal((await pay('/402bad')).state, S.answers)
 assert.equal((await pay('/404', '/500', '/402')).state, S.working)
 // a service that sells only through POST refuses a GET
@@ -158,7 +161,7 @@ assert.equal((await pay('/post-crash')).state, S.error)
   calls.length = 0
   await pay('/page', '/404')
   assert.deepEqual(calls, ['GET', 'POST', 'GET'], 'after the first accepted POST no other offer gets one')
-  const listed = (path) => probe({ kind: 'x402', host: 'agent44labs.com', probe_urls: [base + path], stats: { methods: ['POST'] } }, opts)
+  const listed = (path) => probe({ kind: 'x402', no_post_since: '2026-12-27', probe_urls: [base + path], stats: { methods: ['POST'] } }, opts)
   calls.length = 0
   assert.deepEqual([await listed('/404'), await listed('/405'), (await listed('/402')).state, (await listed('/401')).state, ...calls], [null, null, S.working, S.login, 'GET', 'GET', 'GET', 'GET'])
   assert.deepEqual(await asked('/402', 'POST'), [S.working, 'GET'], 'GET brought the price, so no POST')
@@ -271,6 +274,47 @@ if (process.env.SERVICES_TEST_DB === '1') {
   assert.equal((await lookupService(db, { url: 'https://pay.example/some/offer' })).matched_by, 'site')
   assert.equal((await lookupService(db, { url: 'https://nobody.example' })).services.length, 0)
   assert((await lookupService(db, { url: 'not an address' })).error)
+  // a publisher that dropped the address is no longer named, nor found by it
+  must(await db.from('service_listings').update({ gone_at: new Date().toISOString() }).eq('native_id', 'com.example/x'))
+  must(await db.from('service_listings').insert(['kept', 'dropped'].map((n) => ({ source: 'mcp-registry', native_id: `com.example/${n}`, service_key: 'mcp:host.example/mcp', gone_at: n === 'dropped' ? new Date().toISOString() : null }))))
+  assert.deepEqual((await lookupService(db, { url: 'https://host.example/mcp' })).services[0].listed.official_names, ['com.example/kept'])
+  assert.equal((await lookupService(db, { name: 'com.example/x' })).services.length, 0)
+  // the lists: an address dropped by one publisher, seen by a read of changes and by a full read
+  {
+    const at = (name, ...urls) => ({ server: { name, remotes: urls.map((url) => ({ type: 'streamable-http', url })) }, _meta: { [META]: { status: 'active' } } })
+    let list = [at('one/x', 'https://both.example/mcp', 'https://own.example/mcp'), at('two/y', 'https://both.example/mcp'), at('three/z', 'https://quiet.example/mcp')]
+    const registry = http.createServer((q, s) => { s.setHeader('content-type', 'application/json'); s.end(JSON.stringify({ servers: list, metadata: {} })) })
+    await new Promise((ok) => registry.listen(0, '127.0.0.1', ok))
+    const sync = async (...more) => {
+      const { execFile } = await import('node:child_process')
+      await new Promise((ok, no) => execFile(process.execPath, ['runtime/services/sync.mjs', '--write', '--source', 'mcp', ...more], { env: { ...process.env, MCP_REGISTRY_URL: `http://127.0.0.1:${registry.address().port}/` } }, (e) => (e ? no(e) : ok())))
+    }
+    const now = async () => must(await db.from('service_listings').select('native_id, service_key').is('gone_at', null).not('native_id', 'like', 'com.example/%').order('native_id').order('service_key')).map((l) => `${l.native_id} ${l.service_key.slice(4)}`)
+    await sync()
+    assert.deepEqual(await now(), ['one/x both.example/mcp', 'one/x own.example/mcp', 'three/z quiet.example/mcp', 'two/y both.example/mcp'])
+    list = [at('one/x', 'https://own.example/mcp')]
+    await sync()
+    assert.deepEqual(await now(), ['one/x own.example/mcp', 'three/z quiet.example/mcp', 'two/y both.example/mcp'], 'the others did not change, so they stay')
+    list = [at('one/x', 'https://both.example/mcp'), at('two/y', 'https://both.example/mcp'), at('three/z', 'https://quiet.example/mcp')]
+    await sync()
+    list = [at('one/x', 'https://both.example/mcp'), at('two/y', 'https://both.example/mcp'), at('four/w', 'https://four.example/mcp')]
+    await sync('--full')
+    assert.deepEqual(await now(), ['four/w four.example/mcp', 'one/x both.example/mcp', 'two/y both.example/mcp'])
+    registry.close()
+  }
+  // prices: one row per change; an accepted empty POST is remembered
+  {
+    const terms = [{ network: 'base', asset: null, amount: '1', pay_to: '0x1' }]
+    const apply = (day, ...rows) => db.rpc('service_apply_prices', { p_day: day, p_rows: rows }).then(must)
+    const id = must(await db.from('service_registry').select('id').eq('address', 'pay.example'))[0].id
+    const p = (amount) => ({ service_id: id, url: 'https://pay.example/a', accepts: [{ ...terms[0], amount }] })
+    assert.deepEqual([await apply('2026-01-01', p('1')), await apply('2026-01-02', p('1')), await apply('2026-01-03', p('2')), await apply('2026-01-03', p('3')), await apply('2026-01-04', p('1'))], [1, 0, 1, 0, 1])
+    assert.deepEqual(must(await db.from('service_prices').select('first_seen, last_seen, accepts').order('first_seen')).map((r) => [r.first_seen, r.last_seen, r.accepts[0].amount]), [['2026-01-01', '2026-01-02', '1'], ['2026-01-03', '2026-01-03', '2'], ['2026-01-04', '2026-01-04', '1']])
+    must(await db.from('service_registry').insert([['/402', 'GET'], ['/page', 'POST']].map(([path, method]) => ({ service_key: `x402:x${path}`, kind: 'x402', address: `x${path}`, host: `x${path}`, probe_urls: [base + path], stats: { methods: [method] } }))))
+    await run('2026-01-05', { kind: 'x402' })
+    assert.equal((await db.from('service_prices').select('*').eq('url', `${base}/402`)).data[0].accepts[0].amount, '1000')
+    assert.deepEqual(must(await db.from('service_registry').select('address, no_post_since').not('no_post_since', 'is', null)), [{ address: 'x/page', no_post_since: '2026-01-05' }])
+  }
   // the record is append-only for the job itself
   assert((await db.from('service_daily').update({ state: 1 }).eq('day', '2026-01-01')).error)
   assert((await db.from('service_daily').delete().eq('day', '2026-01-01')).error)

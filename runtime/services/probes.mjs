@@ -61,38 +61,48 @@ export async function probeMcp(service, opts) {
   return [STATES.working, STATES.login].includes(second.state) ? second : first
 }
 
-export function isQuote(r) {
-  if (r.status !== 402) return false
-  const valid = (q) => Array.isArray(q?.accepts) && q.accepts.some((a) => a?.payTo && a?.network && (a.amount ?? a.maxAmountRequired) != null)
-  try { if (valid(JSON.parse(r.body))) return true } catch { /* v2 sends the quote in a header */ }
-  try { return valid(JSON.parse(Buffer.from(r.headers['payment-required'] || '', 'base64').toString('utf8'))) } catch { return false }
+/** The valid offers in a price quote, or null. */
+export function quoteOf(r) {
+  if (r.status !== 402) return null
+  const valid = (text) => {
+    try {
+      const offers = JSON.parse(text).accepts.filter((a) => a?.payTo && a?.network && (a.amount ?? a.maxAmountRequired) != null)
+      return offers.length ? offers : null
+    } catch { return null }
+  }
+  return valid(r.body) || valid(Buffer.from(r.headers['payment-required'] || '', 'base64').toString('utf8')) // v2 sends it in a header
 }
 
 const ASK = {
   GET: { headers: { accept: 'application/json' } },
   POST: { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', accept: 'application/json' } },
 }
-/** These accepted an empty POST without naming a price, so it may have started something. They get no more POSTs. */
-const NO_POST = new Set(['via-router.floot.app', 'agents.ai-rook.com', 'agent44labs.com', 'design-drift.llmpreneur.com'])
+/** What a price quote asks for, in a fixed order so that two nights can be compared. */
+const termsOf = (accepts) => [...new Set(accepts.map((a) => JSON.stringify(Object.fromEntries(
+  Object.entries({ network: a.network, asset: a.asset, amount: a.amount ?? a.maxAmountRequired, pay_to: a.payTo }).map(([k, v]) => [k, v == null ? null : String(v).replace(/\u0000/g, '').slice(0, 200)]),
+))))].sort().slice(0, 10).map((s) => JSON.parse(s))
 
 /**
  * Tries up to three of the host's offers and keeps the most telling answer. GET always comes first, because it
  * can't start anything. A POST follows only if GET brought no price and the listing says POST. Its body is empty
  * and carries no payment.
  * Returns null if only a POST could tell and we don't send one: that is unknown, not broken.
- * `took_post` marks a service that accepted the POST without naming a price: add its host to NO_POST.
+ * `took_post` marks a service that accepted the POST without naming a price, so it may have started something.
+ * check.mjs remembers that in no_post_since, and it gets no more POSTs.
+ * `price` is what the service asked for: { url, accepts }.
  */
 export async function probeX402(service, opts) {
   const rank = [STATES.working, STATES.login, STATES.answers, STATES.limited, STATES.error, STATES.missing, STATES.unreachable]
-  let best = null, unknown = false, mayPost = !NO_POST.has(service.host), took_post = false
+  let best = null, unknown = false, mayPost = !service.no_post_since, took_post = false
   for (const [i, url] of service.probe_urls.slice(0, 3).entries()) {
     const listed = service.stats?.methods?.[i]
     for (const how of [ASK.GET, ASK.POST]) {
       const r = await request(url, { ...how, ...opts })
-      const got = reading(isQuote(r) ? STATES.working : stateOf(r), r)
+      const offers = quoteOf(r)
+      const got = reading(offers ? STATES.working : stateOf(r), r)
       if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
       // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
-      if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return { ...best, took_post }
+      if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return { ...best, took_post, ...(offers && { price: { url, accepts: termsOf(offers) } }) }
       if (how === ASK.POST) {
         if (r.status >= 200 && r.status < 300) { took_post = true; mayPost = false }
       } else if (listed === 'GET') break

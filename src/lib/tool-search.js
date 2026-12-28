@@ -96,7 +96,7 @@ export async function findTools(db, words, { exclude = null, minNights = MIN_NIG
 
   const keys = found.map((r) => r.service_key)
   const listings = (await Promise.all(Array.from({ length: Math.ceil(keys.length / 100) }, (_, i) =>
-    read(db.from('service_listings').select('service_key, native_id, listed_at').in('service_key', keys.slice(i * 100, i * 100 + 100)).limit(1000))))).flat()
+    read(db.from('service_listings').select('service_key, native_id, listed_at').is('gone_at', null).in('service_key', keys.slice(i * 100, i * 100 + 100)).limit(1000))))).flat()
   const namesOf = Map.groupBy(listings, (l) => l.service_key)
 
   const ranked = found

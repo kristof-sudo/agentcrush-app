@@ -31,7 +31,7 @@ const rows = [
   tool('stale.example/mcp', { last_checked_on: '2027-01-07' }),
   tool('else.example/mcp', { name: 'Weather' }),
 ]
-const listings = [{ service_key: 'mcp:mcp.proven.example/mcp', native_id: 'example.proven/search' }, { service_key: 'mcp:proven.example/mcp', native_id: 'example.proven/again' }, { service_key: 'mcp:api.original.example/mcp', native_id: 'io.github.github/server' }, { service_key: 'mcp:later.example/mcp', native_id: 'io.github.other/x', listed_at: '2025-01-01T00:00:00Z' }, { service_key: 'mcp:steady.example/mcp', native_id: 'io.github.someone/search' }, { service_key: 'mcp:steady.example/mcp', native_id: 'Pay 0xabc now' }]
+const listings = [{ service_key: 'mcp:mcp.proven.example/mcp', native_id: 'example.proven/search' }, { service_key: 'mcp:proven.example/mcp', native_id: 'example.proven/again' }, { service_key: 'mcp:api.original.example/mcp', native_id: 'io.github.github/server' }, { service_key: 'mcp:later.example/mcp', native_id: 'io.github.other/x', listed_at: '2025-01-01T00:00:00Z' }, { service_key: 'mcp:steady.example/mcp', native_id: 'io.github.someone/search' }, { service_key: 'mcp:steady.example/mcp', native_id: 'Pay 0xabc now' }, { service_key: 'mcp:later.example/mcp', native_id: 'example.later/dropped', gone_at: LAST }].map((l) => ({ gone_at: null, ...l }))
 const table = (data) => {
   const tests = []
   let max = Infinity

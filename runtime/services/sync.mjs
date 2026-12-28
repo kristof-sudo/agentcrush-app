@@ -59,9 +59,18 @@ export function servicesOf(entry, now) {
         probe_urls: [id.url], transport: r.type === 'sse' ? 'sse' : 'streamable-http', stats: null,
         last_listed_at: now, delisted_at: null,
       },
-      listing: { source: 'mcp-registry', native_id: s.name, service_key: id.service_key, listed_at: m.publishedAt || null },
+      listing: { source: 'mcp-registry', native_id: s.name, service_key: id.service_key, listed_at: m.publishedAt || null, last_listed_at: now, gone_at: null },
     }]
   })
+}
+
+/** Listings not named again since `before` are gone: a publisher can drop an address that others still list. */
+async function dropListings(before, names) {
+  if (!db) return
+  for (let i = 0; i < (names?.length ?? 1); i += 50) {
+    const q = db.from('service_listings').update({ gone_at: new Date().toISOString() }).eq('source', 'mcp-registry').is('gone_at', null).lt('last_listed_at', before)
+    must(await (names ? q.in('native_id', names.slice(i, i + 50)) : q))
+  }
 }
 
 /** Services of this kind that the source has not named since `before` are no longer listed. */
@@ -92,6 +101,8 @@ async function syncMcp() {
       }
     }
     await save(services, listings)
+    // Each entry is the latest version, so an address it no longer has was dropped. A full read settles this at its end.
+    if (!full) await dropListings(now, [...new Set((page.servers || []).map((e) => e.server.name).filter(Boolean))])
     cursor = page.metadata?.nextCursor || null
   } while (cursor)
   console.log(`[services] mcp registry: ${seen} entries, ${hosted} with a remote address, ${unusable} of them not callable as listed (templates, bad addresses, deleted)`)
@@ -100,6 +111,7 @@ async function syncMcp() {
     // A list that suddenly shrinks is far more likely a fault at the source than a mass exit.
     if (last && seen < last.entries * 0.8) throw new Error(`full read returned ${seen} entries, last time ${last.entries}: nothing marked as delisted`)
     await delist('mcp', started)
+    await dropListings(started)
   }
   must(await db.from('service_sources').upsert({ source: 'mcp-registry', read_at: started, full_read_at: full ? started : last.full_read_at, entries: full ? seen : last.entries }))
 }
@@ -139,7 +151,7 @@ async function syncX402() {
   const { at, items } = cache
   if (!Array.isArray(items) || !(Date.now() - at < 3 * DAY)) throw new Error(`the x402 list in ${file} is older than 3 days or unreadable`)
   const rows = groupOffers(items, new Date().toISOString())
-  await save(new Map(rows.map((r) => [r.service_key, r])), new Map(rows.map((r) => [r.service_key, { source: 'x402-bazaar', native_id: r.address, service_key: r.service_key, listed_at: null }])))
+  await save(new Map(rows.map((r) => [r.service_key, r])), new Map(rows.map((r) => [r.service_key, { source: 'x402-bazaar', native_id: r.address, service_key: r.service_key, listed_at: null, last_listed_at: r.last_listed_at, gone_at: null }])))
   await delist('x402', new Date(Date.now() - 7 * DAY).toISOString())
   console.log(`[services] x402 bazaar: ${items.length} offers on ${rows.length} hosts`)
 }
