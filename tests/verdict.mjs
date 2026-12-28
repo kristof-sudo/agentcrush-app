@@ -17,6 +17,15 @@ is({ walletBinding: 'mismatch' }, 'caution')
 is({ repoArchived: true }, 'caution') // even with a push in the last 30 days
 is({ repoArchived: false }, 'proceed')
 is({ repoArchived: null }, 'proceed')
+// steady upkeep is another way to have enough evidence; it never outweighs a problem
+is({ tier: 'indexed', steadyAndUsed: true }, 'proceed')
+is({ tier: 'indexed', steadyAndUsed: false }, 'caution')
+is({ steadyAndUsed: false }, 'proceed')
+is({ tier: 'archived', steadyAndUsed: true }, 'caution')
+is({ tier: 'indexed', steadyAndUsed: true, alive: false }, 'caution')
+is({ seriousProblem: true }, 'caution')
+is({ tier: 'indexed', steadyAndUsed: true, seriousProblem: true }, 'caution')
+assert.ok(!verdictFor({ ...good, tier: 'indexed', steadyAndUsed: true }).reason_codes.includes('awaiting_evidence'))
 // archived = our own list was tidied up, which says nothing about the project
 is({ tier: 'archived' }, 'caution')
 assert.match(verdictFor({ ...good, tier: 'archived' }).reason, /says nothing about the project/)
@@ -26,7 +35,7 @@ for (const tier of ['evidence_ranked', 'indexed', 'archived']) for (const alive 
   assert.equal(decide({ tier, alive, verified: true }), decide({ tier, alive, verified: false }))
 
 // every caution names a reason, and proceed states its limits
-for (const change of [{ alive: null }, { alive: false }, { tier: 'indexed' }, { walletBinding: 'mismatch' }, { repoArchived: true }]) {
+for (const change of [{ alive: null }, { alive: false }, { tier: 'indexed' }, { walletBinding: 'mismatch' }, { repoArchived: true }, { seriousProblem: true }]) {
   const v = verdictFor({ ...good, verified: true, ...change })
   assert.equal(v.reason_codes.length, 1)
   assert.ok(v.reason.length > 'Use caution: .'.length)

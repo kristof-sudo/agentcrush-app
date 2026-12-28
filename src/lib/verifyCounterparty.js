@@ -1,6 +1,6 @@
 import { activityOf } from './activity.js'
 import { currentEntry, currentEntryNote } from './agent-address.js'
-import { archivedByMakers, evidenceOf } from './evidence.js'
+import { evidenceOf, findingsOf } from './evidence.js'
 import { verdictFor, walletBindingOf } from './verdict.js'
 
 /**
@@ -58,7 +58,7 @@ export async function verifyCounterparty(supabase, rawHandle) {
 
   const [walletBinding, evidence] = await Promise.all([walletBindingOf(supabase, agent.id), evidenceOf(agent)])
 
-  const verdict = verdictFor({ tier, verified, alive, walletBinding, repoArchived: archivedByMakers(evidence) })
+  const verdict = verdictFor({ tier, verified, alive, walletBinding, ...findingsOf(evidence) })
   if (current) verdict.reason = `${currentEntryNote(asked.handle, current)} ${verdict.reason}`
 
   return {

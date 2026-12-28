@@ -68,6 +68,7 @@ const EVIDENCE_OUTPUT = {
       type: ['object', 'null'], description: 'Upkeep over the last year. null = not read, so unknown.',
       properties: {
         months_with_code_changes: nullable('number'), months_looked_at: nullable('number', '12, or fewer for a younger project.'),
+        steady: nullable('boolean', 'Changes in at least 6 of the last 12 months, in a repository at least half a year old.'),
         releases_last_12_months: nullable('number'), releases_is_minimum: nullable('boolean'),
         owner_domain_verified_by_github: nullable('boolean', 'null = the owner is a person or this was not read.'),
         repository_shared_with_other_entries: { type: 'boolean' }, read_on: nullable('string'),

@@ -182,13 +182,13 @@ function versionRhythm(registry, versions, now) {
 
 /**
  * Does the registry page of the package name this repository? true, false if it names another one on GitHub,
- * null if it names none. Renamed projects can give false too, so false means "not confirmed", not "fake".
+ * null if it names none.
  */
 function namesRepo(urls, repoName) {
-  if (!repoName) return null
-  const named = urls.flatMap((u) => (typeof u === 'string' ? u.match(/github\.com[/:]([\w.-]+\/[\w.-]+)/i)?.[1] ?? [] : [])).map((n) => n.replace(/\.git$/, '').toLowerCase())
-  return named.length ? named.includes(repoName.toLowerCase()) : null
+  const named = namedRepos(urls)
+  return repoName && named.length ? named.includes(repoName.toLowerCase()) : null
 }
+const namedRepos = (urls) => urls.flatMap((u) => (typeof u === 'string' ? u.match(/github\.com[/:]([\w.-]+\/[\w.-]+)/i)?.[1] ?? [] : [])).map((n) => n.replace(/\.git$/, '').toLowerCase())
 
 export function parsePypi(info, simple, repoName, now) {
   const files = simple.files.filter((f) => f['upload-time'])
@@ -209,6 +209,7 @@ export function parsePypi(info, simple, repoName, now) {
     provenance_urls: files.filter((f) => f.provenance && current.some((u) => u.filename === f.filename)).map((f) => f.provenance).slice(0, 1),
     built_from: null, built_from_repo: null,
     names_repo: namesRepo([info.info.home_page, ...Object.values(info.info.project_urls || {})], repoName),
+    named_repos: namedRepos([info.info.home_page, ...Object.values(info.info.project_urls || {})]),
   }
 }
 
@@ -226,6 +227,7 @@ export function parseNpm(doc, repoName, now) {
     provenance_urls: v.dist?.attestations?.url ? [v.dist.attestations.url] : [],
     built_from: null, built_from_repo: null,
     names_repo: namesRepo([v.repository?.url ?? v.repository, v.homepage], repoName),
+    named_repos: namedRepos([v.repository?.url ?? v.repository, v.homepage]),
   }
 }
 
@@ -246,7 +248,7 @@ export function repoInProvenance(registry, doc) {
   return null
 }
 
-export async function readPackage({ registry, name }, repoName, now = Date.now()) {
+export async function readPackage({ registry, name }, repoName, now = Date.now(), token = null) {
   let pkg
   if (registry === 'pypi') {
     const [info, simple] = await Promise.all([
@@ -265,6 +267,17 @@ export async function readPackage({ registry, name }, repoName, now = Date.now()
     pkg.built_from_repo = pkg.built_from ? sameRepo(pkg.built_from, repoName) : null
   }
   delete pkg.provenance_urls
+  // GitHub keeps the old address of a renamed repository alive, and packages often still name that one.
+  if (token && repoName && pkg.built_from_repo !== true && pkg.names_repo !== true) {
+    for (const old of new Set([pkg.built_from, ...pkg.named_repos].filter(Boolean))) {
+      const [owner, repo] = old.split('/')
+      const found = await graphql(token, 'query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { nameWithOwner } }', { owner, name: repo })
+      if (!sameRepo(found?.repository?.nameWithOwner, repoName)) continue
+      if (old === pkg.built_from) pkg.built_from_repo = true
+      else pkg.names_repo = true
+    }
+  }
+  delete pkg.named_repos
   // Two projects can share a name. Only a package that points back at the repository says something about it.
   pkg.belongs_to_repo = pkg.built_from_repo === true || pkg.names_repo
   return pkg
@@ -316,7 +329,7 @@ export async function collect(target, token, now = Date.now()) {
   }
   for (const p of target.packages || []) {
     try {
-      const pkg = await readPackage(p, out.repo?.name ?? target.repo, now)
+      const pkg = await readPackage(p, out.repo?.name ?? target.repo, now, token)
       if (!pkg) { out.errors.push(`${p.registry}:${p.name}: not found`); continue }
       try { pkg.security = await readOsv(pkg) } catch (e) { pkg.security = null; out.errors.push(`osv ${p.name}: ${e.message}`) }
       out.packages.push(pkg)

@@ -2,7 +2,7 @@
  * evidence.js: the public facts we already hold about one agent, for its background check.
  *
  * They come from what our workers read at GitHub, npm, PyPI and OSV. They are facts with a date, never a verdict:
- * stars and downloads show use, not quality. The one fact the verdict rule reads is `archived`.
+ * stars and downloads show use, not quality. What the verdict rule reads is in findingsOf().
  *
  * Names and version tags are written by strangers and end up in front of an AI assistant, so only values
  * that fit a strict pattern are passed on.
@@ -29,6 +29,18 @@ const count = (n) => n.toLocaleString('en-US')
 const WORST = { CRITICAL: 'critical', HIGH: 'high', MODERATE: 'moderate', LOW: 'low' }
 const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : null)
 
+export const STEADY = { months: 6, minAgeDays: 183, stars: 100, weeklyDownloads: 1000 }
+/**
+ * Changes in at least 6 of the last 12 months, in a repository that is at least half a year old. Commit dates can be
+ * invented, the day GitHub created the repository can't. When several entries share a repository, its upkeep
+ * says little about each of them, so it counts only for one with its own package. null = we can't tell.
+ */
+function steadyUpkeep({ months, createdOn, shared, ownPackage }, now) {
+  const created = Date.parse(createdOn)
+  if (months === null || !Number.isFinite(created)) return null
+  return months >= STEADY.months && now - created >= STEADY.minAgeDays * DAY && (!shared || ownPackage)
+}
+
 /**
  * Upkeep over the last year, the owner's verified domain and known security problems, from one row of
  * agent_evidence (runtime/evidence/). A part we could not read stays null: unknown, not "none".
@@ -50,6 +62,7 @@ function describeReading(row, onProfile, shared, now) {
     releases_last_12_months: releases ? releases.last_365_days : null,
     releases_is_minimum: releases ? releases.complete === false : null,
     owner_domain_verified_by_github: typeof row.repo.owner_verified_by_github === 'boolean' ? row.repo.owner_verified_by_github : null,
+    steady: steadyUpkeep({ months, createdOn: row.repo.created_on, shared, ownPackage: packages.length > 0 }, now),
     repository_shared_with_other_entries: shared,
     read_on: day(row.read_at),
   }
@@ -143,7 +156,7 @@ export async function evidenceOf(agent) {
         .order('downloads', { ascending: false }).limit(3),
       db.from('agent_evidence_latest').select('repo_asked, read_at, repo, packages').eq('agent_id', agent.id).limit(1),
       name
-        ? db.from('agents').select('id', { count: 'exact', head: true }).eq('status', 'active').neq('id', agent.id)
+        ? db.from('agents').select('id', { count: 'exact', head: true }).eq('status', 'active').neq('tier', 'archived').neq('id', agent.id)
           .or(['', '/', '.git', '/tree/*'].map((end) => `github_url.ilike."https://github.com/${name.replace(/[_%\\]/g, '\\\\$&')}${end}"`).join(','))
         : { count: 0 },
     ])
@@ -153,5 +166,13 @@ export async function evidenceOf(agent) {
   }
 }
 
-/** true, false, or null when we don't know. Input for the verdict rule. */
-export const archivedByMakers = (evidence) => evidence?.repository?.archived ?? null
+/** What the verdict rule reads from the evidence. null = unknown. */
+export function findingsOf(evidence) {
+  const { repository, packages = [], upkeep, security = [] } = evidence ?? {}
+  const used = repository?.stars >= STEADY.stars || packages.some((p) => p.weekly_downloads >= STEADY.weeklyDownloads)
+  return {
+    repoArchived: repository?.archived ?? null,
+    steadyAndUsed: upkeep?.steady == null ? null : upkeep.steady && used,
+    seriousProblem: security.length ? security.some((s) => s.listed_as_malicious || ['critical', 'high'].includes(s.worst)) : null,
+  }
+}
