@@ -49,7 +49,7 @@ export async function GET(req, context) {
   const supabase = getSupabase()
   if (!supabase) return err('Server is missing Supabase configuration.', 500)
 
-  const columns = 'id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, last_event_at'
+  const columns = 'id, handle, display_name, tier, verified, github_url, github_pushed_at, github_checked_at, github_stars_live, last_event_at'
   const { data: asked, error: agentErr } = await supabase
     .from('agents')
     .select(columns)
