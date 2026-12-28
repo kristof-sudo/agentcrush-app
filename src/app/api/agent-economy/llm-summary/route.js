@@ -9,7 +9,7 @@
  * don't speak MCP — most search-augmented retrieval LLMs do HTTP GET.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { apiOk, apiError, corsPreflight } from '@/lib/api-response'
 
 export const dynamic = 'force-dynamic'

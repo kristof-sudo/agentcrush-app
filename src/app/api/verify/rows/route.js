@@ -10,7 +10,7 @@
  * FREE, CORS-open. History is immutable once anchored → long CDN cache.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { ALGO } from '@/lib/snapshotHash'
 
 export const runtime = 'nodejs'

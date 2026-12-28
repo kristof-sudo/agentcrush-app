@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { NextResponse } from 'next/server'
 import { trackHit } from '@/lib/telemetry'
 import { archivedByMakers, evidenceOf } from '@/lib/evidence'

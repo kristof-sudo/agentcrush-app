@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 const FIELDS = `id, created_at, run_at, approved, status, payload, approval_token, approval_requested_at`
 

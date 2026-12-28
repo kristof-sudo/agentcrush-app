@@ -20,7 +20,7 @@
  * Companion: GET /.well-known/mcp.json (manifest for MCP discoverability)
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { findAgents } from '@/lib/agent-find'
 import { MIN_TREND_DAYS, trendOf } from '@/lib/agentHistory'
 import { findByAddress } from '@/lib/agent-address'

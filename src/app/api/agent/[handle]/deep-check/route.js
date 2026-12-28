@@ -11,7 +11,7 @@
  * The free basic verdict stays at /api/trust/evaluate.
  */
 import { VERDICT_RULE } from '@/lib/verdict'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { evaluateTrust, TRUST_EVAL_CORS as CORS } from '@/lib/trustEval'
 import { latestAnchor, agentInSnapshot } from '@/lib/anchorProof'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'

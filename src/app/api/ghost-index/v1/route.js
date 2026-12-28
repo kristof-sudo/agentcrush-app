@@ -16,7 +16,7 @@
  * Cache: 1h (snapshot is computed nightly; real-time option bypasses cache).
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { trackHit } from '@/lib/telemetry'
 
 export const runtime = 'nodejs'

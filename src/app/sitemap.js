@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { getAllUseCaseSlugs } from '@/lib/use-cases'
 
 const BASE_URL = 'https://agentcrush.xyz'

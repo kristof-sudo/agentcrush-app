@@ -6,7 +6,7 @@
  * old structured payload for any consumers that linked to it.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { apiOk, apiNotFound, corsPreflight } from '@/lib/api-response'
 import { parseWeekId, currentIsoWeek, formatWeekPeriod, isoWeekEnd } from '@/lib/iso-week'
 

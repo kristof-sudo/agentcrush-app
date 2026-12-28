@@ -17,7 +17,7 @@
 
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import {
   parseWeekId, formatWeekId, currentIsoWeek,
   formatWeekPeriod, formatWeekPeriodShort, isoWeekEnd,

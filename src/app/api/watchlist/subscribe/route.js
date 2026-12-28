@@ -13,7 +13,7 @@
  * responds 503 { error: 'not_enabled' }.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { createHmac, randomBytes } from 'node:crypto'
 import { trackHit } from '@/lib/telemetry'
 

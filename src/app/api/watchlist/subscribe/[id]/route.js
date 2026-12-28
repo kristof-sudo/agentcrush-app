@@ -3,7 +3,7 @@
  * Auth: header `x-subscription-secret` must match the stored signing secret.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { trackHit } from '@/lib/telemetry'
 
 export const runtime = 'nodejs'

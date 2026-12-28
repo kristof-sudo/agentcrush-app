@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { isAdminReviewAuthorized } from '@/lib/adminReviewAuth'
 
 export const runtime = 'nodejs'

@@ -8,7 +8,7 @@
  * GET  /api/mcp  — server info + tool manifest
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { readSnapshots, summarizeHistory } from '@/lib/agentHistory'
 
 export const dynamic = 'force-dynamic'

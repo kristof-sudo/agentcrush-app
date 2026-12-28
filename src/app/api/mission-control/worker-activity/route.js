@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 const WORKERS = [
   { label: 'Iris', runner: 'canon_enqueuer' },

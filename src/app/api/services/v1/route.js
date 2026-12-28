@@ -7,7 +7,7 @@
  *
  * FREE.
  */
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { lookupService } from '@/lib/serviceLookup'
 import { trackHit } from '@/lib/telemetry'
 

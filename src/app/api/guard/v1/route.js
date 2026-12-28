@@ -23,7 +23,7 @@
  * `caution` with granular reason_codes so callers can set their own policy.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { NextResponse } from 'next/server'
 import { trackHit } from '@/lib/telemetry'
 import { currentOffersSince } from '@/lib/bazaar-current'

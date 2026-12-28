@@ -3,7 +3,7 @@
  * Companion to /changes. Free, cache 1h.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { reportedOnly } from '@/lib/changes'
 
 export const runtime = 'nodejs'

@@ -19,7 +19,7 @@
  * Cache: 1h.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { trackHit } from '@/lib/telemetry'
 
 export const runtime = 'nodejs'

@@ -12,7 +12,7 @@
  * Cache: 5 min (short because liveness changes daily).
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { NOT_REPORTED, reportedOnly } from '@/lib/changes'
 import { trackHit } from '@/lib/telemetry'
 import { activityOf } from '@/lib/activity'

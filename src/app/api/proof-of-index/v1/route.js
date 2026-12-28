@@ -5,7 +5,7 @@
  * Free, CORS-open. Verify any digest against the tx calldata on basescan.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'

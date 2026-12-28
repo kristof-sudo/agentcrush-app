@@ -11,7 +11,7 @@
  */
 
 import { categoryRank } from '@/lib/scoringRules'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { extractApiKey, validateApiKey } from '@/lib/apiKeys'
 import { trackKeyUsage } from '@/lib/telemetry'
 
