@@ -351,6 +351,7 @@ export default async function MethodologyHubPage() {
           </ul>
           <p>As a result, many ranks moved at once. Claude Code went from 1st to about 6th and LangGraph from 5th to about 41st. OpenAI, Claude and Gemini as model families have no overall rank now, because we measure neither stars nor code activity for them. They are still in the model family ranking.</p>
           <p>Ranks before and after that day are not comparable. The daily record on the blockchain keeps the old days exactly as they were.</p>
+          <p>On 28 December we also made the measuring equal: every agent is now read in turn, on the right repository. 163 agents gained the evidence level and 5 lost it. Details are in our <Link href="/corrections#unequal-measuring-2026" className="text-[#eef0f5] underline underline-offset-2">list of corrections</Link>.</p>
         </div>
       </section>
 

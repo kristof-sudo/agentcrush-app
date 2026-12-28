@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'unequal-measuring-2026',
+    title: 'We did not measure every agent equally',
+    from: null,
+    found: '2026-12-27',
+    fixed: '2026-12-28',
+    wrong:
+      'Our weekly jobs for documentation, packages and Hacker News read a fixed number of agents, so some were read often and others never. 16 agents had no repository name in our data and were never measured for the evidence level, Claude Code and 15 tool servers among them. For 16 more the name was wrong or cut off, so we measured another repository or none. A short list of packages had been matched by hand.',
+    affected: 'Evidence levels and the proceed or caution answers that use them. The overall rank uses other readings and hardly moved.',
+    change: 'Every agent is now measured in turn, always on the repository it links to, and packages are matched by one rule. 163 agents gained the evidence level and 5 lost it. Claude Code gained it and now gets a proceed instead of caution. Claude, which is made by Anthropic, does this work, and Anthropic also makes Claude Code. That is why we say it here. The rule is the same for everyone.',
+    record: 'The values we published for past days are unchanged.',
+  },
+  {
     id: 'log-retention-2026',
     title: 'Our privacy page said that all server logs are deleted after 14 days',
     from: null,
