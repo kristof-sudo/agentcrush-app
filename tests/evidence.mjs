@@ -70,17 +70,21 @@ assert.equal(of().upkeep, null)
 assert.equal(archivedByMakers(read({ repo: { ...reading.repo, archived: true } }, { daily: { github_checked_at: '2026-12-27T03:00:00Z', github_pushed_at: '2026-11-12T01:00:00Z', github_stars_live: 5 } })), true, 'the daily reading leaves archived open, the yearly one fills it')
 // what the verdict reads
 const both = (change = {}, rest = {}) => findingsOf(describeEvidence({ githubUrl, repo: { ...repo, ...rest.repoChange }, reading: { ...reading, ...change }, ...rest }, now))
-assert.deepEqual(both(), { repoArchived: false, steadyAndUsed: true, seriousProblem: false })
+assert.deepEqual(both(), { repoArchived: false, steadyAndUsed: true, seriousProblem: false, malicious: false })
 assert.equal(both({ repo: { ...reading.repo, months_with_commits: 5 } }).steadyAndUsed, false)
 assert.equal(both({ repo: { ...reading.repo, months_with_commits: null } }).steadyAndUsed, null)
 assert.equal(both({ repo: { ...reading.repo, created_on: '2026-08-01' } }).steadyAndUsed, false, 'commit dates can be older than the repository')
 assert.equal(both({}, { repoChange: { stars: 99 } }).steadyAndUsed, false)
 assert.equal(both({}, { repoChange: { stars: 99 }, downloads: downloads.slice(0, 1) }).steadyAndUsed, true)
-assert.equal(both({}, { shared: true }).steadyAndUsed, true, 'its own package tells it apart')
-assert.equal(both({ packages: [] }, { shared: true }).steadyAndUsed, false)
+assert.equal(both({}, { shared: true }).steadyAndUsed, null, 'upkeep and stars of a shared repository say little about one entry')
+assert.match(read({ packages: [] }).summary, /have not checked it for known security problems/)
+assert.doesNotMatch(read({}).summary, /have not checked/)
 assert.equal(both({ packages: [] }).seriousProblem, null)
-for (const [security, want] of [[{ in_newest_version: 1, worst_in_newest: 'HIGH' }, true], [{ in_newest_version: 1, malicious_in_newest: true }, true], [{ in_newest_version: 2, worst_in_newest: 'MODERATE' }, false], [{ in_newest_version: 0, malicious_before: true }, false]]) {
+for (const [security, want] of [[{ in_newest_version: 1, worst_in_newest: 'HIGH' }, true], [{ in_newest_version: 2, worst_in_newest: 'MODERATE' }, false], [{ in_newest_version: 0, malicious_before: true }, false]]) {
   assert.equal(both({ packages: [{ ...reading.packages[0], security }] }).seriousProblem, want)
 }
-assert.deepEqual(findingsOf(null), { repoArchived: null, steadyAndUsed: null, seriousProblem: null })
+assert.deepEqual(findingsOf(null), { repoArchived: null, steadyAndUsed: null, seriousProblem: null, malicious: null })
+const malware = (security) => both({ packages: [{ ...reading.packages[0], security }] }).malicious
+assert.equal(malware({ in_newest_version: 1, malicious_in_newest: true }), true)
+assert.equal(malware({ in_newest_version: 0, malicious_before: true }), false, 'repaired since')
 console.log('evidence: all checks passed')

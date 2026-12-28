@@ -33,12 +33,12 @@ export const STEADY = { months: 6, minAgeDays: 183, stars: 100, weeklyDownloads:
 /**
  * Changes in at least 6 of the last 12 months, in a repository that is at least half a year old. Commit dates can be
  * invented, the day GitHub created the repository can't. When several entries share a repository, its upkeep
- * says little about each of them, so it counts only for one with its own package. null = we can't tell.
+ * and stars say little about each of them, so they count for none. null = we can't tell.
  */
-function steadyUpkeep({ months, createdOn, shared, ownPackage }, now) {
+function steadyUpkeep({ months, createdOn, shared }, now) {
   const created = Date.parse(createdOn)
-  if (months === null || !Number.isFinite(created)) return null
-  return months >= STEADY.months && now - created >= STEADY.minAgeDays * DAY && (!shared || ownPackage)
+  if (shared || months === null || !Number.isFinite(created)) return null
+  return months >= STEADY.months && now - created >= STEADY.minAgeDays * DAY
 }
 
 /**
@@ -62,7 +62,7 @@ function describeReading(row, onProfile, shared, now) {
     releases_last_12_months: releases ? releases.last_365_days : null,
     releases_is_minimum: releases ? releases.complete === false : null,
     owner_domain_verified_by_github: typeof row.repo.owner_verified_by_github === 'boolean' ? row.repo.owner_verified_by_github : null,
-    steady: steadyUpkeep({ months, createdOn: row.repo.created_on, shared, ownPackage: packages.length > 0 }, now),
+    steady: steadyUpkeep({ months, createdOn: row.repo.created_on, shared }, now),
     repository_shared_with_other_entries: shared,
     read_on: day(row.read_at),
   }
@@ -90,6 +90,7 @@ function describeReading(row, onProfile, shared, now) {
     else say.push(`The public OSV database lists no known security problem in ${what}, which doesn't prove that it is safe.`)
     if (s.earlier_version_listed_as_malicious) say.push('It lists an earlier version of that package as malicious.')
   }
+  if (!security.length) say.push('We have not checked it for known security problems, because we could not confirm which package belongs to it.')
   return { upkeep, security, say, archived: typeof row.repo.archived === 'boolean' ? row.repo.archived : null }
 }
 
@@ -173,6 +174,7 @@ export function findingsOf(evidence) {
   return {
     repoArchived: repository?.archived ?? null,
     steadyAndUsed: upkeep?.steady == null ? null : upkeep.steady && used,
-    seriousProblem: security.length ? security.some((s) => s.listed_as_malicious || ['critical', 'high'].includes(s.worst)) : null,
+    seriousProblem: security.length ? security.some((s) => ['critical', 'high'].includes(s.worst)) : null,
+    malicious: security.length ? security.some((s) => s.listed_as_malicious) : null,
   }
 }
