@@ -20,7 +20,7 @@
  * Strategy: brain Decisions/2026-06-06-agent-native-strategy.md (R-4.11)
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { snapshotDb } from '@/lib/snapshot-db'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
 import { crossesRuleChange, RULE_CHANGE_NOTE } from '@/lib/scoringRules'

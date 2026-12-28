@@ -12,7 +12,7 @@
  * FREE, CORS-open. Companion to /api/verify (whole-day verification).
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { createHash } from 'node:crypto'
 import { canonicalRow, merkleProof, verifyProof, ALGO } from '@/lib/snapshotHash'
 import { latestAnchor } from '@/lib/anchorProof'

@@ -1,7 +1,7 @@
 import { archivedByMakers, evidenceOf } from '@/lib/evidence'
 import { verdictFor, walletBindingOf } from '@/lib/verdict'
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { notFound } from 'next/navigation'
 import {
   getAgentArchetype,

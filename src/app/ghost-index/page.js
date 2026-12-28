@@ -8,7 +8,7 @@
  */
 
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 3600

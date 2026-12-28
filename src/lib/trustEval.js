@@ -6,7 +6,7 @@
  *   - /api/trust/evaluate/full   (x402-gated $0.10, full depth with raw signals)
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from './supabase-client.js'
 import { activityOf } from './activity.js'
 import { archivedByMakers, evidenceOf } from './evidence.js'
 import { verdictFor, walletBindingOf } from './verdict.js'

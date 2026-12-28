@@ -17,7 +17,7 @@ export const metadata = {
   },
 }
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import ExploreSearch from '@/components/explore/ExploreSearch'
 import Link from 'next/link'
 

@@ -16,7 +16,7 @@
  * Brand: AgentCrush violet (#a78bfa) for the label, score color varies by tier.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { livenessFrom } from '@/lib/githubLiveness'
 import { activityOf } from '@/lib/activity'
 

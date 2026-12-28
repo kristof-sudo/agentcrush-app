@@ -16,7 +16,7 @@
  */
 
 import { MODEL_FAMILY_DATA_AS_OF, MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 export const runtime = 'nodejs'
 

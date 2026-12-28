@@ -9,7 +9,7 @@
  * RLS is enabled with no policies — service-role access only.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from './supabase-client.js'
 import { createHash, randomBytes } from 'crypto'
 
 export function sbAdmin() {

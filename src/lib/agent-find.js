@@ -11,7 +11,7 @@
  * to do X". Strictly a read-out of existing index data.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from './supabase-client.js'
 import { activityOf, summarizeActivity, REBUILT_ACTIVITY_NOTE, SNAPSHOT_ACTIVITY_COLUMNS } from './activity.js'
 import { snapshotDb } from './snapshot-db.js'
 import { relevance, searchGroups } from './agent-relevance.js'

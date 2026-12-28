@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { supabaseAnon } from '@/lib/supabase'
 import IndexFamilyStrip from '@/components/IndexFamilyStrip'
 

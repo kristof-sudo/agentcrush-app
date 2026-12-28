@@ -12,7 +12,7 @@
  */
 
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 async function fetchStripData() {
   const out = { liveness: null, alive: null, indexed: null, proof: null }

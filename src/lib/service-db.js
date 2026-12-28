@@ -1,5 +1,5 @@
 /** Our record of tools and paid services, read with the server key: the public key can't see these tables. */
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from './supabase-client.js'
 import { lookupService } from './serviceLookup.js'
 
 let db = null

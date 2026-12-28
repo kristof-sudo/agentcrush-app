@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { currentIsoWeek, formatWeekId, formatWeekPeriod } from '@/lib/iso-week'
 
 export const dynamic = 'force-dynamic'

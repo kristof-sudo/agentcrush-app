@@ -12,7 +12,7 @@
  * Cache: 15 min.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { reportedOnly } from '@/lib/changes'
 import { trackHit } from '@/lib/telemetry'
 

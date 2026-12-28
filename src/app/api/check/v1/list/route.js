@@ -6,7 +6,7 @@
  *
  * FREE. Reads our own record only; the list is not stored. Rules: src/lib/tool-list.js.
  */
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { apiBadRequest, apiError, apiOk } from '@/lib/api-response'
 import { trackHit } from '@/lib/telemetry'
 import { checkList, readTargets } from '@/lib/tool-list'

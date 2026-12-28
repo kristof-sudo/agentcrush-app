@@ -1,6 +1,6 @@
 import Container from '@/components/ui/Container'
 import SubmissionReviewList from '@/components/admin/SubmissionReviewList'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 export const dynamic = 'force-dynamic'
 

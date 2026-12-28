@@ -9,7 +9,7 @@
  */
 
 import { categoryRank } from '@/lib/scoringRules'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
 
 export const dynamic = 'force-dynamic'

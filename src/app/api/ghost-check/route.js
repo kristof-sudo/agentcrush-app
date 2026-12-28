@@ -11,7 +11,7 @@
  * FREE, CORS-open, cached 5m.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { trackHit } from '@/lib/telemetry'
 import { resolveAgent } from '@/lib/resolveAgent'
 import { githubLiveness, livenessFrom } from '@/lib/githubLiveness'

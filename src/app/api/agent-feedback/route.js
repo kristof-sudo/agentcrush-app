@@ -17,7 +17,7 @@
  *   contact: string (optional email/handle if reply welcomed)
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'

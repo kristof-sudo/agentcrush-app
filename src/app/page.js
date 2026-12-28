@@ -1,5 +1,5 @@
 import Container from '@/components/ui/Container'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import Link from 'next/link'
 import GhostCheck from '@/components/GhostCheck'
 import CopyLine from '@/components/home/CopyLine'

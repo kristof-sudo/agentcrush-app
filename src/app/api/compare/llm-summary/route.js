@@ -6,7 +6,7 @@
  */
 
 import { categoryRank } from '@/lib/scoringRules'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'

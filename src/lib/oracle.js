@@ -13,7 +13,7 @@
  * Without the env var the endpoint still works but returns signed:false.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from './supabase-client.js'
 import { createPrivateKey, createPublicKey, sign } from 'crypto'
 import { activityOf } from './activity.js'
 

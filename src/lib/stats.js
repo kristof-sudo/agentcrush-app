@@ -8,7 +8,7 @@
  */
 
 import { cache } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from './supabase-client.js'
 
 // Used when Supabase is unreachable (build without env, outage).
 // Updated 2026-11-02: live-verified 2026-11-02 — 1,457 indexed / 245 evidence-ranked / 53.9% Ghost Index.

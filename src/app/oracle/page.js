@@ -11,7 +11,7 @@
  */
 
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import DayVerifier from '@/components/oracle/DayVerifier'
 
 export const revalidate = 3600

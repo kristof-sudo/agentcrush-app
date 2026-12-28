@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from './supabase-client.js'
 
 /**
  * Database access for the tables the public key can't see: agent_snapshots, agent_daily_snapshots,

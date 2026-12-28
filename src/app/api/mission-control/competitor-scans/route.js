@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { NextResponse } from 'next/server'
 
 const WATCHLIST = [

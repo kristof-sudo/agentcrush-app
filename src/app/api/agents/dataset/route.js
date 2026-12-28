@@ -34,7 +34,7 @@
  * HuggingFace dataset: huggingface.co/datasets/agentcrush/agents-index (daily export)
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { attributionBlock, CORS_HEADERS } from '@/lib/api-response'
 
 export const dynamic = 'force-dynamic'

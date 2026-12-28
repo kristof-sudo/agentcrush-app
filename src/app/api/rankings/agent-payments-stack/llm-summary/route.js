@@ -8,7 +8,7 @@
  * Layer weights: L0=4 L1=3 L2=2 L3=4 L4=5 L5=3
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'

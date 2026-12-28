@@ -10,7 +10,7 @@
  */
 
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { reportedOnly } from '@/lib/changes'
 
 export const dynamic = 'force-dynamic'

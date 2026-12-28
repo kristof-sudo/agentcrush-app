@@ -6,7 +6,7 @@
  *
  * FREE. How results are ordered: src/lib/tool-search.js.
  */
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { normalizeAddress } from '@/lib/agent-address'
 import { apiBadRequest, apiError, apiOk, corsPreflight } from '@/lib/api-response'
 import { trackHit } from '@/lib/telemetry'

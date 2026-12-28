@@ -11,7 +11,7 @@
  * FREE, CORS-open. Requires migration 20260619_1400_snapshot_anchors.sql.
  */
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { computeDailyRoot, ALGO, canonicalRow } from '@/lib/snapshotHash'
 
 export const runtime = 'nodejs'

@@ -12,7 +12,7 @@
 
 import RankingShell from '@/components/rankings/RankingShell'
 import Link from 'next/link'
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { currentOffersSince } from '@/lib/bazaar-current'
 
 export const dynamic = 'force-dynamic'

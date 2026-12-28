@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 
 function getSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL

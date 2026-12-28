@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase-client'
 import { linkCard } from '@/lib/linkCard'
 import { activityOf, ACTIVITY_COLUMNS } from '@/lib/activity'
 
