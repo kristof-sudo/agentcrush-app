@@ -33,9 +33,9 @@ const ENV_PATHS = [
 const DEFAULT_LIMIT  = 50;
 const MAX_LIMIT      = 500;
 const USER_AGENT     = 'AgentCrush-Download-Worker/1.0 (agentcrush.com)';
-const NPM_DELAY_MS       = 500;
+const NPM_DELAY_MS       = 3_000;   // at two a second npm refused 43 of 106
 const PYPI_DELAY_MS      = 6_000;
-const PYPI_RETRY_WAIT_MS = 75_000;   // used when Retry-After header is absent
+const RETRY_WAIT_MS = 75_000;   // used when Retry-After header is absent
 
 // ─── Argument parsing ─────────────────────────────────────────────────────────
 
@@ -185,13 +185,26 @@ function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
 
+/** Asks again when a registry says "too many requests", after the pause it asks for. Up to three times. */
+async function patientFetch(doFetch) {
+  let res = await doFetch();
+  for (let attempt = 1; attempt <= 3 && res.status === 429; attempt++) {
+    const seconds = Number.parseInt(res.headers.get('retry-after') ?? '', 10);
+    const waitMs = seconds > 0 ? Math.min(seconds * 1000, 120_000) : RETRY_WAIT_MS * attempt;
+    process.stdout.write(`[429→wait ${Math.round(waitMs / 1000)}s] `);
+    await sleep(waitMs);
+    res = await doFetch();
+  }
+  return res;
+}
+
 async function fetchNpmDownloads(packageName) {
   const encoded = encodeURIComponent(packageName);
   const url = `https://api.npmjs.org/downloads/point/last-week/${encoded}`;
 
-  const res = await fetch(url, {
+  const res = await patientFetch(() => fetch(url, {
     headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-  });
+  }));
 
   if (!res.ok) {
     return {
@@ -230,18 +243,7 @@ async function fetchPypiDownloads(packageName) {
     headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
   });
 
-  let res = await doFetch();
-
-  if (res.status === 429) {
-    // Honour Retry-After if present; fall back to PYPI_RETRY_WAIT_MS.
-    const retryAfterSec = Number.parseInt(res.headers.get('retry-after') ?? '', 10);
-    const waitMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
-      ? Math.min(retryAfterSec * 1000, 120_000)
-      : PYPI_RETRY_WAIT_MS;
-    process.stdout.write(`[429→wait ${Math.round(waitMs / 1000)}s] `);
-    await sleep(waitMs);
-    res = await doFetch();
-  }
+  const res = await patientFetch(doFetch);
 
   if (!res.ok) {
     const body = await res.text().catch(() => '');
@@ -423,7 +425,7 @@ async function main() {
 
   // Fetch PyPI downloads.
   if (pypiMappings.length > 0) {
-    console.log(`\nFetching PyPI downloads (${pypiMappings.length} packages, inter-request delay=${PYPI_DELAY_MS / 1000}s, retry-wait=${PYPI_RETRY_WAIT_MS / 1000}s)…`);
+    console.log(`\nFetching PyPI downloads (${pypiMappings.length} packages, inter-request delay=${PYPI_DELAY_MS / 1000}s, retry-wait=${RETRY_WAIT_MS / 1000}s)…`);
     for (const mapping of pypiMappings) {
       process.stdout.write(`  pypi/${mapping.package_name}… `);
       const result = await fetchPypiDownloads(mapping.package_name);
