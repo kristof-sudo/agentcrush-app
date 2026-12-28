@@ -62,7 +62,7 @@ export async function GET(req) {
           ? {
               url: 'https://agentcrush.xyz/api/agents/find/full?' + searchParams.toString(),
               price: '$0.05 via x402 (Base USDC), or free with an AgentCrush Pro key (X-API-Key header)',
-              returns: `up to 50 ranked candidates of ${result.total_matches} total matches`,
+              returns: `up to 50 ranked candidates of ${result.total_matches} total matches, each with its observed 30-day track record from our daily snapshots (days recorded, share of days with an activity signal)`,
               pro: 'https://agentcrush.xyz/pricing',
             }
           : null,

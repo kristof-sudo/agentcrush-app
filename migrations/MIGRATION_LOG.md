@@ -9,6 +9,12 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2026-12-27: repository names follow the repository address
+- `20261227_1200_repository_names_from_address.sql`: 32 agents had an empty or wrong `github_full_name`, so the evidence
+  jobs measured nothing or another repository. The name now follows `github_url` for every agent, kept by a trigger. Old
+  names are in `retired_repository_names`. Only readings of the current repository count (GitHub, documentation,
+  packages, news), and entries that share a repository share its stars in the GitHub score. **STATUS: not applied.**
+
 ## 2026-12-27: evidence about agents
 - `20261227_1400_agent_evidence.sql`: new table `agent_evidence` and view `agent_evidence_latest`, filled by
   `runtime/evidence/collect.mjs`. Nothing existing is touched, and no rank or score reads them. The public API roles have

@@ -7,8 +7,8 @@ Wants=network-online.target
 Type=oneshot
 WorkingDirectory=/opt/agentcrush/scanner
 ExecStart=/usr/bin/flock --nonblock /run/agentcrush-hn-signals.lock \
-    /usr/bin/node /opt/agentcrush/scanner/signals/hn-mentions-worker.mjs \
-    --write --limit 200
+    /usr/bin/node /opt/agentcrush/runtime/scanner/signals/hn-mentions-worker.mjs \
+    --write --limit 310
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=agentcrush-hn-signals

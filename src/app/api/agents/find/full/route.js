@@ -3,7 +3,8 @@
  *
  * Gated in src/lib/x402Gate.js: $0.05 x402 on Base, or free with an AgentCrush Pro
  * key (X-API-Key). Returns up to 50 ranked counterparty candidates with full
- * enrichment (liveness, trust tier, payment rails, scores, endpoints).
+ * enrichment (liveness, trust tier, payment rails, scores, endpoints), and for each
+ * one its observed 30-day track record from our daily snapshots (not in the free tier).
  *
  * Same query params as the free tier (/api/agents/find), plus:
  *   limit  1-50 (default 25)
@@ -29,6 +30,7 @@ async function handler(req) {
     alive: searchParams.get('alive') === 'true',
     minTier: searchParams.get('min_tier') || undefined,
     limit: parseInt(searchParams.get('limit') || '25', 10) || 25,
+    withTrackRecord: true,
   })
 
   if (result.error) {

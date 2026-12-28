@@ -12,7 +12,8 @@
  */
 
 import { createClient } from './supabase-client.js'
-import { activityOf } from './activity.js'
+import { activityOf, summarizeActivity, REBUILT_ACTIVITY_NOTE, SNAPSHOT_ACTIVITY_COLUMNS } from './activity.js'
+import { snapshotDb } from './snapshot-db.js'
 import { relevance, searchGroups } from './agent-relevance.js'
 
 // Rows ranked in JS per query; nearly every search fits.
@@ -58,7 +59,7 @@ function railsOf(agent) {
 }
 
 const SELECT_COLS =
-  'handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, github_pushed_at, github_checked_at, last_event_at, github_stars_live, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
+  'id, handle, display_name, tagline, bio, primary_category, secondary_categories, tier, verified, claim_status, github_pushed_at, github_checked_at, last_event_at, github_stars_live, weekly_delta, payment_rails_supported, website_url, github_url, bot_fetch_friendliness_score'
 
 /**
  * @param {object} opts
@@ -68,8 +69,9 @@ const SELECT_COLS =
  * @param {boolean} [opts.alive]     only agents alive per the 30-day Ghost Index rule
  * @param {string}  [opts.minTier]   "evidence_ranked" to exclude indexed-only
  * @param {number}  [opts.limit]     max candidates to return (post-filter)
+ * @param {boolean} [opts.withTrackRecord]  add each candidate's observed 30-day record (paid tier only)
  */
-export async function findAgents({ q, category, rails, alive, minTier, limit = 25 }) {
+export async function findAgents({ q, category, rails, alive, minTier, limit = 25, withTrackRecord = false }) {
   const supabase = db()
   const needle = String(q || '').slice(0, 100).replace(/[%_,()]/g, ' ').trim()
   if (!needle) return { error: 'q (capability keyword) is required' }
@@ -108,6 +110,8 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
   matches = withoutCopies(matches.sort(compareCandidates))
   const rows = matches.slice(0, cappedLimit)
 
+  const records = withTrackRecord ? await trackRecords(rows.map((a) => a.id)) : null
+
   const candidates = rows.map((a, i) => ({
     rank: i + 1,
     handle: a.handle,
@@ -128,6 +132,7 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
     trust_eval_url: `https://agentcrush.xyz/api/trust/evaluate?handle=${a.handle}`,
     website_url: a.website_url || null,
     github_url: a.github_url || null,
+    ...(records && { track_record: records.get(a.id) ?? null }),
   }))
 
   return {
@@ -136,6 +141,62 @@ export async function findAgents({ q, category, rails, alive, minTier, limit = 2
     total_matches: matches.length,
     ...(windowed && { note: `Counted and ranked within the ${RANK_WINDOW} entries with the most GitHub stars; there may be more matches.` }),
     candidates,
+    ...(records && { track_record_note: TRACK_RECORD_NOTE }),
+    ...(records?.rebuilt && { activity_note: REBUILT_ACTIVITY_NOTE }),
     methodology_url: 'https://agentcrush.xyz/methodology',
   }
+}
+
+export const TRACK_RECORD_DAYS = 30
+const MIN_READINGS = 7 // below this, a percentage says too little
+const CHUNK = 25 // 25 agents x 30 days stays under the 1,000 rows the database returns at once
+const TRACK_RECORD_NOTE =
+  'track_record: our own daily snapshots of each candidate over the last 30 days (the record fingerprinted and anchored on Base every day). ' +
+  'alive_days_pct = share of observed days with a public activity signal; it says nothing about whether the business operates. ' +
+  'null below 7 observed days. A missing day means we took no snapshot, not that the agent was down. track_record is null if the record could not be read.'
+
+/**
+ * Observed record per agent id over the last TRACK_RECORD_DAYS days. Fail-soft: on a read error
+ * every candidate gets track_record: null and the search answer itself is unaffected.
+ * @returns {Promise<Map<number, object> & {rebuilt?: boolean}>}
+ */
+async function trackRecords(ids) {
+  const out = new Map()
+  if (!ids.length) return out
+  try {
+    const sdb = snapshotDb()
+    const since = new Date(Date.now() - TRACK_RECORD_DAYS * 86400000).toISOString().slice(0, 10)
+    const chunks = []
+    for (let i = 0; i < ids.length; i += CHUNK) chunks.push(ids.slice(i, i + CHUNK))
+    const results = await Promise.all(
+      chunks.map((part) =>
+        sdb.from('agent_snapshots')
+          .select(`agent_id, snapshot_date, ${SNAPSHOT_ACTIVITY_COLUMNS}`)
+          .in('agent_id', part)
+          .gt('snapshot_date', since)
+          .limit(1000)
+      )
+    )
+    if (results.some((r) => r.error)) return out
+    const byAgent = new Map()
+    for (const { data } of results) for (const row of data || []) {
+      if (!byAgent.has(row.agent_id)) byAgent.set(row.agent_id, [])
+      byAgent.get(row.agent_id).push(row)
+    }
+    for (const id of ids) {
+      const rows = byAgent.get(id) || []
+      const activity = summarizeActivity(rows)
+      if (activity.rebuilt) out.rebuilt = true
+      out.set(id, {
+        window_days: TRACK_RECORD_DAYS,
+        days_recorded: rows.length,
+        last_snapshot_date: rows.length ? rows.map((r) => r.snapshot_date).sort().at(-1) : null,
+        activity_days_observed: activity.observed,
+        alive_days_pct: activity.observed >= MIN_READINGS ? activity.pct : null,
+      })
+    }
+  } catch {
+    out.clear()
+  }
+  return out
 }

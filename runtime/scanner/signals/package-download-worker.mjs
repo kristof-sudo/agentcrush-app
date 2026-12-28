@@ -22,6 +22,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { allRows } from './agents-due.mjs';
 import fs from 'fs/promises';
 
 const ENV_PATHS = [
@@ -30,7 +31,7 @@ const ENV_PATHS = [
 ];
 
 const DEFAULT_LIMIT  = 50;
-const MAX_LIMIT      = 200;
+const MAX_LIMIT      = 500;
 const USER_AGENT     = 'AgentCrush-Download-Worker/1.0 (agentcrush.com)';
 const NPM_DELAY_MS       = 500;
 const PYPI_DELAY_MS      = 6_000;
@@ -130,53 +131,41 @@ async function loadEnvFiles(paths) {
 
 // ─── Supabase ─────────────────────────────────────────────────────────────────
 
-async function fetchTrustedMappings(supabase, limit) {
-  const { data, error } = await supabase
-    .from('agent_package_mapping_signals')
-    .select(
-      'agent_id, registry, package_name, mapping_status, confidence, snapshot_date, github_full_name'
-    )
+const TRUSTED = 'agent_id, registry, package_name, mapping_status, confidence, snapshot_date, github_full_name';
+const keyOf = (r) => `${r.agent_id}|${r.registry}|${r.package_name}`;
+
+function trustedMappings(supabase) {
+  return allRows((from, to) => supabase
+    .from('agent_package_mapping_latest')
+    .select(TRUSTED)
     .eq('mapping_status', 'high_auto')
     .gte('confidence', 95)
-    .order('snapshot_date', { ascending: false });
+    .order('agent_id').order('registry').order('package_name')
+    .range(from, to));
+}
 
-  if (error) throw error;
+function downloadReadings(supabase, window) {
+  return allRows((from, to) => supabase
+    .from('agent_package_download_latest')
+    .select('agent_id, registry, package_name, observed_at')
+    .eq('download_window', window)
+    .order('agent_id').order('registry').order('package_name')
+    .range(from, to));
+}
 
-  // Deduplicate to latest snapshot per agent_id + registry + package_name.
-  const seen = new Map();
-  for (const row of (data || [])) {
-    const key = `${row.agent_id}|${row.registry}|${row.package_name}`;
-    if (!seen.has(key)) seen.set(key, row);
-  }
-
-  return [...seen.values()].slice(0, limit);
+// Longest waiting first, so that no package is left out for good when there are more than the limit.
+async function fetchTrustedMappings(supabase, limit, window) {
+  const [mappings, readings] = await Promise.all([trustedMappings(supabase), downloadReadings(supabase, window)]);
+  const readAt = new Map(readings.map((r) => [keyOf(r), r.observed_at]));
+  const waitingSince = (m) => readAt.get(keyOf(m)) ?? '';
+  return mappings.sort((a, b) => waitingSince(a).localeCompare(waitingSince(b))).slice(0, limit);
 }
 
 // Returns high_auto mappings that have no weekly download row in the latest view.
 async function fetchMissingMappings(supabase, limit, window) {
-  const [mappingsResult, downloadsResult] = await Promise.all([
-    supabase
-      .from('agent_package_mapping_latest')
-      .select('agent_id, registry, package_name, mapping_status, confidence, snapshot_date, github_full_name')
-      .eq('mapping_status', 'high_auto')
-      .gte('confidence', 95),
-    supabase
-      .from('agent_package_download_latest')
-      .select('agent_id, registry, package_name')
-      .eq('download_window', window),
-  ]);
-
-  if (mappingsResult.error) throw mappingsResult.error;
-  if (downloadsResult.error) throw downloadsResult.error;
-
-  const dlSet = new Set(
-    (downloadsResult.data || []).map(d => `${d.agent_id}|${d.registry}|${d.package_name}`)
-  );
-
-  const missing = (mappingsResult.data || [])
-    .filter(m => !dlSet.has(`${m.agent_id}|${m.registry}|${m.package_name}`));
-
-  return missing.slice(0, limit);
+  const [mappings, readings] = await Promise.all([trustedMappings(supabase), downloadReadings(supabase, window)]);
+  const read = new Set(readings.map(keyOf));
+  return mappings.filter((m) => !read.has(keyOf(m))).slice(0, limit);
 }
 
 async function upsertDownloadSignals(supabase, rows) {
@@ -403,7 +392,7 @@ async function main() {
     console.log(`Found ${mappings.length} mappings missing a ${args.window} download row.`);
   } else {
     console.log(`Loading trusted mappings (high_auto, confidence>=95, limit=${args.limit})…`);
-    mappings = await fetchTrustedMappings(supabase, args.limit);
+    mappings = await fetchTrustedMappings(supabase, args.limit, args.window);
     console.log(`Found ${mappings.length} mappings to process.`);
   }
 
