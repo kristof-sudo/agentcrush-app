@@ -9,6 +9,13 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2026-12-28: one entry per project
+- `20261228_1100_one_entry_per_project.sql`: 18 projects have two entries for the same repository, mostly after a rename.
+  Each keeps the entry with the most recorded days (with equally many: the one named after the current address), the
+  other is archived. `dmtrkovalenko_fff` is listed again, because both of its entries were archived. Old values are in
+  `retired_duplicate_entries`. **STATUS: NOT APPLIED.** Apply after pull request 386 is live and after 31 December
+  13:00 UTC, with a full backup and a rehearsal on a full copy first.
+
 ## 2026-12-27: repository names follow the repository address
 - `20261227_1200_repository_names_from_address.sql`: 32 agents had an empty or wrong `github_full_name`, so the evidence
   jobs measured nothing or another repository. The name now follows `github_url` for every agent, kept by a trigger. Old
