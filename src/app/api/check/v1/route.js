@@ -10,7 +10,7 @@
 import { trackedAt } from '@/lib/agent-address'
 import { apiBadRequest, apiError, apiOk, corsPreflight } from '@/lib/api-response'
 import { liveCheck, readInput } from '@/lib/live-check'
-import { lookupOwnRecord } from '@/lib/service-db'
+import { lookupOwnRecord, sameTextInOwnRecord } from '@/lib/service-db'
 import { getSupabase } from '@/lib/supabase'
 import { trackHit } from '@/lib/telemetry'
 
@@ -43,6 +43,7 @@ export async function GET(req) {
     res.headers.set('Retry-After', '60')
     return res
   }
+  const same_text = result.live ? await sameTextInOwnRecord(result.target) : null
   trackHit(PATH, req, 'free_200')
-  return apiOk({ ...result, tracked_agents }, { endpointUrl: ENDPOINT, lastUpdated: result.checked_at, headers: { 'Cache-Control': 'no-store' } })
+  return apiOk({ ...result, same_text, tracked_agents }, { endpointUrl: ENDPOINT, lastUpdated: result.checked_at, headers: { 'Cache-Control': 'no-store' } })
 }
