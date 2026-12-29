@@ -338,6 +338,7 @@ export default async function MethodologyHubPage() {
           <li>Releases: finished releases, without test versions, on GitHub or in the package registry (PyPI, npm), whichever lists more.</li>
           <li>Owner: whether GitHub has verified the web domain of the organization that owns the code.</li>
           <li>Security: known problems in the newest version of its package, from the public OSV database. We only use a package if its registry page or its signed build record points to the repository. No known problem doesn&apos;t prove that it is safe.</li>
+          <li>Start test: on 29 December 2026 we tried to start 100 tool servers, each in a closed sandbox without internet or keys, and asked for their list of tools. They were the most downloaded npm packages we found that name an entry in the official MCP registry. We used none of the tools, so this doesn&apos;t show that they work. If a server first needs a key, extra input or the internet, we say so, and that is not a fault. If it stopped and we could not tell why, or our own test got in the way, we call it not tested.</li>
         </ul>
         <p className="mt-3 text-[15px] text-[#a3a9b8] leading-relaxed">If a fact is missing, we could not read it. That means unknown, not bad.</p>
       </section>

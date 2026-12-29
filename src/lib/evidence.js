@@ -7,6 +7,7 @@
  * Names and version tags are written by strangers and end up in front of an AI assistant, so only values
  * that fit a strict pattern are passed on.
  */
+import { startTestOf } from './start-tests.js'
 import { snapshotDb } from './snapshot-db.js'
 import { parseGithubRepo } from './githubLiveness.js'
 
@@ -91,7 +92,10 @@ function describeReading(row, onProfile, shared, now) {
     if (s.earlier_version_listed_as_malicious) say.push('It lists an earlier version of that package as malicious.')
   }
   if (!security.length) say.push('We have not checked it for known security problems, because we could not confirm which package belongs to it.')
-  return { upkeep, security, say, archived: typeof row.repo.archived === 'boolean' ? row.repo.archived : null }
+  // A start test is about one package, so it needs a package that is proven to belong here.
+  const start_tests = packages.filter((p) => p.registry === 'npm').map((p) => startTestOf(p.name)).filter(Boolean)
+  for (const t of start_tests) say.push(t.summary)
+  return { upkeep, security, start_tests, say, archived: typeof row.repo.archived === 'boolean' ? row.repo.archived : null }
 }
 
 /**
@@ -141,7 +145,7 @@ export function describeEvidence({ githubUrl, repo, daily, downloads = [], readi
   }
   if (more) say.push(...more.say)
   for (const p of packages) say.push(`Its ${p.registry === 'pypi' ? 'PyPI' : 'npm'} package ${p.name} was downloaded ${count(p.weekly_downloads)} times in the week to ${words(p.week_ending)}.`)
-  return { summary: say.join(' '), repository, packages, upkeep: more?.upkeep ?? null, security: more?.security ?? [] }
+  return { summary: say.join(' '), repository, packages, upkeep: more?.upkeep ?? null, security: more?.security ?? [], start_tests: more?.start_tests ?? [] }
 }
 
 /** Fail-soft: a check without this block is still a check. `agent` needs id, github_url, github_pushed_at, github_checked_at and github_stars_live. */

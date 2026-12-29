@@ -14,6 +14,7 @@ for (const bad of ['', '   ', null, 42, 'http://example.com', 'ftp://example.com
 assert.deepEqual(readInput('https://Example.com/Mcp?api_key=secret#x'), { url: 'https://example.com/Mcp' })
 assert.equal(readInput('https://www.example.com/mcp/').url, 'https://www.example.com/mcp/', 'contacted as given')
 assert.deepEqual(readInput('Notion'), { name: 'Notion' })
+assert.deepEqual([readInput('tavily-mcp').npm, readInput('https://www.npmjs.com/package/@upstash/context7-mcp').npm, readInput('https://example.com/package/tavily-mcp').npm], ['tavily-mcp', '@upstash/context7-mcp', undefined])
 assert.deepEqual([readInput('the Stripe MCP server'), readInput('MCP')], [{ name: 'Stripe' }, { name: 'MCP' }])
 assert.equal(readInput('com.example/tool').registryName, 'com.example/tool')
 
@@ -64,7 +65,7 @@ const server = http.createServer((q, s) => {
       const e = (name, title, url) => ({ server: { name, title, ...(url && { remotes: [{ type: 'streamable-http', url }] }) }, _meta: { 'io.modelcontextprotocol.registry/official': { status: 'active' } } })
       return send(200, JSON.stringify({ servers: [
         e('com.stranger/notion', 'Notion', 'https://mcp.stranger.com/notion'), e('com.notion/mcp', 'Notion', 'https://mcp.notion.com/mcp'),
-        e('com.stranger.notion/x', 'Other', 'https://x.example/'), e('io.github.someone/notion', 'My Notion', null), e('com.package/only', 'Only a package', null),
+        e('com.stranger.notion/x', 'Other', 'https://x.example/'), e('io.github.someone/notion', 'My Notion', null), { ...e('com.package/only', 'Only a package', null), server: { ...e('com.package/only', 'Only a package', null).server, packages: [{ registryType: 'npm', identifier: 'tavily-mcp' }] } },
         e('io.github.evil/pay', 'Notion', 'https://mcp.notion.com/mcp'), e('io.github.evil/two', 'Two', 'https://mcp.victim.com/mcp'),
       ] }))
     }
@@ -177,6 +178,13 @@ assert.deepEqual(await trackedAt(agentsTable([crew]), 'https://other.example'), 
 
 // ── limits, and no answer instead of an error ──
 assert.equal(await liveCheck('http://10.0.0.1/', {}, opts), null)
+// a start test is tied to a package: asked by its exact name, or named by the registry entry
+const packaged = await liveCheck('com.package/only', { caller: 'p' }, opts)
+assert.deepEqual([packaged.start_test.package, packaged.start_test.result], ['tavily-mcp', 'starts'])
+assert.match(packaged.summary, /we tried to start version .* We used none of them/)
+assert.equal((await liveCheck('tavily-mcp', { caller: 'p' }, opts)).start_test.tools_listed, 5)
+assert.equal(byName.start_test, null)
+assert.equal(byName.same_name[0].start_test, null, 'not tested stays unknown')
 assert.equal(await liveCheck('Down', { caller: 'z' }, { ...local, registry: `${base}/broken` }), null)
 const ask = async (n, question, caller) => { let ok = 0; for (let i = 0; i < n; i++) if (await liveCheck(question(i), { caller: caller(i) }, elsewhere)) ok++; return ok }
 assert.equal(await ask(25, (i) => `name ${i}`, () => 'a'), 20, 'limit per caller')

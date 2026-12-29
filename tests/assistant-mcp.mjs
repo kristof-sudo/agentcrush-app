@@ -4,6 +4,7 @@
  *   npm run test:plugin                                       starts the app against an invented data set
  *   node tests/assistant-mcp.mjs https://agentcrush.xyz       checks a running site (skips data-specific cases)
  */
+import { startTestOf } from '../src/lib/start-tests.js'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { runAssistantTool } from '../src/lib/mcp/assistant.js'
@@ -136,6 +137,9 @@ try {
     const ask = (handle, answer) => runAssistantTool(core, 'verify_counterparty', { handle }, async () => answer)
     const r = await ask('https://example.com/pay', facts)
     conforms(r, schema)
+    const tested = await ask('tavily-mcp', { ...facts, start_test: startTestOf('tavily-mcp') })
+    conforms(tested, schema)
+    assert.deepEqual([tested.decision, tested.live_check.start_test.tools_listed, r.live_check.start_test], [null, 5, null])
     assert.equal(r.decision, null)
     assert.equal(r.live_check.publishers[0].publisher, 'example.com')
     assert.equal(r.live_check.summary, 'It answers and asks for payment per call. Published.')

@@ -18,6 +18,7 @@ import { request } from '../../runtime/services/http.mjs'
 import { REASON_NAMES, REASONS, STATE_NAMES, STATES } from './serviceRecord.js'
 import { DISCOVER, isDiscovery, stateOf } from '../../runtime/services/probes.mjs'
 import { normalizeAddress } from './agent-address.js'
+import { startTestOf } from './start-tests.js'
 
 const REGISTRY = 'https://registry.modelcontextprotocol.io/v0/servers'
 const OFFICIAL = 'io.modelcontextprotocol.registry/official'
@@ -200,6 +201,8 @@ function registryEntry({ server, _meta }, address = (server.remotes || []).map((
     // The only proof the registry gives that the publisher runs the server: it is on the domain they proved.
     runs_on_publisher_domain: Boolean(address) && publisher?.type === 'domain' && `.${new URL(address).hostname}`.endsWith(`.${publisher.id}`),
     listing_status: only(/^(active|deprecated|deleted)$/, _meta?.[OFFICIAL]?.status),
+    // The entry names its npm package and the registry checks that the package names the entry, so this can't be claimed by others.
+    start_test: (Array.isArray(server.packages) ? server.packages : []).filter((p) => p?.registryType === 'npm').map((p) => startTestOf(p.identifier)).find(Boolean) ?? null,
   }
 }
 
@@ -389,7 +392,8 @@ export function readInput(raw) {
   const scheme = text.match(/^([a-z][a-z0-9+.-]*):\/\//i)?.[1].toLowerCase()
   if (scheme) {
     const url = contactable(text)
-    return url && { url }
+    const npm = url?.match(/^https:\/\/(?:www\.)?npmjs\.com\/package\/((?:@[\w.-]+\/)?[\w.-]+)\/?$/)?.[1]
+    return url && { url, ...(npm && { npm }) }
   }
   // "com.example/tool" could also be the page "tool" on the site "com.example". The registry decides.
   if (REGISTRY_NAME.test(text)) return { registryName: text, url: contactable(`https://${text}`) }
@@ -399,7 +403,7 @@ export function readInput(raw) {
   }
   // People say "Stripe MCP" or "the Notion connector"; the registry only knows "Stripe" and "Notion".
   const name = text.slice(0, 100).replace(/^the\s+/i, '').replace(/(\s+(mcp|server|connector|plugin))+$/i, '')
-  return { name }
+  return { name, ...(startTestOf(text) && { npm: text }) }
 }
 
 /**
@@ -412,7 +416,7 @@ export function readInput(raw) {
 export async function liveCheck(raw, { caller = 'unknown', lookup } = {}, opts = {}) {
   const input = readInput(raw)
   if (!input) return null
-  const question = input.registryName || input.url || plain(input.name)
+  const question = input.registryName || input.url || input.npm || plain(input.name)
   let known = cache.get(question)
   if (known && Date.now() - known.at > FRESH_MS) known = null
   if (!known) {
@@ -428,9 +432,11 @@ export async function liveCheck(raw, { caller = 'unknown', lookup } = {}, opts =
   return answer
 }
 
-async function check({ registryName, url, name }, opts, lookup) {
+async function check({ registryName, url, name, npm }, opts, lookup) {
+  const asked = startTestOf(npm)
+  const started = asked ? ` ${asked.summary}` : ''
   const deadline = Date.now() + BUDGET_MS
-  const base = { checked_at: new Date().toISOString(), live: null, record: null, publisher: null, same_name: [], not_checked: NOT_CHECKED }
+  const base = { checked_at: new Date().toISOString(), live: null, record: null, publisher: null, same_name: [], start_test: asked, not_checked: NOT_CHECKED }
   let listing = null
   if (registryName) {
     const servers = await searchRegistry(registryName, opts)
@@ -438,7 +444,7 @@ async function check({ registryName, url, name }, opts, lookup) {
     const match = servers?.find((s) => s.server.name.toLowerCase() === registryName.toLowerCase())
     if (match) {
       listing = registryEntry(match)
-      if (!listing.address) return { ...base, target: listing.registry_name, publisher: listing, summary: `The official MCP registry lists no web address we can test, so it may be a package you run yourself. It is published by ${who(listing.publisher)}.` }
+      if (!listing.address) return { ...base, target: listing.registry_name, publisher: listing, start_test: listing.start_test, summary: `The official MCP registry lists no web address we can test, so it may be a package you run yourself. It is published by ${who(listing.publisher)}.${listing.start_test ? ` ${listing.start_test.summary}` : ''}` }
       url = listing.address
     }
   }
@@ -446,7 +452,7 @@ async function check({ registryName, url, name }, opts, lookup) {
     const { servers, cut } = await searchWide(name, `.${plain(name)}/`, opts)
     if (!servers) return null
     const all = rankMatches(servers, name)
-    return { ...base, target: name, same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), summary: namesInWords(all, name, cut) }
+    return { ...base, target: name, same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), summary: namesInWords(all, name, cut) + started }
   }
   const left = Math.max(deadline - Date.now(), 1)
   const recordRead = lookup ? inTime(recordOf(url, lookup).catch(() => null), Math.min(left, 2000), null) : Promise.resolve(null)
@@ -458,6 +464,6 @@ async function check({ registryName, url, name }, opts, lookup) {
   const record = own && trackRecord(own, live)
   return {
     ...base, target: url, live, record, publisher: listings?.[0] ?? null, listings_total: listings?.length ?? null,
-    summary: `${inWords(live)}${recordInWords(record)} ${publisherInWords(listings, Boolean(own))}`,
+    summary: `${inWords(live)}${recordInWords(record)} ${publisherInWords(listings, Boolean(own))}${started}`,
   }
 }
