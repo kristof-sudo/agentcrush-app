@@ -1309,6 +1309,39 @@ function cacheSet(key, result) {
   resultCache.set(key, { at: Date.now(), result })
 }
 
+// Agents ask with the name they know ("Claude Code") or an address, not our handle ("claude_code").
+// On a miss, the four per-agent tools retry once, and only when exactly one current entry has that exact name or address.
+// Anything looser stays a miss: we never guess which agent was meant.
+const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
+
+async function resolveAskedName(raw) {
+  const input = typeof raw === 'string' ? raw.trim().slice(0, 200) : ''
+  if (!normName(input)) return null
+  if (/^[a-z]+:\/\//i.test(input)) {
+    const { agents = [] } = await findByAddress(db(), input, SEARCH_COLUMNS)
+    const current = agents.filter((a) => a.tier !== 'archived')
+    return current.length === 1 ? { handle: current[0].handle, matched_by: 'address' } : null
+  }
+  // "claude-code" and "Claude Code" are the same name; the search matches text, so try both spellings.
+  for (const query of new Set([input, input.replace(/[-_.]+/g, ' ')])) {
+    const found = (await tool_search_agents({ query, filters: { limit: 10 } })).agents || []
+    const exact = found.filter((a) => normName(a.name) === normName(input) || normName(a.handle) === normName(input))
+    if (exact.length === 1) return { handle: exact[0].handle, matched_by: 'name' }
+    if (exact.length > 1) return null
+  }
+  return null
+}
+
+async function withNameLookup(run, args) {
+  const first = await run(args)
+  if (!first?.error || !/not found/i.test(first.error)) return first
+  const r = await resolveAskedName(args?.handle)
+  if (!r || r.handle === sanitizeHandle(args?.handle)) return first
+  const second = await run({ ...args, handle: r.handle })
+  if (second?.error) return first
+  return { ...second, resolved_from: { asked: String(args.handle).trim().slice(0, 200), handle: r.handle, matched_by: r.matched_by } }
+}
+
 async function dispatchTool(id, params, rl, request) {
   const { name, arguments: args } = params || {}
   const outcomeKey = `/api/mcp/v1/outcome#${OUTCOME_TOOLS.has(name) ? name : 'unknown_tool'}`
@@ -1322,14 +1355,14 @@ async function dispatchTool(id, params, rl, request) {
   try {
     switch (name) {
       case 'search_agents':         result = await tool_search_agents(args); break
-      case 'get_agent_details':     result = await tool_get_agent_details(args); break
-      case 'get_agent_history':     result = await tool_get_agent_history(args); break
+      case 'get_agent_details':     result = await withNameLookup(tool_get_agent_details, args); break
+      case 'get_agent_history':     result = await withNameLookup(tool_get_agent_history, args); break
       case 'compare_agents':        result = await tool_compare_agents(args); break
       case 'list_categories':       result = await tool_list_categories(); break
       case 'get_category_ranking':  result = await tool_get_category_ranking(args); break
       case 'get_methodology':       result = await tool_get_methodology(args); break
-      case 'get_agent_trust':       result = await tool_get_agent_trust(args); break
-      case 'verify_counterparty':  result = await tool_verify_counterparty(args); break
+      case 'get_agent_trust':       result = await withNameLookup(tool_get_agent_trust, args); break
+      case 'verify_counterparty':  result = await withNameLookup(tool_verify_counterparty, args); break
       case 'get_top_movers':        result = await tool_get_top_movers(args); break
       case 'get_protocol_adoption': result = await tool_get_protocol_adoption(); break
       case 'get_agent_changes':     result = await tool_get_agent_changes(args); break
