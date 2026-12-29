@@ -1322,14 +1322,14 @@ async function resolveAskedName(raw) {
     const current = agents.filter((a) => a.tier !== 'archived')
     return current.length === 1 ? { handle: current[0].handle, matched_by: 'address' } : null
   }
-  // "claude-code" and "Claude Code" are the same name; the search matches text, so try both spellings.
+  // "claude-code" and "Claude Code" are the same name; the search matches text, so search both spellings
+  // and count the exact matches of both together: two projects named "claude-code" are not one answer.
+  const exact = new Set()
   for (const query of new Set([input, input.replace(/[-_.]+/g, ' ')])) {
-    const found = (await tool_search_agents({ query, filters: { limit: 10 } })).agents || []
-    const exact = found.filter((a) => normName(a.name) === normName(input) || normName(a.handle) === normName(input))
-    if (exact.length === 1) return { handle: exact[0].handle, matched_by: 'name' }
-    if (exact.length > 1) return null
+    const found = (await tool_search_agents({ query, filters: { limit: 50 } })).agents || []
+    for (const a of found) if (normName(a.name) === normName(input) || normName(a.handle) === normName(input)) exact.add(a.handle)
   }
-  return null
+  return exact.size === 1 ? { handle: [...exact][0], matched_by: 'name' } : null
 }
 
 async function withNameLookup(run, args) {
