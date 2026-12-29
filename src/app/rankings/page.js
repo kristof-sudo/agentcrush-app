@@ -151,7 +151,7 @@ function CategoryTile({ cat, rows }) {
 }
 
 const MORE = [
-  { href: '/rankings/mcp-servers', title: 'MCP servers', d: 'Model Context Protocol servers ranked by tools, adoption and registry presence, including the official ones.' },
+  { href: '/rankings/mcp-servers', title: 'MCP servers', d: 'Model Context Protocol servers ranked on GitHub stars and recent code activity.' },
   { href: '/rankings/x402-merchants', title: 'x402 merchants', d: 'Machine-payable endpoints ranked by what agents actually pay for: paid calls and paying wallets over 30 days.' },
   { href: '/rankings/agent-payments-stack', title: 'Agent payments stack', d: 'Who covers which layer of agent payments, from settlement and wallets to protocols and apps.' },
 ]
@@ -261,14 +261,14 @@ export default async function RankingsHub() {
 
   return (
     <main className="bg-[#0b0d14]">
-      <div className="mx-auto max-w-7xl px-4 pb-24 pt-12 md:px-6 md:pt-16">
+      <div className="mx-auto max-w-6xl px-4 pb-24 pt-12 md:px-6 md:pt-16">
         <header className="max-w-3xl">
           <div className="text-[13px] text-[#7a8296]">Rankings</div>
           <h1 className="mt-2 text-[36px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[48px]" style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}>
             Ranked on evidence, not hype
           </h1>
           <p className="mt-4 text-[17px] leading-relaxed text-[#a3a9b8]">
-            Agents are ranked inside their own category, on signals we measure every day: usage, payments, code and activity. Nobody can pay to rank higher.{' '}
+            Agents are ranked inside their own category, on public signals such as code activity, downloads, adoption and market data. Nobody can pay to rank higher.{' '}
             <Link href="/methodology" className="text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60">How we score</Link>
           </p>
         </header>

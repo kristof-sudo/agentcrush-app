@@ -145,7 +145,7 @@ export default async function ModelFamiliesRankingsPage() {
       signalsNote="Signals: Hugging Face adoption, LMArena results, deployment, and how many fine-tunes build on the family."
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <RankingList rows={listRows} signals={[{ key: 'hf', label: 'Hugging Face' }, { key: 'arena', label: 'LMArena' }, { key: 'dep', label: 'Deployment' }, { key: 'der', label: 'Fine-tunes' }]} initialQuery={''} />
+      <RankingList rows={listRows} signals={[{ key: 'hf', label: 'Hugging Face' }, { key: 'arena', label: 'LMArena' }, { key: 'dep', label: 'Deployment' }, { key: 'der', label: 'Fine-tunes' }]} note="Every number is a score from 0 to 100. The one on the right is the overall score." initialQuery={''} />
     </RankingShell>
   )
 }

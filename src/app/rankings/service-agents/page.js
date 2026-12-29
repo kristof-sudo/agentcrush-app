@@ -142,11 +142,11 @@ export default async function ServiceRankingsPage() {
     <RankingShell
       active="/rankings/service-agents"
       title="Service agents"
-      intro="Agents you can call and hire over A2A, Agentverse or ERC-8004, ranked on use and reliability."
+      intro="Agents you can call and hire over A2A, Agentverse or ERC-8004, ranked on adoption and activity."
       signalsNote="Signals: adoption, source quality, recent activity, and how many protocols the agent supports."
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <RankingList rows={listRows} signals={[{ key: 'ad', label: 'Adoption' }, { key: 'q', label: 'Quality' }, { key: 'act', label: 'Activity' }, { key: 'proto', label: 'Protocols' }]} initialQuery={''} />
+      <RankingList rows={listRows} signals={[{ key: 'ad', label: 'Adoption' }, { key: 'q', label: 'Quality' }, { key: 'act', label: 'Activity' }, { key: 'proto', label: 'Protocols' }]} note="Every number is a score from 0 to 100. The one on the right is the overall score." initialQuery={''} />
     </RankingShell>
   )
 }

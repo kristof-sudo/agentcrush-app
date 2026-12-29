@@ -112,7 +112,7 @@ export default async function X402MerchantsPage() {
       active="/rankings/x402-merchants"
       title="x402 merchants, ranked by real demand"
       intro="Most x402 lists rank by listings, which are free to create. This one ranks machine-payable services by what agents actually pay for: paid calls and paying wallets over the last 30 days."
-      signalsNote="Source: metrics the Coinbase Bazaar publishes for each service. Each host is counted once; its listings are added up."
+      signalsNote="Source: metrics the Coinbase Bazaar publishes for each service. Each host is listed once: its paid calls are added up, and its paying wallets are those of its busiest listing."
     >
       <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#11141c]">
         <table className="w-full min-w-[720px] text-left">
