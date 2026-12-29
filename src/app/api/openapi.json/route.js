@@ -8,6 +8,8 @@
  * Static, cached 1 hour at the edge.
  */
 
+import { paidOperation } from '../../../lib/x402-offers.js'
+
 export const dynamic = 'force-static'
 export const revalidate = 3600
 
@@ -22,6 +24,9 @@ export async function GET() {
         'This OpenAPI spec covers the free flat JSON endpoints designed for LLM/agent retrieval. ' +
         'For JSON-RPC MCP access, see /api/mcp/v1 (manifest at /.well-known/mcp.json). ' +
         'Paid endpoints are tagged paid: $0.005-$0.25/call via x402 on Base, or free with a Pro key (X-API-Key header). Pricing: https://agentcrush.xyz/pricing',
+      'x-guidance':
+        'Start free: /api/check/v1?target= gives live facts about a tool server or service, /api/trust/evaluate?handle= gives a verdict on an agent, /api/agents/find?q= finds agents for a job. ' +
+        'Pay only for more: /api/agent/{handle}/deep-check ($0.02) adds the 90-day record and on-chain proof. A paid call that fails is not charged.',
       contact: { name: 'AgentCrush', email: 'contact@agentcrush.xyz', url: 'https://agentcrush.xyz' },
       license: { name: 'AgentCrush Terms', url: 'https://agentcrush.xyz/terms' },
     },
@@ -130,11 +135,10 @@ export async function GET() {
           summary: 'Full background check - $0.02 x402 or Pro key',
           description: 'Verdict (proceed/caution/reject), risk flags, raw signals, 90-day daily record and on-chain proof in one call. The free basic verdict is at /api/trust/evaluate.',
           operationId: 'deepCheck',
-          security: [{ ApiKeyAuth: [] }, {}],
           parameters: [
             { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
           ],
-          responses: { '200': { description: 'Verdict, record and proof' }, '404': { description: 'Agent not indexed' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
+          ...paidOperation('/api/agent/:handle/deep-check', { ok: 'Verdict, record and proof' }),
         },
       },
       '/api/agent/{handle}/trust-summary': {
@@ -143,11 +147,10 @@ export async function GET() {
           summary: 'Trust summary - $0.02 x402 or Pro key',
           description: 'Current rank, score breakdown, claim status and ERC-8004 context.',
           operationId: 'getTrustSummary',
-          security: [{ ApiKeyAuth: [] }, {}],
           parameters: [
             { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
           ],
-          responses: { '200': { description: 'Trust summary' }, '404': { description: 'Agent not indexed' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
+          ...paidOperation('/api/agent/:handle/trust-summary', { ok: 'Trust summary' }),
         },
       },
       '/api/agent/{handle}/history': {
@@ -156,11 +159,10 @@ export async function GET() {
           summary: 'Rank and score history - $0.02 x402 or Pro key',
           description: 'Daily rank and score for the last 30 days, with the trend.',
           operationId: 'getAgentHistory',
-          security: [{ ApiKeyAuth: [] }, {}],
           parameters: [
             { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
           ],
-          responses: { '200': { description: 'Daily history' }, '404': { description: 'Agent not indexed' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
+          ...paidOperation('/api/agent/:handle/history', { ok: 'Daily history' }),
         },
       },
       '/api/agent/{handle}/verification-status': {
@@ -169,11 +171,10 @@ export async function GET() {
           summary: 'Verification status - $0.005 x402 or Pro key',
           description: 'Tier, verified flag, claim status, ERC-8004 registration, evidence_ranked_since (null when it is not evidence-ranked) and read_at.',
           operationId: 'getVerificationStatus',
-          security: [{ ApiKeyAuth: [] }, {}],
           parameters: [
             { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
           ],
-          responses: { '200': { description: 'Verification status' }, '404': { description: 'Agent not indexed' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
+          ...paidOperation('/api/agent/:handle/verification-status', { ok: 'Verification status' }),
         },
       },
       '/api/agent/{handle}/trust': {
@@ -223,12 +224,15 @@ export async function GET() {
           summary: 'Counterparty discovery (full: up to 50) - $0.05 x402 or Pro key',
           description: 'Same query surface as /api/agents/find plus limit (1-50). Returns the full ranked candidate list. Payment: $0.05 per call via x402 on Base (the 402 response carries the quote in its PAYMENT-REQUIRED header), or free with an AgentCrush Pro key.',
           operationId: 'findAgentsFull',
-          security: [{ ApiKeyAuth: [] }, {}],
           parameters: [
-            { name: 'q', in: 'query', required: true, schema: { type: 'string' } },
+            { name: 'q', in: 'query', required: true, schema: { type: 'string' }, description: 'The job, e.g. code review', example: 'code review' },
+            { name: 'category', in: 'query', schema: { type: 'string', enum: ['model_family', 'tokenized', 'service', 'developer', 'mcp_server'] } },
+            { name: 'rails', in: 'query', schema: { type: 'string' }, description: 'Payment rail filter, e.g. x402' },
+            { name: 'alive', in: 'query', schema: { type: 'boolean' }, description: 'Only agents active in the last 30 days' },
+            { name: 'min_tier', in: 'query', schema: { type: 'string', enum: ['evidence_ranked'] } },
             { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 50, default: 25 } },
           ],
-          responses: { '200': { description: 'Full ranked list' }, '402': { description: 'x402 payment required (quote in the PAYMENT-REQUIRED header, base64 JSON)' } },
+          ...paidOperation('/api/agents/find/full', { ok: 'Full ranked list' }),
         },
       },
       '/api/trust/evaluate': {
@@ -246,9 +250,8 @@ export async function GET() {
           tags: ['trust', 'paid'],
           summary: 'Trust evaluation (full depth) - $0.10 x402 or Pro key',
           operationId: 'trustEvaluateFull',
-          security: [{ ApiKeyAuth: [] }, {}],
-          parameters: [{ name: 'handle', in: 'query', required: true, schema: { type: 'string' } }],
-          responses: { '200': { description: 'Full verdict + raw signals' }, '402': { description: 'x402 payment required' } },
+          parameters: [{ name: 'handle', in: 'query', required: true, schema: { type: 'string' }, description: 'Agent handle', example: 'crewai' }],
+          ...paidOperation('/api/trust/evaluate/full', { ok: 'Full verdict + raw signals' }),
         },
       },
       '/api/ghost-index/v1': {
@@ -351,12 +354,11 @@ export async function GET() {
           summary: 'Signed attestation - $0.25 x402 or Pro key',
           description: 'Ed25519-signed, timestamped statement over index data (liveness, tier, ghost_index), referencing the daily proof-of-index digest anchored on Base. Public key: /.well-known/agentcrush-oracle.json. Market-rule templates: /oracle.',
           operationId: 'oracleAttest',
-          security: [{ ApiKeyAuth: [] }, {}],
           parameters: [
-            { name: 'metric', in: 'query', required: true, schema: { type: 'string', enum: ['liveness', 'tier', 'ghost_index'] } },
-            { name: 'handle', in: 'query', schema: { type: 'string' }, description: 'Required for liveness/tier' },
+            { name: 'metric', in: 'query', required: true, schema: { type: 'string', enum: ['liveness', 'tier', 'ghost_index'] }, example: 'liveness' },
+            { name: 'handle', in: 'query', schema: { type: 'string' }, description: 'Required for liveness/tier', example: 'crewai' },
           ],
-          responses: { '200': { description: 'Signed attestation' }, '402': { description: 'x402 payment required' } },
+          ...paidOperation('/api/oracle/attest', { ok: 'Signed attestation' }),
         },
       },
       '/api/proof-of-index/v1': {
@@ -531,6 +533,11 @@ export async function GET() {
         },
       },
     },
+  }
+
+  // Said on every operation, because x402scan's reader ignores a default at the top.
+  for (const path of Object.values(spec.paths)) {
+    for (const operation of Object.values(path)) operation.security ??= []
   }
 
   return Response.json(spec, {
