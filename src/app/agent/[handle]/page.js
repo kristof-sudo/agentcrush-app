@@ -268,7 +268,7 @@ function buildAlternativeAgents(ecosystemConnections, fallbackAgents) {
 }
 
 /** Rows of the yearly section. A fact we could not read has no row. */
-function yearRows({ upkeep: u, security }) {
+function yearRows({ upkeep: u, security, start_tests = [] }, fmtDay) {
   return [
     { label: 'Code changes', value: u.months_with_code_changes === null ? null : `In ${u.months_with_code_changes} of ${u.months_looked_at} months` },
     { label: 'Releases', value: u.releases_last_12_months === null ? null : `${u.releases_is_minimum ? 'At least ' : ''}${u.releases_last_12_months.toLocaleString('en-US')}` },
@@ -279,6 +279,7 @@ function yearRows({ upkeep: u, security }) {
         : p.known_problems_in_version ? `${p.known_problems_in_version} known problem${p.known_problems_in_version === 1 ? '' : 's'}${p.worst ? `, worst: ${p.worst}` : ''} (OSV)`
           : 'No known problem (OSV)',
     })),
+    ...start_tests.map((t) => ({ label: `Start test, ${t.package} ${t.version}`, value: `${t.in_short} (${fmtDay(t.tested_on)})` })),
   ]
 }
 
@@ -1243,7 +1244,7 @@ export default async function AgentPage({ params }) {
             title="The last 12 months"
             aside={<Link href="/methodology#facts" className="text-[13px] text-[#7a8296] underline decoration-white/20 underline-offset-2 hover:text-[#a3a9b8]">Where this comes from</Link>}
           >
-            <KV rows={yearRows(evidence)} />
+            <KV rows={yearRows(evidence, fmtDay)} />
             <p className="mt-4 text-[13px] leading-relaxed text-[#7a8296]">
               Read on {fmtDay(evidence.upkeep.read_on)}. These facts show upkeep, not quality.
               {evidence.upkeep.repository_shared_with_other_entries ? ' Other entries share this repository, so they describe all of them together.' : ''}

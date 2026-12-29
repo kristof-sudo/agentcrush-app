@@ -23,6 +23,16 @@ const HANDLE = { type: 'string', description: 'Name or AgentCrush handle, e.g. "
 // Reads our own index only: nothing is written and no outside system is contacted.
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false, idempotentHint: true }
 
+const START_TEST = {
+  type: ['object', 'null'],
+  description: 'We started this npm package once in a closed sandbox, without internet or keys, and asked for its list of tools. No tool was used, so it does not show that the tools work. null = not tested, which says nothing about it.',
+  properties: {
+    package: { type: 'string' }, version: { type: 'string' }, tested_on: { type: 'string' },
+    result: { type: 'string', description: 'starts, needs_settings, needs_arguments, needs_network or broken_command. A need is not a fault.' },
+    tools_listed: nullable('number'), summary: { type: 'string' },
+  },
+}
+
 const LIVE_OUTPUT = {
   type: ['object', 'null'],
   description: 'Only when tracked is false: what can be seen from outside right now. Facts, not a verdict. null = no such check was made, which says nothing about it.',
@@ -41,9 +51,11 @@ const LIVE_OUTPUT = {
         properties: {
           registry_name: nullable('string'), publisher: nullable('string', 'The domain or GitHub account they proved.'), address: nullable('string'),
           runs_on_publisher_domain: { type: 'boolean', description: 'true = the server is on the domain its publisher proved. false = not proven that they run it.' },
+          start_test: START_TEST,
         },
       },
     },
+    start_test: START_TEST,
     not_checked: { type: 'string' },
   },
 }
@@ -75,6 +87,7 @@ const EVIDENCE_OUTPUT = {
       },
     },
     security: { type: 'array', items: { type: 'object' }, description: 'Known problems in the newest version of its packages, from the public OSV database. An empty list = not checked. No known problem does not mean safe.' },
+    start_tests: { type: 'array', items: { type: 'object' }, description: 'Its npm packages that we started once in a closed sandbox: package, version, tested_on, result, tools_listed, summary. No tool was used. Empty = not tested.' },
   },
 }
 
@@ -283,11 +296,15 @@ async function lookup(core, tool, raw, extra = {}) {
   }
 }
 
+/** The tool names stay out, the count is enough here. */
+const startTest = (t) => (t ? { package: t.package, version: t.version, tested_on: t.tested_on, result: t.result, tools_listed: t.tools_listed, summary: t.summary } : null)
+
 const publisher = (e) => ({
   registry_name: e.registry_name ?? null,
   publisher: e.publisher?.id ?? null,
   address: e.address ?? null,
   runs_on_publisher_domain: e.runs_on_publisher_domain === true,
+  start_test: startTest(e.start_test),
 })
 
 /** The parts of a live check an assistant needs. Prices stay out: store rules allow none on this server. */
@@ -301,6 +318,7 @@ function liveResult(r) {
     result: r.live?.result ?? null,
     tools_listed: r.live?.tools_listed ?? null,
     publishers: (r.publisher ? [r.publisher] : r.same_name || []).map(publisher),
+    start_test: startTest(r.start_test),
     not_checked: r.not_checked,
   }
 }

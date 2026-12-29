@@ -87,4 +87,10 @@ assert.deepEqual(findingsOf(null), { repoArchived: null, steadyAndUsed: null, se
 const malware = (security) => both({ packages: [{ ...reading.packages[0], security }] }).malicious
 assert.equal(malware({ in_newest_version: 1, malicious_in_newest: true }), true)
 assert.equal(malware({ in_newest_version: 0, malicious_before: true }), false, 'repaired since')
+// a start test counts only for a package that is proven to belong to the project, and never changes the verdict
+const tavily = { ...reading.packages[0], registry: 'npm', name: 'tavily-mcp' }
+assert.match(read({ packages: [tavily] }).summary, /On 29 December 2026 we started version .* npm package tavily-mcp .* listed 5 tools/)
+assert.deepEqual(read({ packages: [{ ...tavily, belongs_to_repo: false }] }).start_tests, [])
+assert.deepEqual(read({ packages: [{ ...tavily, registry: 'pypi' }] }).start_tests, [])
+assert.deepEqual(both({ packages: [tavily] }), both())
 console.log('evidence: all checks passed')
