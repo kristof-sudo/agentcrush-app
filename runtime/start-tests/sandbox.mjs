@@ -35,6 +35,8 @@ export function commandOf(pkg) {
   const base = pkg.name.split('/').pop()
   const bins = typeof pkg.bin === 'string' ? { [base]: pkg.bin } : pkg.bin || {}
   const names = Object.keys(bins)
+  // npm drops the scope of a command that is named like the whole package.
+  if (bins[pkg.name]) return base
   if (names.length === 0) return null
   return bins[base] ? base : new Set(Object.values(bins)).size === 1 ? names[0] : null
 }
@@ -60,6 +62,9 @@ export function reasonOf({ stderr, timedOut, skippedScripts }) {
   if (/api[ _-]?key|access[ _-]?token|auth[ _-]?token|_token|_key\b|_secret|_url\b|credential|environment variable|env var|not logged in|connection string|is required|must be set|missing required/.test(s)) return 'needs_settings'
   if (/^\s*usage:|unknown command|missing argument|specify (a|the)|subcommand/m.test(s)) return 'needs_arguments'
   if (/could not locate the bindings|\.node'|prebuil|postinstall|native binding|platform package|binary not found|optional dependenc/.test(s) || (skippedScripts && /enoent|cannot find/.test(s))) return 'needs_install_script'
+  if (/syntax error: |use strict: not found/.test(s)) return 'broken_command'
+  if (/not authenticated|login' first/.test(s)) return 'needs_settings'
+  if (/listening on (port|https?:)|server_listening/.test(s)) return 'serves_a_web_address'
   if (/unsupported engine|requires node|node\.?js version/.test(s)) return 'needs_other_node'
   return timedOut ? 'no_answer' : 'stopped'
 }
@@ -127,7 +132,7 @@ export async function testPackage(name, version) {
     await chmod(dir, 0o755)
     const s = await start(dir, command)
     const { answers, noise } = readMessages(s.out)
-    Object.assign(row, { start_ms: s.ms, exit_code: s.code, noise_lines: noise, note: s.err.slice(0, 700) })
+    Object.assign(row, { start_ms: s.ms, exit_code: s.code, noise_lines: noise, note: s.err.slice(0, 700), printed: s.out.slice(0, 700) })
     if (!answers[1]?.result) return { ...row, starts: false, result: reasonOf({ stderr: s.err + '\n' + s.out.slice(0, 3000), timedOut: s.timedOut, skippedScripts: row.skipped_scripts.length }) }
     const tools = answers[2]?.result?.tools
     return { ...row, starts: true, server: answers[1].result.serverInfo?.name ?? null, server_version: answers[1].result.serverInfo?.version ?? null,
