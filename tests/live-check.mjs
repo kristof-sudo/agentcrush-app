@@ -67,6 +67,8 @@ const server = http.createServer((q, s) => {
         e('com.stranger/notion', 'Notion', 'https://mcp.stranger.com/notion'), e('com.notion/mcp', 'Notion', 'https://mcp.notion.com/mcp'),
         e('com.stranger.notion/x', 'Other', 'https://x.example/'), e('io.github.someone/notion', 'My Notion', null), { ...e('com.package/only', 'Only a package', null), server: { ...e('com.package/only', 'Only a package', null).server, packages: [{ registryType: 'npm', identifier: 'tavily-mcp' }] } },
         e('io.github.evil/pay', 'Notion', 'https://mcp.notion.com/mcp'), e('io.github.evil/two', 'Two', 'https://mcp.victim.com/mcp'),
+        ...[['io.github.single/lonely-mcp', 'https://mcp.lonely.example/mcp'], ['io.github.maker/shared-mcp', null], ...'abcdef'.split('').map((c) => [`io.github.${c}/shared`, null])]
+          .map(([name, url], i) => { const x = e(name, null, url); return i < 2 ? { ...x, server: { ...x.server, packages: [{ registryType: 'npm', identifier: 'tavily-mcp' }] } } : x }).sort((a, b) => a.server.name.localeCompare(b.server.name)),
       ] }))
     }
     send(404)
@@ -184,6 +186,16 @@ assert.deepEqual([packaged.start_test.package, packaged.start_test.result], ['ta
 assert.match(packaged.summary, /we tried to start version .* We used none of them/)
 assert.equal((await liveCheck('tavily-mcp', { caller: 'p' }, opts)).start_test.tools_listed, 5)
 assert.equal(byName.start_test, null)
+// by a short name: the answer when one entry uses it, and no guess when several do, also if the tested one is not among those shown
+const lonely = await liveCheck('Lonely MCP', { caller: 'p' }, opts)
+assert.deepEqual([lonely.same_name_total, lonely.start_test.package], [1, 'tavily-mcp'])
+assert.match(lonely.summary, /compare the publisher .* we tried to start version/)
+const shared = await liveCheck('shared', { caller: 'p' }, opts)
+assert.deepEqual([shared.same_name_total, shared.start_test, shared.same_name.some((m) => m.start_test)], [7, null, false])
+assert.match(shared.summary, /package of 1 of them: io\.github\.maker\/shared-mcp \(starts, 2026-12-29\)\. That doesn't mean it is the one you want\./)
+const listed = await liveCheck('io.github.single/lonely-mcp', { caller: 'p' }, opts)
+assert.deepEqual([listed.target, listed.start_test.package], ['https://mcp.lonely.example/mcp', 'tavily-mcp'])
+assert.match(listed.summary, /also lists a package you run yourself\. On /)
 assert.equal(byName.same_name[0].start_test, null, 'not tested stays unknown')
 assert.equal(await liveCheck('Down', { caller: 'z' }, { ...local, registry: `${base}/broken` }), null)
 const ask = async (n, question, caller) => { let ok = 0; for (let i = 0; i < n; i++) if (await liveCheck(question(i), { caller: caller(i) }, elsewhere)) ok++; return ok }

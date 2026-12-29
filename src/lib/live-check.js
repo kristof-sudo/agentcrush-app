@@ -362,6 +362,18 @@ function namesInWords(all, name, cut) {
   return `${count} in the official MCP registry ${all.length === 1 ? 'uses' : 'use'} this name. Anyone can pick a name or buy a similar domain, so compare the publisher with the official website of the one you mean, then check its address.`
 }
 
+/**
+ * The start test for a plain name. Only when exactly one entry uses the name is it the answer. Otherwise we can't
+ * tell which one is meant, so we say which of them we tested, also those that are not among the entries shown.
+ */
+function testForName(all, cut) {
+  const tested = all.filter((m) => m.start_test)
+  if (all.length === 1 && !cut) return { start_test: tested[0]?.start_test ?? null, words: tested.length ? ` ${tested[0].start_test.summary}` : '' }
+  if (!tested.length) return { start_test: null, words: '' }
+  const list = tested.slice(0, 3).map((m) => `${m.registry_name} (${m.start_test.in_short.toLowerCase()}, ${m.start_test.tested_on})`).join(', ')
+  return { start_test: null, words: ` We tried to start the npm package of ${tested.length} of them: ${list}${tested.length > 3 ? ' and others' : ''}. That doesn't mean it is the one you want.` }
+}
+
 // ── Limits ───────────────────────────────────────────────────────────────────
 // Every check makes our server contact someone else's, so these protect them as well as us.
 
@@ -452,7 +464,8 @@ async function check({ registryName, url, name, npm }, opts, lookup) {
     const { servers, cut } = await searchWide(name, `.${plain(name)}/`, opts)
     if (!servers) return null
     const all = rankMatches(servers, name)
-    return { ...base, target: name, same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), summary: namesInWords(all, name, cut) + started }
+    const byName = testForName(all, cut)
+    return { ...base, target: name, same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), start_test: asked ?? byName.start_test, summary: namesInWords(all, name, cut) + (started || byName.words) }
   }
   const left = Math.max(deadline - Date.now(), 1)
   const recordRead = lookup ? inTime(recordOf(url, lookup).catch(() => null), Math.min(left, 2000), null) : Promise.resolve(null)
@@ -463,7 +476,7 @@ async function check({ registryName, url, name, npm }, opts, lookup) {
   const [live, own, listings] = await Promise.all([probe(url, opts, left), recordRead, listingsRead])
   const record = own && trackRecord(own, live)
   return {
-    ...base, target: url, live, record, publisher: listings?.[0] ?? null, listings_total: listings?.length ?? null,
-    summary: `${inWords(live)}${recordInWords(record)} ${publisherInWords(listings, Boolean(own))}${started}`,
+    ...base, target: url, start_test: asked ?? listing?.start_test ?? null, live, record, publisher: listings?.[0] ?? null, listings_total: listings?.length ?? null,
+    summary: `${inWords(live)}${recordInWords(record)} ${publisherInWords(listings, Boolean(own))}${started || (listing?.start_test ? ` It also lists a package you run yourself. ${listing.start_test.summary}` : '')}`,
   }
 }
