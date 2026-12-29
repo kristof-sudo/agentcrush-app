@@ -5,7 +5,7 @@
  *   GET /api/price/v1?kind=web-search                  one kind, by our name or in your own words
  *   GET /api/price/v1?kind=web-search&price=0.05       and where a quoted price stands
  *
- * FREE. Listed prices of sites with buyers, not a judgement of quality. Rules: src/lib/usual-price.js.
+ * FREE. Listed prices of sellers with buyers, not a judgement of quality. Rules: src/lib/usual-price.js.
  */
 import { createClient } from '@/lib/supabase-client'
 import { apiBadRequest, apiError, apiOk } from '@/lib/api-response'
@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic'
 
 const PATH = '/api/price/v1'
 const ENDPOINT = `https://agentcrush.xyz${PATH}`
-const HOW = `The middle half of the prices listed by sites that at least ${MIN_PAYERS} different wallets paid in the last 30 days. Each site counts once. Fixed prices per call in USDC on Base, from Coinbase's x402 catalog; we sort offers into kinds by their own descriptions, so a few may be in the wrong kind.`
+const HOW = `The middle half of the prices listed for offers that at least ${MIN_PAYERS} different wallets paid for in the last 30 days. Each seller counts once: addresses under one main domain, or paid into one wallet, are one seller. Fixed prices per call in USDC on Base, from Coinbase's x402 catalog; we sort offers into kinds by their own descriptions, so a few may be in the wrong kind.`
 const LIMITS = 'A comparison of listed prices, not of quality. A price above the range can be fair for a bigger job, and one below it is not proof of a good service.'
 
 export async function OPTIONS() {

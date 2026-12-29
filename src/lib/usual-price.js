@@ -2,15 +2,16 @@
  * What a kind of paid service usually costs, from the prices sellers list in Coinbase's x402 catalog.
  *
  * Rules:
- * - Only sites that at least 3 different wallets paid in the last 30 days count. Most listed
- *   sites have almost none, and with them included prices of the same kind are spread much wider.
- * - A site counts once, with the middle of its prices for that kind, so nobody can move the result with many offers.
+ * - Only offers that at least 3 different wallets paid in the last 30 days count. Most listed
+ *   offers have almost none, and with them included prices of the same kind are spread much wider.
+ * - A seller counts once, with the middle of its prices for that kind, so nobody can move the result with many
+ *   offers or many addresses. Addresses under one main domain, or paid into one wallet, are one seller.
  * - Fixed prices in USDC on Base only.
- * - No range is given when too few sites count, or when their prices are too far apart to call any of them usual.
+ * - No range is given when too few sellers count, or when their prices are too far apart to call any of them usual.
  * - It is a price comparison. It says nothing about quality.
  */
 export const MIN_PAYERS = 3
-export const MIN_SITES = 20
+export const MIN_SELLERS = 20
 export const MIN_NEAR_PCT = 60
 
 const USDC_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'
@@ -77,10 +78,24 @@ export function kindAsked(text) {
   return KINDS.find((k) => k.kind === said || k.kind === said.replace(/[\s_]+/g, '-')) || KINDS.find((k) => k.asked.test(said)) || null
 }
 
+// Under these, every subdomain is somebody else.
+const SHARED = /(^|\.)((vercel|fly|web|netlify|deno|replit|pages|lovable|railway|up\.railway)\.(app|dev)|netlify\.app|onrender\.com|herokuapp\.com|run\.app|github\.io|pages\.dev|repl\.co|replit\.(app|dev)|deno\.(dev|net)|fly\.dev|duckdns\.org|synology\.me|ngrok(-free)?\.(app|dev|io)|trycloudflare\.com|amazonaws\.com|azurewebsites\.net|hf\.space|modal\.run|grok\.bot|sslip\.io|nip\.io)$/
+
+/** The part of an address that one seller owns: api.shop.com -> shop.com, but a.vercel.app stays whole. */
+export function mainDomain(host) {
+  const name = host.toLowerCase().replace(/:\d+$/, '')
+  if (SHARED.test(name) || /^[\d.]+$/.test(name)) return name
+  const parts = name.split('.')
+  const long = name.endsWith('.workers.dev') || /\.(com|co|net|org|gov|ac)\.[a-z]{2}$/.test(name) // x.account.workers.dev, shop.com.br
+  return parts.slice(long ? -3 : -2).join('.')
+}
+
+const fixedOffer = (accepts) => (Array.isArray(accepts) ? accepts : []).find((a) =>
+    (a?.network === 'eip155:8453' || a?.network === 'base') && String(a.asset || '').toLowerCase() === USDC_BASE && (a.scheme || 'exact') === 'exact')
+
 /** The fixed price in dollars of a catalog entry, or null. Also reads version 1 entries. */
 export function priceOf(accepts) {
-  const offer = (Array.isArray(accepts) ? accepts : []).find((a) =>
-    (a?.network === 'eip155:8453' || a?.network === 'base') && String(a.asset || '').toLowerCase() === USDC_BASE && (a.scheme || 'exact') === 'exact')
+  const offer = fixedOffer(accepts)
   const raw = String(offer?.amount ?? offer?.maxAmountRequired ?? '')
   return /^\d{1,15}$/.test(raw) && Number(raw) > 0 ? Number(raw) / 1e6 : null
 }
@@ -93,21 +108,40 @@ const middle = (values) => {
 }
 const usd = (n) => Number(n.toPrecision(3))
 
-/** Prices per site -> the usual range, or the reason there is none. */
-export function rangeOf(sites) {
-  const prices = [...sites.values()].map(middle).sort((a, b) => a - b)
-  if (prices.length < MIN_SITES) return { usual: null, sites_counted: prices.length, reason: 'too few sites with buyers' }
+/** Offers {domain, wallet, price} -> one middle price per seller. */
+export function pricesPerSeller(offers) {
+  const parent = new Map()
+  const root = (x) => { while (parent.has(x) && parent.get(x) !== x) x = parent.get(x); return x }
+  const names = (o) => [`d:${o.domain}`, o.wallet ? `w:${o.wallet}` : `d:${o.domain}`]
+  for (const o of offers) {
+    const [a, b] = names(o).map(root)
+    parent.set(a, b)
+    if (!parent.has(b)) parent.set(b, b)
+  }
+  const sellers = new Map()
+  for (const o of offers) {
+    const seller = root(names(o)[0])
+    if (!sellers.has(seller)) sellers.set(seller, [])
+    sellers.get(seller).push(o.price)
+  }
+  return [...sellers.values()].map(middle)
+}
+
+/** One price per seller -> the usual range, or the reason there is none. */
+export function rangeOf(sellerPrices) {
+  const prices = [...sellerPrices].sort((a, b) => a - b)
+  if (prices.length < MIN_SELLERS) return { usual: null, sellers_counted: prices.length, reason: 'too few sellers with buyers' }
   const mid = middle(prices)
   const near = Math.round((prices.filter((p) => p >= mid / 2 && p <= mid * 2).length / prices.length) * 100)
-  if (near < MIN_NEAR_PCT) return { usual: null, sites_counted: prices.length, reason: 'prices are too far apart' }
+  if (near < MIN_NEAR_PCT) return { usual: null, sellers_counted: prices.length, reason: 'prices are too far apart' }
   return {
     usual: { currency: 'USD', from: usd(at(prices, 0.25)), to: usd(at(prices, 0.75)), middle: usd(mid) },
-    sites_counted: prices.length,
+    sellers_counted: prices.length,
     within_half_to_double_pct: near,
   }
 }
 
-/** Catalog rows -> Map(kind -> Map(host -> prices)). */
+/** Catalog rows -> Map(kind -> offers). */
 function collect(byKind, rows) {
   for (const row of rows) {
     if (!(Number(row.quality?.l30DaysUniquePayers) >= MIN_PAYERS)) continue
@@ -116,16 +150,14 @@ function collect(byKind, rows) {
     let host
     try { host = new URL(row.resource_url).host } catch { continue }
     for (const kind of kindOfOffer(row.description)) {
-      const sites = byKind.get(kind)
-      if (!sites.has(host)) sites.set(host, [])
-      sites.get(host).push(price)
+      byKind.get(kind).push({ domain: mainDomain(host), wallet: String(fixedOffer(row.accepts).payTo || '').toLowerCase(), price })
     }
   }
 }
 
 /** All kinds, read from our daily copy of the catalog. */
 export async function readUsualPrices(db, now = Date.now()) {
-  const byKind = new Map(KINDS.map((k) => [k.kind, new Map()]))
+  const byKind = new Map(KINDS.map((k) => [k.kind, []]))
   let last = 0, seen = ''
   for (;;) {
     const { data, error } = await db
@@ -143,7 +175,7 @@ export async function readUsualPrices(db, now = Date.now()) {
     last = data[data.length - 1].id
   }
   if (!seen || now - Date.parse(seen) > MAX_AGE_MS) throw new Error(`the catalog copy is too old (${seen || 'empty'})`)
-  return { prices_read_at: new Date(seen).toISOString(), kinds: KINDS.map(({ kind, what }) => ({ kind, what, ...rangeOf(byKind.get(kind)) })) }
+  return { prices_read_at: new Date(seen).toISOString(), kinds: KINDS.map(({ kind, what }) => ({ kind, what, ...rangeOf(pricesPerSeller(byKind.get(kind))) })) }
 }
 
 let kept = null
