@@ -181,7 +181,7 @@ assert.equal(await liveCheck('http://10.0.0.1/', {}, opts), null)
 // a start test is tied to a package: asked by its exact name, or named by the registry entry
 const packaged = await liveCheck('com.package/only', { caller: 'p' }, opts)
 assert.deepEqual([packaged.start_test.package, packaged.start_test.result], ['tavily-mcp', 'starts'])
-assert.match(packaged.summary, /we started version .* We used none of them/)
+assert.match(packaged.summary, /we tried to start version .* We used none of them/)
 assert.equal((await liveCheck('tavily-mcp', { caller: 'p' }, opts)).start_test.tools_listed, 5)
 assert.equal(byName.start_test, null)
 assert.equal(byName.same_name[0].start_test, null, 'not tested stays unknown')

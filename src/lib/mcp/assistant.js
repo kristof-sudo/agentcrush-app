@@ -25,7 +25,7 @@ const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint:
 
 const START_TEST = {
   type: ['object', 'null'],
-  description: 'We started this npm package once in a closed sandbox, without internet or keys, and asked for its list of tools. No tool was used, so it does not show that the tools work. null = not tested, which says nothing about it.',
+  description: 'We tried to start this npm package in a closed sandbox, without internet or keys, and asked for its list of tools. No tool was used, so it does not show that the tools work. null = not tested, which says nothing about it.',
   properties: {
     package: { type: 'string' }, version: { type: 'string' }, tested_on: { type: 'string' },
     result: { type: 'string', description: 'starts, needs_settings, needs_arguments, needs_network or broken_command. A need is not a fault.' },
@@ -87,7 +87,7 @@ const EVIDENCE_OUTPUT = {
       },
     },
     security: { type: 'array', items: { type: 'object' }, description: 'Known problems in the newest version of its packages, from the public OSV database. An empty list = not checked. No known problem does not mean safe.' },
-    start_tests: { type: 'array', items: { type: 'object' }, description: 'Its npm packages that we started once in a closed sandbox: package, version, tested_on, result, tools_listed, summary. No tool was used. Empty = not tested.' },
+    start_tests: { type: 'array', items: { type: 'object' }, description: 'Its npm packages that we tried to start in a closed sandbox: package, version, tested_on, result, tools_listed, summary. No tool was used. Empty = not tested.' },
   },
 }
 
