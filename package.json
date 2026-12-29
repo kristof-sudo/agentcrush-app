@@ -13,7 +13,7 @@
     "test:evidence": "node tests/evidence-sources.mjs",
     "test:plugin": "node tools/build-plugin.mjs --check && node tests/assistant-mcp.mjs",
     "test:offers": "node tests/x402-offers.mjs",
-    "test:check": "node tests/live-check.mjs && node tests/same-text.mjs && node tests/tool-list.mjs && node tests/tool-search.mjs && node tests/usual-price.mjs && node tests/supabase-client.mjs && node --expose-gc tests/release-abort-stacks.mjs",
+    "test:check": "node tests/live-check.mjs && node tests/same-text.mjs && node tests/tool-list.mjs && node tests/tool-search.mjs && node tests/usual-price.mjs && node tests/supabase-client.mjs && node --expose-gc tests/release-abort-stacks.mjs && npm run test:rules && npm run test:evidence && npm run test:offers",
     "build:plugin": "node tools/build-plugin.mjs",
     "create-wallet": "node scripts/cdp-create-server-wallet.mjs",
     "create-buyer-wallet": "node scripts/cdp-create-buyer-wallet.mjs",
