@@ -294,6 +294,19 @@ export async function GET() {
           },
         },
       },
+      '/api/price/v1': {
+        get: {
+          tags: ['discovery'],
+          summary: 'What a kind of paid service usually costs (free)',
+          description: 'The usual price per call for a kind of paid service, from the listed prices of sites with buyers, and whether a price you were quoted is below, inside or above it. Compares prices, not quality. usual is null when there are too few sites or their prices are too far apart.',
+          operationId: 'getUsualPrice',
+          parameters: [
+            { name: 'kind', in: 'query', schema: { type: 'string', maxLength: 200 }, description: 'read-web-page, web-search, token-price, token-safety, gas-price, weather, or the job in your own words. Leave it out for all kinds.', example: 'web-search' },
+            { name: 'price', in: 'query', schema: { type: 'number' }, description: 'The price per call you were quoted, in US dollars. Needs kind.', example: 0.05 },
+          ],
+          responses: { '200': { description: 'Usual range, number of sites counted, and your_price when a price was sent' }, '400': { description: 'The price is not an amount, or kind is missing' }, '503': { description: 'The price list could not be read' } },
+        },
+      },
       '/api/reliability/v1': {
         get: {
           tags: ['trust', 'discovery'],
