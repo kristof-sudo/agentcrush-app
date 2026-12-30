@@ -955,15 +955,18 @@ async function agentOnDate(agent, date) {
 }
 
 async function tool_compare_agents(args) {
-  const handles = Array.isArray(args?.handles) ? args.handles.map(sanitizeHandle).filter(Boolean) : []
+  const asked = Array.isArray(args?.handles) ? args.handles.filter((h) => sanitizeHandle(h)) : []
+  const handles = asked.map(sanitizeHandle)
   if (handles.length < 2) return { error: 'Need at least 2 handles to compare' }
   if (handles.length > 5) return { error: 'Max 5 handles' }
   const unique = [...new Set(handles)]
   if (unique.length !== handles.length) return { error: 'Handles must be unique' }
 
-  const details = await Promise.all(handles.map((h) => tool_get_agent_details({ handle: h })))
+  // Same name lookup as the single-agent tools: "Claude Code" finds claude_code when exactly one entry has that name.
+  const details = await Promise.all(asked.map((h) => withNameLookup(tool_get_agent_details, { handle: h })))
+  const shown = details.map((d, i) => (d?.error ? handles[i] : d.handle))
   return {
-    compare_url: handles.length === 2 ? `https://agentcrush.xyz/compare/${handles[0]}-vs-${handles[1]}` : null,
+    compare_url: shown.length === 2 ? `https://agentcrush.xyz/compare/${shown[0]}-vs-${shown[1]}` : null,
     agents: details,
   }
 }
@@ -1310,7 +1313,7 @@ function cacheSet(key, result) {
 }
 
 // Agents ask with the name they know ("Claude Code") or an address, not our handle ("claude_code").
-// On a miss, the four per-agent tools retry once, and only when exactly one current entry has that exact name or address.
+// On a miss, the per-agent tools (and each agent in compare_agents) retry once, and only when exactly one current entry has that exact name or address.
 // Anything looser stays a miss: we never guess which agent was meant.
 const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
@@ -1365,7 +1368,7 @@ async function dispatchTool(id, params, rl, request) {
       case 'verify_counterparty':  result = await withNameLookup(tool_verify_counterparty, args); break
       case 'get_top_movers':        result = await tool_get_top_movers(args); break
       case 'get_protocol_adoption': result = await tool_get_protocol_adoption(); break
-      case 'get_agent_changes':     result = await tool_get_agent_changes(args); break
+      case 'get_agent_changes':     result = await withNameLookup(tool_get_agent_changes, args); break
       case 'get_ecosystem_summary': result = await tool_get_ecosystem_summary(); break
       case 'find_agents':           result = await tool_find_agents(args); break
       default:
