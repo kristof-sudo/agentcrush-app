@@ -63,6 +63,13 @@ export async function proxy(request) {
     return NextResponse.next()
   }
 
+  // Next.js answers anything but a read of a plain file with 500. A file can only be read, so say that.
+  const allow = { Allow: 'GET, HEAD, OPTIONS' }
+  if (request.method === 'OPTIONS') return new NextResponse(null, { status: 204, headers: allow })
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new NextResponse('This is a file. Read it with GET.\n', { status: 405, headers: allow })
+  }
+
   return NextResponse.next()
 }
 
@@ -73,5 +80,13 @@ export const config = {
     '/api/claim-requests/:path*',
     '/api/admin/:path*',
     '/api/build-approvals/:path*',
+    // Files in public/ that agents read
+    '/llms.txt',
+    '/llms-full.txt',
+    '/robots.txt',
+    '/.well-known/agent.json',
+    '/.well-known/agent-card.json',
+    '/.well-known/ai-agents.json',
+    '/.well-known/mcp.json',
   ],
 }
