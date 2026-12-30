@@ -5,7 +5,8 @@
  *
  *   node runtime/services/anchor.mjs --dry-run|--write [--date YYYY-MM-DD] [--onchain]
  *
- * Without --date it handles every past day that has no fingerprint yet.
+ * Without --date it handles every past day that has no fingerprint yet. With --onchain also every day
+ * whose fingerprint is stored but not published, so a day whose publication failed is caught up.
  * Only days that are over can be fingerprinted, because a day can still gain readings until midnight.
  * --onchain SPENDS a network fee, so it also needs ANCHOR_SERVICES_ENABLED=1.
  */
@@ -49,9 +50,11 @@ export async function anchorDay(db, day, { write, onchain = false, send = sendOn
 }
 
 /** Past days with a run but no fingerprint yet, oldest first, so one failed night is caught up. */
-export async function openDays(db, first = FIRST_DAY) {
+export async function openDays(db, first = FIRST_DAY, onchain = false) {
+  const unpublished = onchain ? must(await db.from('service_anchors').select('day').gte('day', first).is('tx_hash', null).order('day').limit(60)).map((r) => r.day) : []
   const last = must(await db.from('service_anchors').select('day').order('day', { ascending: false }).limit(1))[0]?.day || ''
-  return must(await db.from('service_runs').select('day').gte('day', first).gt('day', last || '1970-01-01').lt('day', today()).or('checked.is.null,checked.gt.0').order('day').limit(60)).map((r) => r.day)
+  const open = must(await db.from('service_runs').select('day').gte('day', first).gt('day', last || '1970-01-01').lt('day', today()).or('checked.is.null,checked.gt.0').order('day').limit(60)).map((r) => r.day)
+  return [...unpublished, ...open]
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -59,11 +62,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   let failed = false
   const db = connect()
   if (arg('date') && arg('date') < FIRST_DAY) throw new Error(`the fingerprinted record starts on ${FIRST_DAY}`)
-  const days = arg('date') ? [arg('date')] : await openDays(db)
+  const onchain = process.argv.includes('--onchain')
+  const days = arg('date') ? [arg('date')] : await openDays(db, FIRST_DAY, onchain && process.env.ANCHOR_SERVICES_ENABLED === '1')
   if (!days.length) console.log('[services-anchor] nothing to fingerprint')
   for (const day of days) {
     try {
-      const r = await anchorDay(db, day, { write, onchain: process.argv.includes('--onchain') })
+      const r = await anchorDay(db, day, { write, onchain })
       console.log(`[services-anchor] ${write ? 'stored' : 'DRY RUN'} ${day}: ${r.row_count} rows, root ${r.merkle_root}`)
     } catch (e) { failed = true; console.error(`[services-anchor] FAILED: ${e.message}`) }
   }

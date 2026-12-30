@@ -260,6 +260,7 @@ if (process.env.SERVICES_TEST_DB === '1') {
   assert.equal(must(await db.from('service_anchors').select('tx_hash').eq('day', '2026-01-02'))[0].tx_hash, '0xtest')
   assert.equal((await anchorDay(db, '2026-01-01', { write: true })).merkle_root, a1.merkle_root)
   assert.deepEqual(await openDays(db), [])
+  assert.deepEqual(await openDays(db, '2026-01-01', true), ['2026-01-01']) // stored, but not published yet
   await assert.rejects(anchorDay(db, today(), { write: true }), /not over/)
   // what an AI gets to see
   const { lookupService } = await import('../src/lib/serviceLookup.js')
