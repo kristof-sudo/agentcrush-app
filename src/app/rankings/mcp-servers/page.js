@@ -268,10 +268,10 @@ export default async function MCPServersPage() {
     <RankingShell
       active="/rankings/mcp-servers"
       title="MCP servers"
-      intro="The Model Context Protocol servers your assistant can plug into, ranked on what they offer and how widely they are used."
-      signalsNote="Ranked by the overall score: GitHub stars and recent code activity. Tools and registries are shown for information and don’t count."
+      intro="The Model Context Protocol servers your assistant can plug into, ranked on GitHub stars and recent code activity."
+      signalsNote="Tools and registries are shown for information and don’t count. Servers that share one repository also share its stars and score."
     >
-      <RankingList rows={listRows} signals={[{ key: 'tools', label: 'Tools' }, ...(hasStars ? [{ key: 'stars', label: 'Stars' }] : []), { key: 'reg', label: 'Registries' }]} />
+      <RankingList rows={listRows} signals={[{ key: 'tools', label: 'Tools' }, ...(hasStars ? [{ key: 'stars', label: 'Stars' }] : []), { key: 'reg', label: 'Registries' }]} note="Tools, stars and registries are counts. The score is the overall score and has no upper limit." />
     </RankingShell>
   )
 }

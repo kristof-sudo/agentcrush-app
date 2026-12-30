@@ -13,7 +13,7 @@ const TABS = [
 export default function RankingShell({ active, title, intro, signalsNote, children }) {
   return (
     <main className="bg-[#0b0d14]">
-      <div className="mx-auto max-w-7xl px-4 pb-24 pt-12 md:px-6 md:pt-16">
+      <div className="mx-auto max-w-6xl px-4 pb-24 pt-12 md:px-6 md:pt-16">
         <nav className="text-[13px] text-[#7a8296]">
           <Link href="/rankings" className="hover:text-[#a3a9b8]">Rankings</Link>
         </nav>

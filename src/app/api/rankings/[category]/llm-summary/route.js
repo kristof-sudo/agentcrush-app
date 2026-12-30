@@ -11,6 +11,7 @@
 
 import { MODEL_FAMILY_DATA_AS_OF, MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import { createClient } from '@/lib/supabase-client'
+import { datedMarketRows, newestReading } from '@/lib/market-figures'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -43,7 +44,7 @@ const CATEGORY_META = {
     rank_col: 'rank_in_tokenized',
     score_col: 'tokenized_score',
     page: '/rankings/tokenized-agents',
-    select: 'agent_id, handle, display_name, virtuals_ticker, market_cap_usd, liquidity_usd, tvl_usd, tokenized_score, rank_in_tokenized, market_cap_score, liquidity_volume_score, holders_basket_score, price_momentum_score, tvl_score, social_score, signals_available_count, evidence_ready_for_public_rank',
+    select: 'agent_id, handle, display_name, virtuals_id, virtuals_ticker, market_cap_usd, liquidity_usd, volume_24h_usd, tvl_usd, holders, top10_holder_pct, price_change_pct_24h, tokenized_score, rank_in_tokenized, market_cap_score, liquidity_volume_score, holders_basket_score, price_momentum_score, tvl_score, social_score, signals_available_count, evidence_ready_for_public_rank',
   },
   service: {
     name: 'Service Agent',
@@ -61,9 +62,12 @@ const CATEGORY_META = {
     rank_col: 'rank_v2_c_public',
     score_col: 'score_v2_c_public_candidate',
     page: '/rankings',
-    select: 'handle, rank_v2_c_public, score_v2_c_public_candidate, github_score, package_usage_score, dependency_score, ecosystem_score, docs_quality_score, hn_score, trust_score, coverage_tier, active_weight_total, evidence_ready_for_public_rank',
+    select: 'handle, display_name, rank_v2_c_public, score_v2_c_public_candidate, github_score, package_usage_score, dependency_score, ecosystem_score, docs_quality_score, hn_score, trust_score, coverage_tier, active_weight_total, evidence_ready_for_public_rank',
   },
 }
+
+// Real figures, as opposed to our scores from 0 to 100.
+const RAW = new Set(['market_cap_usd', 'liquidity_usd', 'volume_24h_usd', 'tvl_usd', 'holders', 'top10_holder_pct', 'price_change_pct_24h', 'figures_read_at', 'a2a_stars', 'a2a_forks', 'av_interactions', 'virtuals_ticker', 'lmarena_top_arena_score', 'github_full_name', 'coverage_tier', 'active_weight_total'])
 
 function clamp(val, def, min, max) {
   const n = Number(val)
@@ -102,7 +106,8 @@ export async function GET(req, { params }) {
     const { data, error } = await q
     if (error) throw error
 
-    const ranking = (data || []).map((r) => ({
+    const rows = category === 'tokenized' ? await datedMarketRows(data || []) : data || []
+    const ranking = rows.map((r) => ({
       handle: r.handle,
       name: r.display_name || r.handle,
       rank: r[meta.rank_col] ?? null,
@@ -113,13 +118,13 @@ export async function GET(req, { params }) {
       // Category-specific sub-scores
       sub_scores: Object.fromEntries(
         Object.entries(r).filter(([k]) =>
-          k.endsWith('_score') && k !== meta.score_col
+          k.endsWith('_score') && k !== meta.score_col && !RAW.has(k)
         )
       ),
       // Category-specific raw data
       raw: Object.fromEntries(
         Object.entries(r).filter(([k]) =>
-          k.startsWith('total_') || k === 'market_cap_usd' || k === 'liquidity_usd' || k === 'tvl_usd' || k === 'a2a_stars' || k === 'a2a_forks' || k === 'av_interactions' || k === 'virtuals_ticker' || k === 'lmarena_top_arena_score' || k === 'github_full_name' || k === 'coverage_tier' || k === 'active_weight_total'
+          k.startsWith('total_') || RAW.has(k)
         )
       ),
     }))
@@ -133,6 +138,7 @@ export async function GET(req, { params }) {
       ranking_page_url: `https://agentcrush.xyz${meta.page}`,
       filter: { evidence_ready_only: evidenceReadyOnly, limit },
       count: ranking.length,
+      units: { composite_score: '0 to 100', sub_scores: '0 to 100', ...(category === 'tokenized' ? { raw: 'US dollars where the name ends in _usd, percent where it has _pct. figures_read_at is when we read them from Virtuals Protocol.' } : {}) },
       ranking,
       limitations: [
         ...(category === 'model_family' ? [MODEL_FAMILY_DATA_NOTE] : []),
@@ -140,7 +146,7 @@ export async function GET(req, { params }) {
         'Signal coverage varies per agent.',
         'Methodology version may evolve. Scores valid for the methodology version shown.',
       ],
-      last_updated: category === 'model_family' ? MODEL_FAMILY_DATA_AS_OF : new Date().toISOString(),
+      last_updated: category === 'model_family' ? MODEL_FAMILY_DATA_AS_OF : (category === 'tokenized' && newestReading(rows)) || new Date().toISOString(),
       source_urls: [
         `https://agentcrush.xyz${meta.page}`,
         `https://agentcrush.xyz/methodology#${category}`,

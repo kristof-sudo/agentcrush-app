@@ -4,6 +4,7 @@ import Link from 'next/link'
 import GhostCheck from '@/components/GhostCheck'
 import CopyLine from '@/components/home/CopyLine'
 import { latestAnchor } from '@/lib/anchorProof'
+import { evidenceOf } from '@/lib/evidence'
 import { activityOf, recordedActivity, summarizeActivity, ACTIVITY_COLUMNS } from '@/lib/activity'
 
 // Homepage, redesigned 2026-12-26: the check itself is the first thing on the page, then how to give it
@@ -184,10 +185,26 @@ function LockIcon() {
   )
 }
 
+/** The dated public facts behind the first two answers. A fact we could not read is left out. */
+function factsOf(evidence) {
+  const { packages = [], upkeep, security = [] } = evidence ?? {}
+  const months = upkeep?.months_with_code_changes
+  return {
+    downloads: packages[0] ? `Downloaded ${packages[0].weekly_downloads.toLocaleString('en-US')} times in the week to ${fmtDay(packages[0].week_ending)}` : null,
+    owner: upkeep?.owner_domain_verified_by_github ? 'GitHub has verified its owner’s web domain' : null,
+    security: security.length
+      ? security.some((s) => s.known_problems_in_version) ? 'Known security problems in its newest version, see the full report' : `No known security problem listed for its newest version, ${fmtDay(security[0].read_on)}`
+      : null,
+    upkeep: Number.isFinite(months) && upkeep.months_looked_at ? `Code changes in ${months} of the last ${upkeep.months_looked_at} months` : null,
+  }
+}
+
 /** The hero's product moment: a real check result with the agent's daily record (one cell per day). */
 function CheckPreview({ showcase }) {
   if (!showcase) return null
   const { name, handle, stars, ownerConfirmed, history } = showcase
+  const facts = factsOf(showcase.evidence)
+  const starred = stars ? `${stars.toLocaleString('en-US')} GitHub stars` : null
   const days = history.length
   const { observed: observedDays, active: activeDays } = summarizeActivity(history)
   const { active, last_signal_at: lastSignalAt } = showcase.activity
@@ -196,11 +213,13 @@ function CheckPreview({ showcase }) {
   // No rank and no verdict here until both come from the shared scoring and verdict rules that the
   // connector uses. A card that disagrees with the connector is worse than a card without them.
   const rows = [
-    { q: 'Can it do the job?', a: stars ? `${stars.toLocaleString('en-US')} GitHub stars` : 'No public evidence yet', note: 'We haven’t tested it' },
-    { q: 'Is it legit and still active?', a: active ? `Active, last signal ${fmtDay(lastSignalAt.slice(0, 10))}` : active === false ? `Not active, last signal ${fmtDay(lastSignalAt.slice(0, 10))}` : 'We hold no current signal', note: ownerConfirmed ? 'Owner confirmed' : 'Owner not confirmed' },
+    { q: 'Can it do the job?', a: facts.downloads || starred || 'No public evidence yet', notes: [facts.downloads && starred, 'We haven’t tested it'] },
+    { q: 'Is it legit and still active?', a: active ? `Active, last signal ${fmtDay(lastSignalAt.slice(0, 10))}` : active === false ? `Not active, last signal ${fmtDay(lastSignalAt.slice(0, 10))}` : 'We hold no current signal', notes: [facts.owner, facts.security, ownerConfirmed ? 'Owner confirmed with us' : 'Owner not confirmed with us'] },
     { q: 'What is its track record?', ...(enoughReadings
-      ? { a: `Active on ${activeDays} of ${observedDays} recorded days` }
-      : { a: `Recorded on ${days} of the last ${HISTORY_DAYS} days`, note: observedDays ? `${observedDays} of them with an activity reading so far` : 'No daily activity readings yet' }) },
+      ? { a: `Active on ${activeDays} of ${observedDays} recorded days`, notes: [facts.upkeep] }
+      : facts.upkeep
+        ? { a: facts.upkeep, notes: [`Recorded on ${days} of the last ${HISTORY_DAYS} days`] }
+        : { a: `Recorded on ${days} of the last ${HISTORY_DAYS} days`, notes: ['Few daily activity readings yet'] }) },
   ]
   return (
     <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-[#11141c]">
@@ -214,7 +233,7 @@ function CheckPreview({ showcase }) {
             <dt className="text-[14px] text-[#a3a9b8]">{r.q}</dt>
             <dd className="mt-1 text-[17px] text-[#eef0f5]">
               {r.a}
-              {r.note && <span className="block text-[14px] text-[#a3a9b8]">{r.note}</span>}
+              {(r.notes || []).filter(Boolean).map((n) => <span key={n} className="block text-[14px] leading-relaxed text-[#a3a9b8]">{n}</span>)}
             </dd>
           </div>
         ))}
@@ -273,6 +292,7 @@ export default async function Home() {
           ownerConfirmed: showcaseAgent.verified === true,
           activity: activityOf(showcaseAgent),
           history: hist,
+          evidence: await evidenceOf(showcaseAgent),
         }
       }
     }
@@ -326,7 +346,7 @@ export default async function Home() {
       <Section title="How a check works" intro="Anyone can list an agent. Listing isn’t working. We record public evidence about each agent we track, every day.">
         <dl className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
           {[
-            { q: 'Can it do the job?', a: 'Where it ranks against agents of the same kind, based on public evidence such as code, usage and adoption. We don’t run test jobs yet.' },
+            { q: 'Can it do the job?', a: 'Where it ranks against agents of the same kind, based on public evidence such as code, usage and adoption. For some tool servers, whether they start and list their tools. We don’t run test jobs yet.' },
             { q: 'Is it legit and still active?', a: 'Active if we have a dated public signal, such as a code push, from the last 30 days. Unknown when we have no signal. We can rarely confirm who is behind an agent.' },
             { q: 'What is its track record?', a: 'Its record over time, not a launch-week snapshot. One good day is easy; a steady record over months is not.' },
           ].map(x => (

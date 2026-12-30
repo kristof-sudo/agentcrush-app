@@ -58,7 +58,7 @@ export async function GET() {
         get: {
           tags: ['discovery'],
           summary: 'Full ranking for one category',
-          description: 'Returns agents ordered by composite score with all sub-scores. Mirrors MCP get_category_ranking.',
+          description: 'Returns agents ordered by composite score with all sub-scores, each from 0 to 100. raw holds real figures, for tokenized agents market value, liquidity, trading volume and holders with the time we read them. Mirrors MCP get_category_ranking.',
           operationId: 'getCategoryRanking',
           parameters: [
             { name: 'category', in: 'path', required: true, schema: { type: 'string', enum: ['model_family', 'tokenized', 'service', 'developer'] } },
@@ -460,6 +460,7 @@ export async function GET() {
             methodology_url: { type: 'string', format: 'uri' },
             ranking_page_url: { type: 'string', format: 'uri' },
             count: { type: 'integer' },
+            units: { type: 'object' },
             ranking: { type: 'array', items: { type: 'object' } },
             limitations: { type: 'array', items: { type: 'string' } },
             last_updated: { type: 'string', format: 'date-time' },

@@ -197,10 +197,10 @@ export default async function RankingsPage({ searchParams }) {
       active="/rankings/developer"
       title="Developer agents"
       intro="Open-source agents and frameworks you can build with, ranked on how much they are really used."
-      signalsNote="Signals: GitHub activity, package downloads, how many other projects depend on it, and docs quality. Each is scored 0 to 100."
+      signalsNote="Signals: GitHub activity, package downloads, how many other projects depend on it, and docs quality."
     >
       
-      <RankingList rows={listRows} signals={[{ key: 'gh', label: 'GitHub' }, { key: 'pkg', label: 'Packages' }, { key: 'dep', label: 'Used by' }, { key: 'doc', label: 'Docs' }]} initialQuery={initialQuery} />
+      <RankingList rows={listRows} signals={[{ key: 'gh', label: 'GitHub' }, { key: 'pkg', label: 'Packages' }, { key: 'dep', label: 'Used by' }, { key: 'doc', label: 'Docs' }]} note="Every number is a score from 0 to 100. The one on the right is the overall score." initialQuery={initialQuery} />
     </RankingShell>
   )
 }

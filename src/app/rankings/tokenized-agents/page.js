@@ -2,6 +2,7 @@ import RankingShell from '@/components/rankings/RankingShell'
 import RankingList from '@/components/rankings/RankingList'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
+import { datedMarketRows, newestReading, shortUsd } from '@/lib/market-figures'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,19 +66,14 @@ const SIGNAL_SOURCES = [
   { name: 'Social Visibility', weight: 15, status: 'planned', note: 'Not measured yet, so it adds nothing for any agent.' },
 ]
 
-function formatUsd(n) {
-  if (n == null) return '—'
-  if (n >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(2)}B`
-  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`
-  if (n >= 1_000) return `$${(n / 1_000).toFixed(1)}K`
-  return `$${n.toFixed(0)}`
-}
+const longDay = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const percent = (n) => (n === null || n === undefined ? null : `${n > 0 ? '+' : ''}${Number(n).toFixed(1)}%`)
 
 async function fetchData() {
   const supabase = supabaseAnon()
   const { data, error } = await supabase
     .from('agent_score_tokenized_v1')
-    .select('agent_id, handle, display_name, virtuals_name, virtuals_ticker, market_cap_usd, liquidity_usd, volume_24h_usd, tvl_usd, holders, top10_holder_pct, market_cap_score, liquidity_volume_score, holders_basket_score, price_momentum_score, tvl_score, social_score, tokenized_score, rank_in_tokenized, signals_available_count, evidence_ready_for_public_rank, methodology_version, primary_category, secondary_categories')
+    .select('agent_id, handle, display_name, virtuals_id, virtuals_name, virtuals_ticker, market_cap_usd, liquidity_usd, volume_24h_usd, tvl_usd, holders, top10_holder_pct, price_change_pct_24h, market_cap_score, liquidity_volume_score, holders_basket_score, price_momentum_score, tvl_score, social_score, tokenized_score, rank_in_tokenized, signals_available_count, evidence_ready_for_public_rank, methodology_version, primary_category, secondary_categories')
     .order('rank_in_tokenized', { ascending: true })
   if (error) {
     const { data: agents } = await supabase
@@ -152,16 +148,24 @@ export default async function TokenizedRankingsPage() {
     })),
   }
 
-  const listRows = rows.filter((r) => r.evidence_ready_for_public_rank).sort((a, b) => (a.rank_in_tokenized ?? 1e9) - (b.rank_in_tokenized ?? 1e9)).map((r) => ({ handle: r.handle, name: r.display_name || r.virtuals_name, avatar: null, rank: r.rank_in_tokenized, score: r.tokenized_score, delta: r.weekly_delta || 0, signals: { mc: r.market_cap_score, liq: r.liquidity_volume_score, hold: r.holders_basket_score, mom: r.price_momentum_score } }))
+  const listed = await datedMarketRows(rows.filter((r) => r.evidence_ready_for_public_rank).sort((a, b) => (a.rank_in_tokenized ?? 1e9) - (b.rank_in_tokenized ?? 1e9)))
+  const readAt = newestReading(listed)
+  const listRows = listed.map((r) => ({
+    handle: r.handle, name: r.display_name || r.virtuals_name, avatar: null, rank: r.rank_in_tokenized, score: r.tokenized_score, delta: r.weekly_delta || 0,
+    // A token that left the list keeps its last figures, so it gets its own date.
+    note: readAt && r.figures_read_at && Date.parse(readAt) - Date.parse(r.figures_read_at) > 2 * 86400000 ? `Figures from ${longDay(r.figures_read_at)}` : null,
+    signals: { mc: shortUsd(r.market_cap_usd), liq: shortUsd(r.liquidity_usd), vol: shortUsd(r.volume_24h_usd), hold: r.holders, mom: percent(r.price_change_pct_24h) },
+  }))
   return (
     <RankingShell
       active="/rankings/tokenized-agents"
       title="Tokenized agents"
       intro="Agents with an on-chain token, ranked on market data rather than marketing."
-      signalsNote="Signals: market value, liquidity and trading volume, how widely the token is held, and price momentum. A rank is not investment advice."
+      signalsNote="Signals: market value, liquidity and trading volume, how widely the token is held, value locked, and price momentum. A rank is not investment advice."
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <RankingList rows={listRows} signals={[{ key: 'mc', label: 'Market value' }, { key: 'liq', label: 'Liquidity' }, { key: 'hold', label: 'Holders' }, { key: 'mom', label: 'Momentum' }]} initialQuery={''} />
+      <RankingList rows={listRows} signals={[{ key: 'mc', label: 'Market value' }, { key: 'liq', label: 'Liquidity' }, { key: 'vol', label: 'Traded, 24 h' }, { key: 'hold', label: 'Holders' }, { key: 'mom', label: 'Price, 24 h' }]} initialQuery={''}
+        note={`Market figures in US dollars, from Virtuals Protocol${readAt ? `, read on ${longDay(readAt)}` : ''}. The score goes from 0 to 100.`} />
     </RankingShell>
   )
 }

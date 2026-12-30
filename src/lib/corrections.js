@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'token-price-unit-2026',
+    title: 'We gave token prices that were far too high',
+    from: null,
+    found: '2026-12-29',
+    fixed: '2026-12-30',
+    wrong:
+      'Virtuals Protocol gives token prices in a tiny unit, and we passed them on as if they were dollars. In our MCP connector, the field token_price_usd for tokenized agents was therefore a quintillion times too high. The token of AIXBT, worth about one cent, was given as 10,441,186,022,268,520 dollars.',
+    affected: 'The field token_price_usd in get_category_ranking and get_agent_details of our MCP connector. Market value, liquidity, trading volume and holders were in the right unit. No score, rank or verdict used the price.',
+    change: 'The field is gone. Market figures of tokenized agents now carry the time we read them.',
+    record: null,
+  },
+  {
     id: 'duplicates-rejected-2026',
     title: 'We said "reject" for projects that we had only listed twice',
     from: null,

@@ -30,6 +30,7 @@ import { mcpCaller, mcpClientBucket } from '@/lib/mcp/client'
 import { dualEra, LEGACY_PROTOCOLS } from '@/lib/mcp/dual-era'
 import { currentOffersSince } from '@/lib/bazaar-current'
 import { snapshotDb } from '@/lib/snapshot-db'
+import { datedMarketRows } from '@/lib/market-figures'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { categoryRank, comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
@@ -405,7 +406,7 @@ const TOOLS = [
       properties: {
         category:             { type: 'string', enum: VALID_CATEGORIES },
         methodology_version:  { type: 'string' },
-        data_note:            { type: 'string', description: 'Only when the data is older than it looks: how old it is.' },
+        data_note:            { type: 'string', description: 'How old the data is, or what its fields mean, where that is not obvious.' },
         count:                { type: 'integer' },
         ranking:              { type: 'array', items: { type: 'object', description: 'Per-agent ranking row with sub-scores.' } },
       },
@@ -742,7 +743,8 @@ async function tool_get_agent_details(args) {
     if (cat === 'developer') continue // handled separately below
     const view = CATEGORY_VIEW[cat]
     if (!view) continue
-    const { data } = await supabase.from(view).select('*').eq('agent_id', agent.id).maybeSingle()
+    const { data: found } = await supabase.from(view).select('*').eq('agent_id', agent.id).maybeSingle()
+    const data = found && cat === 'tokenized' ? (await datedMarketRows([found]))[0] : found
     if (data) categoryScores[cat] = { ...data, [`rank_in_${cat}`]: categoryRank(data, `rank_in_${cat}`) }
   }
 
@@ -1043,8 +1045,9 @@ async function tool_get_category_ranking(args) {
     category: cat,
     methodology_version: METHODOLOGY[cat].version,
     ...(cat === 'model_family' && { data_note: MODEL_FAMILY_DATA_NOTE }),
+    ...(cat === 'tokenized' && { data_note: 'Fields ending in _score are scores from 0 to 100. Fields ending in _usd are US dollars, from Virtuals Protocol. figures_read_at is when we read them.' }),
     count: data?.length ?? 0,
-    ranking: data || [],
+    ranking: cat === 'tokenized' ? await datedMarketRows(data || []) : data || [],
   }
 }
 
