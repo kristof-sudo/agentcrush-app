@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 const ACTIVITY = {
   alive:   { text: 'Active', color: '#4cc38a' },
@@ -25,16 +25,22 @@ export default function GhostCheck({ children, example }) {
   const [q, setQ] = useState('')
   const [state, setState] = useState('idle')
   const [res, setRes] = useState(null)
+  const latest = useRef(0)
 
   async function check(value) {
     const input = value.trim()
     if (!input) return
+    const run = ++latest.current
     setState('loading')
     try {
       const r = await fetch(`/api/ghost-check?q=${encodeURIComponent(input)}`)
       if (!r.ok) throw new Error(String(r.status))
-      setRes(await r.json()); setState('done')
-    } catch { setState('error') }
+      const answer = await r.json()
+      // Not in our index: our live check may still know it, for example a tool we tried to start.
+      const live = answer.found ? null : await liveFacts(input)
+      if (run !== latest.current) return
+      setRes({ ...answer, live }); setState('done')
+    } catch { if (run === latest.current) setState('error') }
   }
 
   return (
@@ -63,19 +69,41 @@ export default function GhostCheck({ children, example }) {
 
       <div aria-live="polite" className={`min-w-0 transition-opacity ${state === 'loading' ? 'opacity-60' : ''}`}>
         {state === 'error' && <p className="mb-4 text-[15px] text-[#e5484d]">The check didn&rsquo;t go through. Please try again.</p>}
-        {state !== 'error' && res ? (res.found ? <Result res={res} /> : <NotFound input={res.input} />) : example}
+        {state !== 'error' && res ? (res.found ? <Result res={res} /> : <NotFound input={res.input} live={res.live} />) : example}
       </div>
     </div>
   )
 }
 
-function NotFound({ input }) {
+/** The answer of our free live check, or null when it made no check. */
+async function liveFacts(input) {
+  try {
+    const r = await fetch(`/api/check/v1?target=${encodeURIComponent(input)}`)
+    return r.ok ? await r.json() : null
+  } catch { return null }
+}
+
+function NotFound({ input, live }) {
   return (
     <div className="rounded-2xl border border-white/[0.1] bg-[#11141c] p-6">
-      <div className="break-words text-[20px] font-medium text-[#eef0f5]">No record for {input}</div>
+      <div className="break-words text-[20px] font-medium text-[#eef0f5]">{live ? input : `No record for ${input}`}</div>
       <p className="mt-2 text-[15px] leading-relaxed text-[#a3a9b8]">
-        We don&rsquo;t track this one yet. That says nothing good or bad about it.
+        {live ? 'It has no profile in our rankings yet.' : 'We don’t track this one yet.'} That says nothing good or bad about it.
       </p>
+      {live?.summary && (
+        <div className="mt-4 border-t border-white/[0.08] pt-4">
+          <div className="text-[14px] text-[#a3a9b8]">What we could find just now</div>
+          <p className="mt-1 break-words text-[15px] leading-relaxed text-[#eef0f5]">{live.summary}</p>
+          {live.same_name?.length > 0 && (
+            <ul className="mt-3 space-y-1 text-[14px] text-[#a3a9b8]">
+              {live.same_name.slice(0, 3).map((s) => (
+                <li key={s.registry_name} className="break-words">{s.registry_name}, published by {s.publisher?.type === 'github_account' ? 'the GitHub account ' : ''}{s.publisher?.id ?? 'an unknown publisher'}</li>
+              ))}
+              {live.same_name_total > 3 && <li>and {live.same_name_total_is_minimum ? 'at least ' : ''}{live.same_name_total - 3} more</li>}
+            </ul>
+          )}
+        </div>
+      )}
       <a href="/submit" className="mt-4 inline-block text-[15px] text-[#eef0f5] underline decoration-white/30 underline-offset-4 hover:decoration-white">Send it to us</a>
     </div>
   )
