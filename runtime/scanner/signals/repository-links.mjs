@@ -27,3 +27,13 @@ export async function currentAddress(url, fullName, ask) {
   if (!name || name === fullName.toLowerCase()) return url;
   return (await ask(name))?.toLowerCase() === fullName.toLowerCase() ? `https://github.com/${fullName}` : url;
 }
+
+/**
+ * What a repository is called today, if none of our entries has it yet, otherwise null. A source list keeps the name from
+ * before a rename, so an entry we already have can look new. `known` holds the names of all entries in lower case.
+ */
+export async function unlistedRepository(name, known, ask) {
+  if (known.has(name.toLowerCase())) return null;
+  const current = await ask(name);
+  return current && !known.has(current.toLowerCase()) ? current : null;
+}
