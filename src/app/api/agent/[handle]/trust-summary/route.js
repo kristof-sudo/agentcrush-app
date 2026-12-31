@@ -1,3 +1,4 @@
+import { currentEntry, currentEntryNote } from '@/lib/agent-address'
 import { createClient } from '@/lib/supabase-client'
 import { NextResponse } from 'next/server'
 import { paid, paidPreflight } from '@/lib/x402Gate'
@@ -22,6 +23,8 @@ function getSupabase() {
   return createClient(url, key)
 }
 
+const COLUMNS = 'id, handle, display_name, archetype, claim_status, verified, weekly_delta, tier, github_url'
+
 async function handler(_req, context) {
   const { handle } = await context.params
 
@@ -32,9 +35,9 @@ async function handler(_req, context) {
   const supabase = getSupabase()
   if (!supabase) return err('Server is missing Supabase configuration.', 500)
 
-  const { data: agent, error: agentErr } = await supabase
+  const { data: asked, error: agentErr } = await supabase
     .from('agents')
-    .select('id, handle, display_name, archetype, claim_status, verified, weekly_delta, tier')
+    .select(COLUMNS)
     .ilike('handle', handle.trim())
     .maybeSingle()
 
@@ -42,9 +45,13 @@ async function handler(_req, context) {
     console.error('[trust-summary] agent lookup error:', agentErr)
     return err('Database error.', 500)
   }
-  if (!agent) {
+  if (!asked) {
     return err('Agent not found.', 404)
   }
+
+  // An old duplicate says nothing about the project, so the current entry answers.
+  const current = await currentEntry(supabase, asked, COLUMNS)
+  const agent = current || asked
 
   const { data: ranking, error: rankErr } = await supabase
     .from('rankings')
@@ -91,6 +98,7 @@ async function handler(_req, context) {
   }
 
   return ok({
+    ...(current ? { note: currentEntryNote(asked.handle, current) } : {}),
     handle:       agent.handle,
     name:         agent.display_name,
     rank:         ranking?.global_rank ?? null,

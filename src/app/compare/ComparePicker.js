@@ -41,6 +41,7 @@ function AgentSearchInput({ label, value, onSelect, otherHandle, color }) {
       const { data } = await supabase
         .from('agents')
         .select('id, handle, display_name, archetype, avatar_url, tier')
+        .neq('tier', 'archived') // old copies, see currentEntry() in agent-address.js
         .or(`handle.ilike.%${query}%,display_name.ilike.%${query}%`)
         .order('tier', { ascending: true })
         .limit(8)

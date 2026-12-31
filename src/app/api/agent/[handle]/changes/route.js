@@ -20,6 +20,7 @@
  * Strategy: brain Decisions/2026-06-06-agent-native-strategy.md (R-4.11)
  */
 
+import { currentEntry, currentEntryNote } from '@/lib/agent-address'
 import { createClient } from '@/lib/supabase-client'
 import { snapshotDb } from '@/lib/snapshot-db'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
@@ -72,6 +73,8 @@ function summarize(field, oldV, newV) {
   return `${field}: ${oldV ?? 'null'} → ${newV ?? 'null'}`
 }
 
+const COLUMNS = 'id, handle, display_name, tier, primary_category, github_url'
+
 export async function OPTIONS() { return corsPreflight() }
 
 export async function GET(req, { params }) {
@@ -105,13 +108,13 @@ export async function GET(req, { params }) {
     const supabase = db()
 
     // Resolve handle → agent_id
-    const { data: agent } = await supabase
+    const { data: asked } = await supabase
       .from('agents')
-      .select('id, handle, display_name, tier, primary_category')
+      .select(COLUMNS)
       .ilike('handle', handle)
       .maybeSingle()
 
-    if (!agent) {
+    if (!asked) {
       return apiNotFound({
         resource: 'Agent',
         requested: handle,
@@ -121,6 +124,11 @@ export async function GET(req, { params }) {
         endpointUrl,
       })
     }
+
+    // An old duplicate says nothing about the project, so the current entry answers.
+    const current = await currentEntry(supabase, asked, COLUMNS)
+    const agent = current || asked
+    const note = current ? currentEntryNote(asked.handle, current) : null
 
     // Fetch snapshots for this agent since the cutoff, ascending by date
     const { data: snapshots, error } = await snapshotDb()
@@ -157,6 +165,8 @@ export async function GET(req, { params }) {
       if (changes.length >= limit) break
     }
 
+    const notes = [note, rows.length && crossesRuleChange(rows[0].snapshot_date, rows[rows.length - 1].snapshot_date) ? RULE_CHANGE_NOTE : null].filter(Boolean)
+
     return apiOk({
       type: 'agent_change_feed',
       handle: agent.handle,
@@ -168,7 +178,7 @@ export async function GET(req, { params }) {
       snapshots_examined: rows.length,
       change_count: changes.length,
       changes,
-      ...(rows.length && crossesRuleChange(rows[0].snapshot_date, rows[rows.length - 1].snapshot_date) ? { note: RULE_CHANGE_NOTE } : {}),
+      ...(notes.length ? { note: notes.join(' ') } : {}),
       tracked_fields: TRACKED_FIELDS,
       pagination_hint: changes.length >= limit ? `${limit} changes returned; query with later since= to continue.` : null,
       subscribe_url: `https://agentcrush.xyz/api/subscriptions/agent/${encodeURIComponent(agent.handle)}`, // R-4.13 advert

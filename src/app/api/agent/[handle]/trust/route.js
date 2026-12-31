@@ -16,6 +16,7 @@
  * Strategy: brain Decisions/2026-06-06-agent-native-strategy.md
  */
 
+import { currentEntry, currentEntryNote } from '@/lib/agent-address'
 import { createClient } from '@/lib/supabase-client'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
 
@@ -36,6 +37,8 @@ function sanitizeHandle(raw) {
 
 const CONFIDENCE_BASE = { high: 80, medium: 60, low: 40, provisional: 20 }
 const TIER_ADJUST = { evidence_ranked: +10, indexed: 0, virtuals_economic: 0, agentverse_service: 0, archived: -25 }
+
+const COLUMNS = 'id, handle, display_name, tier, primary_category, secondary_categories, identity_status, verified, github_url, website_url, virtuals_id, agentverse_id'
 
 export async function OPTIONS() { return corsPreflight() }
 
@@ -58,13 +61,13 @@ export async function GET(req, { params }) {
     const supabase = db()
 
     // Core agent record
-    const { data: agent } = await supabase
+    const { data: asked } = await supabase
       .from('agents')
-      .select('id, handle, display_name, tier, primary_category, secondary_categories, identity_status, verified, github_url, website_url, virtuals_id, agentverse_id')
+      .select(COLUMNS)
       .ilike('handle', handle)
       .maybeSingle()
 
-    if (!agent) {
+    if (!asked) {
       return apiNotFound({
         resource: 'Agent',
         requested: handle,
@@ -74,6 +77,11 @@ export async function GET(req, { params }) {
         endpointUrl,
       })
     }
+
+    // An old duplicate says nothing about the project, so the current entry answers.
+    const current = await currentEntry(supabase, asked, COLUMNS)
+    const agent = current || asked
+    const note = current ? currentEntryNote(asked.handle, current) : null
 
     // Confidence tier (try all category views — agent may belong to multiple)
     let bestConfidence = null
@@ -157,6 +165,7 @@ export async function GET(req, { params }) {
 
     return apiOk({
       type: 'agent_trust_summary',
+      ...(note ? { note } : {}),
       handle: agent.handle,
       name: agent.display_name || agent.handle,
       profile_url: profileUrl,
@@ -175,7 +184,7 @@ export async function GET(req, { params }) {
       score_breakdown: breakdown,
       delegation_hint:
         score >= 80
-          ? 'Verified trust signal. Safe to delegate based on indexed evidence. Always validate at call time.'
+          ? 'Strong public evidence. It does not show that the agent works or is safe, so check that yourself before you delegate.'
           : score >= 60
           ? 'Provisional trust — significant signal coverage but some gaps. Verify capabilities + recent activity before high-stakes delegation.'
           : score >= 40
