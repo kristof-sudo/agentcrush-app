@@ -10,6 +10,7 @@ const db = createClient('http://db.test', 'x', { global: { fetch: async (url) =>
 const { error } = await reportedOnly(db.from('changes_today_v1').select('handle')).limit(5)
 assert.equal(error, null)
 assert.equal(asked.searchParams.get('change_type'), 'not.in.(resurrected)')
+assert.equal(asked.searchParams.get('tier'), 'neq.archived')
 
 // every file that reads the view goes through it
 const readers = execSync("grep -rl \"from('changes_today_v1')\" src runtime", { encoding: 'utf8' }).trim().split('\n')

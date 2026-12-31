@@ -13,5 +13,9 @@ export const NOT_REPORTED = {
     'Not reported since 27 December 2026: our rule could not tell a return from a gap in our own reading. See https://agentcrush.xyz/corrections',
 }
 
-/** Leaves them out in the database query, so that they do not use up its row limit. */
-export const reportedOnly = (query) => query.not('change_type', 'in', `(${Object.keys(NOT_REPORTED).join(',')})`)
+/**
+ * Leaves them out in the database query, so that they do not use up its row limit. Also leaves out old duplicates
+ * that we archived: a second entry for a project is not a new agent.
+ */
+export const reportedOnly = (query) =>
+  query.not('change_type', 'in', `(${Object.keys(NOT_REPORTED).join(',')})`).neq('tier', 'archived')
