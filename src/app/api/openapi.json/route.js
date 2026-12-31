@@ -355,7 +355,7 @@ export async function GET() {
         get: {
           tags: ['discovery'],
           summary: 'What changed today - daily index diff (free)',
-          description: 'Rank movers, new agents, tier promotions, deaths. RSS at /changes.xml.',
+          description: 'Rank movers, new agents, tier promotions, deaths. The 25 biggest moves each way and up to 200 of each other kind; more_than_listed names the kinds with more. RSS at /changes.xml.',
           operationId: 'getChanges',
           parameters: [{ name: 'days', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 7, default: 1 } }],
           responses: { '200': { description: 'Grouped changes + counts' } },
