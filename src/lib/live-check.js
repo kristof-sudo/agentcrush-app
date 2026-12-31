@@ -4,7 +4,7 @@
  * It reports what can be seen from outside right now: does it answer, does it need a sign-in, how many
  * tools it lists, what it charges, and who listed it in the official MCP registry. For a plain name it
  * lists who publishes under that name, because anyone can call their server "Notion". When our nightly check
- * knows the address, its result is added.
+ * knows the address, its result is added. For a package it says whether a release was ever reported as malicious.
  *
  * It never calls a tool, pays, signs in or stores the result, and it never turns the facts into
  * proceed / caution / reject: a server that works can still give wrong answers.
@@ -18,6 +18,7 @@ import { request } from '../../runtime/services/http.mjs'
 import { REASON_NAMES, REASONS, STATE_NAMES, STATES } from './serviceRecord.js'
 import { DISCOVER, isDiscovery, stateOf } from '../../runtime/services/probes.mjs'
 import { normalizeAddress } from './agent-address.js'
+import { packageOf, packagesIn, releaseReports } from './release-reports.js'
 import { startTestOf } from './start-tests.js'
 
 const REGISTRY = 'https://registry.modelcontextprotocol.io/v0/servers'
@@ -428,13 +429,14 @@ export function readInput(raw) {
 export async function liveCheck(raw, { caller = 'unknown', lookup } = {}, opts = {}) {
   const input = readInput(raw)
   if (!input) return null
-  const question = input.registryName || input.url || input.npm || plain(input.name)
+  const packages = packagesIn(raw.trim())
+  const question = input.registryName || input.url || input.npm || (packages.length ? raw.trim() : plain(input.name))
   let known = cache.get(question)
   if (known && Date.now() - known.at > FRESH_MS) known = null
   if (!known) {
     if (running >= AT_ONCE || !within('caller', caller) || !(input.url ? within('host', new URL(input.url).hostname) : within('registry', 'all'))) return null
     running++
-    known = { at: Date.now(), answer: inTime(check(input, opts, lookup), BUDGET_MS + 200, null).catch(() => null).finally(() => { running-- }) }
+    known = { at: Date.now(), answer: inTime(check({ ...input, packages }, opts, lookup), BUDGET_MS + 200, null).catch(() => null).finally(() => { running-- }) }
     cache.delete(question)
     cache.set(question, known)
     if (cache.size > 500) cache.delete(cache.keys().next().value)
@@ -444,28 +446,42 @@ export async function liveCheck(raw, { caller = 'unknown', lookup } = {}, opts =
   return answer
 }
 
-async function check({ registryName, url, name, npm }, opts, lookup) {
+/** The packages an entry of the official registry names. The registry checked that each package names the entry too. */
+const packagesOf = (server) => (Array.isArray(server?.packages) ? server.packages : []).map((p) => packageOf(p?.registryType, p?.identifier, p?.version)).filter(Boolean)
+
+async function check({ registryName, url, name, npm, packages }, opts, lookup) {
   const asked = startTestOf(npm)
   const started = asked ? ` ${asked.summary}` : ''
   const deadline = Date.now() + BUDGET_MS
-  const base = { checked_at: new Date().toISOString(), live: null, record: null, publisher: null, same_name: [], start_test: asked, not_checked: NOT_CHECKED }
+  const base = { checked_at: new Date().toISOString(), live: null, record: null, publisher: null, same_name: [], start_test: asked, release_reports: null, not_checked: NOT_CHECKED }
+  // An extra: when it takes too long, the answer goes out without it and release_reports stays null.
+  const reportsOn = (list) => inTime(releaseReports(list, { ...opts, timeoutMs: 1500 }).catch(() => null), Math.max(deadline - Date.now(), 1), null)
+  const asWords = (reports) => (reports || []).map((r) => ` ${r.summary}`).join('')
   let listing = null
+  let asEntry = []
   if (registryName) {
     const servers = await searchRegistry(registryName, opts)
     if (!servers && !url) return null
     const match = servers?.find((s) => s.server.name.toLowerCase() === registryName.toLowerCase())
     if (match) {
       listing = registryEntry(match)
-      if (!listing.address) return { ...base, target: listing.registry_name, publisher: listing, start_test: listing.start_test, summary: `The official MCP registry lists no web address we can test, so it may be a package you run yourself. It is published by ${who(listing.publisher)}.${listing.start_test ? ` ${listing.start_test.summary}` : ''}` }
+      asEntry = packagesOf(match.server)
+      if (!listing.address) {
+        const release_reports = await reportsOn(asEntry)
+        return { ...base, target: listing.registry_name, publisher: listing, start_test: listing.start_test, release_reports, summary: `The official MCP registry lists no web address we can test, so it may be a package you run yourself. It is published by ${who(listing.publisher)}.${listing.start_test ? ` ${listing.start_test.summary}` : ''}${asWords(release_reports)}` }
+      }
       url = listing.address
     }
   }
   if (name) {
+    const early = packages.length ? reportsOn(packages) : null
     const { servers, cut } = await searchWide(name, `.${plain(name)}/`, opts)
     if (!servers) return null
     const all = rankMatches(servers, name)
     const byName = testForName(all, cut)
-    return { ...base, target: name, same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), start_test: asked ?? byName.start_test, summary: namesInWords(all, name, cut) + (started || byName.words) }
+    // Without a package name in the question, only a single entry with this name tells us which package is meant.
+    const release_reports = await (early ?? (all.length === 1 && !cut ? reportsOn(packagesOf(servers.find((s) => s.server.name === all[0].registry_name)?.server)) : null))
+    return { ...base, target: name, same_name_total: all.length, same_name_total_is_minimum: cut, same_name: all.slice(0, SHOWN_MATCHES), start_test: asked ?? byName.start_test, release_reports, summary: namesInWords(all, name, cut) + (started || byName.words) + asWords(release_reports) }
   }
   const left = Math.max(deadline - Date.now(), 1)
   const recordRead = lookup ? inTime(recordOf(url, lookup).catch(() => null), Math.min(left, 2000), null) : Promise.resolve(null)
@@ -473,10 +489,10 @@ async function check({ registryName, url, name, npm }, opts, lookup) {
     if (listing) return [listing]
     return own ? own.listings : inTime(listingsOf(url, opts), Math.max(deadline - Date.now(), 1), null)
   })
-  const [live, own, listings] = await Promise.all([probe(url, opts, left), recordRead, listingsRead])
+  const [live, own, listings, release_reports] = await Promise.all([probe(url, opts, left), recordRead, listingsRead, reportsOn(packages.length ? packages : asEntry)])
   const record = own && trackRecord(own, live)
   return {
-    ...base, target: url, start_test: asked ?? listing?.start_test ?? null, live, record, publisher: listings?.[0] ?? null, listings_total: listings?.length ?? null,
-    summary: `${inWords(live)}${recordInWords(record)} ${publisherInWords(listings, Boolean(own))}${started || (listing?.start_test ? ` It also lists a package you run yourself. ${listing.start_test.summary}` : '')}`,
+    ...base, target: url, start_test: asked ?? listing?.start_test ?? null, live, record, release_reports, publisher: listings?.[0] ?? null, listings_total: listings?.length ?? null,
+    summary: `${inWords(live)}${recordInWords(record)} ${publisherInWords(listings, Boolean(own))}${started || (listing?.start_test ? ` It also lists a package you run yourself. ${listing.start_test.summary}` : '')}${asWords(release_reports)}`,
   }
 }
