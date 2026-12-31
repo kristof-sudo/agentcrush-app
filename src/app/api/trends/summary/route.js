@@ -57,6 +57,7 @@ export async function GET() {
       .from('agents')
       .select('handle, display_name, weekly_delta, tier, primary_category')
       .not('weekly_delta', 'is', null)
+      .gt('weekly_delta', 0)
       .order('weekly_delta', { ascending: false })
       .limit(10)
     const { data: topDown } = await supabase
@@ -67,7 +68,7 @@ export async function GET() {
       .order('weekly_delta', { ascending: true })
       .limit(10)
 
-    const summaryLine = `${pct(evidenceRanked)}% of the agents AgentCrush tracks are evidence-ranked. The daily record covers ${daysCovered} of the last 30 days. Top mover this week: ${topUp?.[0]?.display_name || topUp?.[0]?.handle || 'n/a'} (+${topUp?.[0]?.weekly_delta ?? 0}).`
+    const summaryLine = `${pct(evidenceRanked)}% of the agents AgentCrush tracks are evidence-ranked. The daily record covers ${daysCovered} of the last 30 days. ${topUp?.length ? `Top mover this week: ${topUp[0].display_name || topUp[0].handle} (+${topUp[0].weekly_delta}).` : 'No agent has a recorded weekly rank change right now.'}`
 
     return apiOk({
       type: 'ecosystem_trends_summary',
@@ -93,6 +94,7 @@ export async function GET() {
       },
       limitations: [
         'weekly_delta started populating 2026-06-02; full-week data lands ~2026-06-09.',
+        'weekly_delta was reset to 0 for every agent on 2026-12-27, when one set of scoring rules was applied to all agents. Agents without a recorded change are not listed as movers.',
         'Tier transitions are gated by methodology rules — not all rank changes flip tier.',
       ],
       methodology_url: 'https://agentcrush.xyz/methodology',
