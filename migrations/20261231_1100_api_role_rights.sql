@@ -10,7 +10,7 @@
 --   GRANT EXECUTE ON FUNCTION <name>(<args>) TO anon, authenticated;  -- also when a public view calls it
 -- `service_role` still gets its rights automatically.
 --
--- Safe to re-run. It checks its own result and changes nothing if a check fails.
+-- Run with ON_ERROR_STOP=1. Safe to re-run. It checks its own result and changes nothing if a check fails.
 -- Way back: restore the grants saved before it ran (see MIGRATION_LOG.md).
 
 BEGIN;
