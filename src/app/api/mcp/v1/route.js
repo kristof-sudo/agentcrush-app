@@ -505,6 +505,7 @@ const TOOLS = [
         direction: { type: 'string' },
         up:        { type: 'array', items: { type: 'object', properties: { handle: { type: 'string' }, name: { type: 'string' }, weekly_delta: { type: 'number' }, tier: { type: 'string' }, primary_category: { type: 'string' }, profile_url: { type: 'string' } } } },
         down:      { type: 'array', items: { type: 'object' } },
+        note:      { type: 'string', description: 'Present when no agent has a recorded weekly rank change.' },
       },
     },
   },
@@ -1162,6 +1163,9 @@ async function tool_get_top_movers(args) {
   const result = { direction, limit, category, up: [], down: [] }
   if (direction === 'up' || direction === 'both') result.up = await fetchSide(false)
   if (direction === 'down' || direction === 'both') result.down = await fetchSide(true)
+  if (!result.up.length && !result.down.length) {
+    result.note = 'No agent has a recorded weekly rank change right now. Weekly changes were reset to 0 for every agent on 2026-12-27, when one set of scoring rules was applied to all agents.'
+  }
   return result
 }
 
