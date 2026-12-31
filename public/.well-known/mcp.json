@@ -45,7 +45,7 @@
     },
     {
       "name": "get_agent_trust",
-      "description": "Single-call composite trust score (0-100) + classification (verified/provisional/unverified/low_trust) for delegation decisions."
+      "description": "Our verdict (proceed / caution / reject) with its reason, and a 0-100 score for how much public evidence we hold."
     },
     {
       "name": "verify_counterparty",

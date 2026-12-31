@@ -439,7 +439,7 @@ const TOOLS = [
   {
     name: 'get_agent_trust',
     title: 'Get Composite Trust Score',
-    description: 'Single-call composite trust score (0-100) + classification (verified / provisional / unverified / low_trust) for delegation decisions. Combines confidence_tier, evidence tier, ERC-8004 verified identity, and risk flags. Mirror of GET /api/agent/{handle}/trust.',
+    description: 'Our verdict (proceed / caution / reject) with its reason, a classification that follows from it (verified / provisional / unverified / low_trust), and a 0-100 score for how much public evidence we hold. A low score mostly means missing evidence, not a bad agent. Mirror of GET /api/agent/{handle}/trust.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -451,9 +451,11 @@ const TOOLS = [
       properties: {
         handle:                    { type: 'string' },
         name:                      { type: 'string' },
-        trust_score:               { type: 'number', description: '0-100 composite score.' },
+        trust_score:               { type: 'number', description: 'How much public evidence we hold, 0-100. Not a quality score.' },
         classification:            { type: 'string', enum: ['verified', 'provisional', 'unverified', 'low_trust'] },
         classification_thresholds: { type: 'object' },
+        verdict:                   { type: 'string', enum: ['proceed', 'caution', 'reject'] },
+        reason_codes:              { type: 'array', items: { type: 'string' } },
         factors:                   { type: 'object', description: 'confidence_by_category, tier, risk_flags, surfaces.' },
         score_breakdown:           { type: 'array', items: { type: 'object' } },
         delegation_hint:           { type: 'string' },
