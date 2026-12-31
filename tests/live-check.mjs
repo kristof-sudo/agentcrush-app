@@ -76,7 +76,7 @@ const server = http.createServer((q, s) => {
 })
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const base = `http://127.0.0.1:${server.address().port}`
-const local = { allowIps: ['127.0.0.1'], allowUrl: undefined }
+const local = { allowIps: ['127.0.0.1'], allowUrl: undefined, osv: `${base}/osv`, npm: `${base}/npm`, pypi: `${base}/pypi` }
 const look = (path) => probe(base + path, local)
 
 const mcp = await look('/mcp')
