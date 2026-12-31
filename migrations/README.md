@@ -40,3 +40,11 @@ This includes:
 
 If a direct production DB edit is ever required urgently, the matching SQL migration must still be written and committed immediately afterward.
 
+
+## Rights for the API roles
+
+Since `20261231_1100_api_role_rights.sql`, new tables, views, sequences and functions give `anon` and `authenticated` nothing. `service_role` still gets its rights automatically. A migration must say itself what the public may read, also after `DROP VIEW` + `CREATE VIEW`:
+
+    GRANT SELECT ON my_view TO anon, authenticated;
+
+Turn on row level security for every new table. A function that a public view calls also needs `GRANT EXECUTE ... TO anon, authenticated`. Never grant these roles anything beyond reading.
