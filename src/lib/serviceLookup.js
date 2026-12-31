@@ -27,14 +27,7 @@ const MEANING = {
   },
 }
 
-// On the first night paid services were asked with GET only, and some answer only to POST. These results of that
-// night can't tell "broken" from "asked the wrong way", so they are not shown. Since then both are tried.
-const GET_ONLY_DAY = '2026-12-27'
-const INCONCLUSIVE = [STATES.answers, STATES.missing, STATES.error]
-const conclusive = (kind, state, day) => !(kind === 'x402' && day === GET_ONLY_DAY && INCONCLUSIVE.includes(state))
-
-export function describeService(s, allDays = [], names = []) {
-  const days = allDays.filter((d) => conclusive(s.kind, d.state, d.day))
+export function describeService(s, days = [], names = []) {
   const state = s.state ? STATE_NAMES[s.state] : null
   return {
     type: s.kind === 'mcp' ? 'mcp_server' : 'x402_service',
@@ -44,14 +37,14 @@ export function describeService(s, allDays = [], names = []) {
     website: s.website,
     repository: s.repository,
     listed: { now: !s.delisted_at, first_seen_by_us: s.first_listed_at, official_names: names, ...(s.kind === 'x402' && s.stats ? { reported_by_x402_bazaar: { offers: s.stats.offers, calls_30d: s.stats.calls_30d, peak_payers_30d: s.stats.peak_payers_30d } } : {}) },
-    checked: s.last_checked_on && conclusive(s.kind, s.state, s.last_checked_on)
+    checked: s.last_checked_on
       ? {
           last_day: s.last_checked_on,
           result: state,
           meaning: MEANING[s.kind][state] || MEANING.any[state],
           same_result_since: s.state_since,
           last_working_day: s.last_working_on,
-          days_checked: s.days_checked - (allDays.length - days.length),
+          days_checked: s.days_checked,
           days_working: s.days_working,
         }
       : null,
@@ -68,7 +61,7 @@ export async function lookupService(db, { url, name }) {
   }
   let rows = [], matched_by = null
   if (name) {
-    const { data, error } = await db.from('service_listings').select('service_key').eq('native_id', String(name).slice(0, 300)).limit(MAX + 1)
+    const { data, error } = await db.from('service_listings').select('service_key').eq('native_id', String(name).slice(0, 300)).is('gone_at', null).limit(MAX + 1)
     if (error) throw new Error(error.message)
     if (data.length) {
       const r = await db.from('service_registry').select(COLUMNS).in('service_key', data.map((d) => d.service_key)).order('id')
@@ -89,7 +82,7 @@ export async function lookupService(db, { url, name }) {
 
   const [days, names] = await Promise.all([
     rows.length === 1 ? db.from('service_daily').select('day, state, http_status, latency_ms, reason').eq('service_id', rows[0].id).order('day', { ascending: false }).limit(30) : { data: [] },
-    db.from('service_listings').select('service_key, native_id').in('service_key', rows.map((r) => r.service_key)).limit(100),
+    db.from('service_listings').select('service_key, native_id').is('gone_at', null).in('service_key', rows.map((r) => r.service_key)).limit(100),
   ])
   if (days.error || names.error) throw new Error((days.error || names.error).message)
   return { matched_by, more, services: rows.map((r) => describeService(r, days.data, names.data.filter((n) => n.service_key === r.service_key).map((n) => n.native_id))) }

@@ -11,8 +11,8 @@ EnvironmentFile=-/opt/agentcrush/scanner/.env
 # A list that cannot be read today must not stop the checks of what is already known.
 ExecStart=-/usr/bin/node --max-old-space-size=200 runtime/services/sync.mjs --write
 ExecStart=/usr/bin/node --max-old-space-size=200 --max-semi-space-size=8 runtime/services/check.mjs --write --minutes 80
-# Fingerprints the days that are over. Add --onchain (and ANCHOR_SERVICES_ENABLED=1) to publish it.
-ExecStart=/usr/bin/node --max-old-space-size=200 runtime/services/anchor.mjs --write
+# Fingerprints the days that are over and publishes them on Base. Without ANCHOR_SERVICES_ENABLED=1 in the env nothing is published.
+ExecStart=/usr/bin/node --max-old-space-size=200 runtime/services/anchor.mjs --write --onchain
 # The website and the database come first on this small server.
 Nice=10
 CPUWeight=20

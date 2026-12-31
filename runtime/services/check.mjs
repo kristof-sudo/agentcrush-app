@@ -47,7 +47,7 @@ export async function runCheck(db, { write, day, kind, hosts, limit = Infinity, 
 
   const services = []
   let listed = 0
-  for await (const rows of pages(db, 'service_registry', 'id, kind, host, transport, probe_urls, stats, state, last_checked_on', { filter: (q) => {
+  for await (const rows of pages(db, 'service_registry', 'id, kind, host, transport, probe_urls, stats, state, last_checked_on, no_post_since', { filter: (q) => {
     q = q.is('delisted_at', null)
     if (kind) q = q.eq('kind', kind)
     return hosts ? q.in('host', hosts) : q
@@ -60,9 +60,9 @@ export async function runCheck(db, { write, day, kind, hosts, limit = Infinity, 
   log(`[check] ${day}: ${listed} listed, ${services.length} to check`)
 
   const counts = {}
-  let checked = 0, dropped = 0, ipv6Only = 0, unclear = 0
+  let checked = 0, dropped = 0, ipv6Only = 0, unclear = 0, newPrices = 0
   const tookPost = new Set()
-  let buffer = []
+  let buffer = [], prices = []
   let saving = Promise.resolve()
 
   const online = async () => {
@@ -70,8 +70,8 @@ export async function runCheck(db, { write, day, kind, hosts, limit = Infinity, 
     return got.filter((r) => r.status >= 200 && r.status < 400).length * 2 > controls.length
   }
   const flush = () => (saving = saving.then(async () => {
-    const rows = buffer
-    buffer = []
+    const rows = buffer, asked = prices
+    buffer = []; prices = []
     if (!rows.length || aborted === 'offline') { dropped += rows.length; return }
     if (!(await online())) {
       dropped += rows.length
@@ -81,6 +81,7 @@ export async function runCheck(db, { write, day, kind, hosts, limit = Infinity, 
       return
     }
     if (write) must(await db.from('service_daily').upsert(rows.map((r) => ({ ...r, day })), { onConflict: 'service_id,day', ignoreDuplicates: true }))
+    if (write && asked.length) newPrices += must(await db.rpc('service_apply_prices', { p_day: day, p_rows: asked }))
     checked += rows.length
     for (const r of rows) counts[STATE_NAMES[r.state]] = (counts[STATE_NAMES[r.state]] || 0) + 1
     if (checked % 5000 < BATCH) log(`[check] ${checked} in ${Math.round((Date.now() - t0) / 1000)} s`)
@@ -91,11 +92,12 @@ export async function runCheck(db, { write, day, kind, hosts, limit = Infinity, 
     const found = await probe(s, opts)
     if (hosts) log(`[check] ${s.kind} ${s.host}: ${found ? `${STATE_NAMES[found.state]} ${found.http_status ?? ''}` : 'only a POST could tell'}`)
     if (!found) { unclear++; return }
-    const { took_post, ...r } = found
+    const { took_post, price, ...r } = found
     if (took_post) tookPost.add(s.host)
     if (r.reason === REASONS.no_ipv6) { ipv6Only++; return } // we cannot reach it, which says nothing about it
     if (!final && s.state === STATES.working && FAILED.includes(r.state)) { again.push([s, r]); return }
     buffer.push({ service_id: s.id, ...r })
+    if (price && price.url.length <= 1000) prices.push({ service_id: s.id, ...price })
     // Waiting here keeps a slow database from filling the memory.
     if (buffer.length >= BATCH) await flush()
   }
@@ -123,7 +125,11 @@ export async function runCheck(db, { write, day, kind, hosts, limit = Infinity, 
     }
     must(await db.from('service_runs').update({ ...run, counts: total, checked: Object.values(total).reduce((a, b) => a + b, 0), finished_at: aborted ? null : new Date().toISOString() }).eq('day', day))
   }
-  if (tookPost.size) log(`[check] accepted an empty POST without a price, add to NO_POST in probes.mjs: ${[...tookPost].join(', ')}`)
+  if (tookPost.size) {
+    if (write) must(await db.from('service_registry').update({ no_post_since: day }).eq('kind', 'x402').in('host', [...tookPost]))
+    log(`[check] accepted an empty POST without a price, no more POSTs to: ${[...tookPost].join(', ')}`)
+  }
+  if (newPrices) log(`[check] ${newPrices} new or changed prices`)
   log(`[check] ${write ? 'saved' : 'DRY RUN'}: ${checked} checked in ${Math.round((Date.now() - t0) / 1000)} s, second try for ${again.length}, ${JSON.stringify(counts)}${run.note ? `, ${run.note}` : ''}`)
   return { ...run, aborted, retried: again.length }
 }
