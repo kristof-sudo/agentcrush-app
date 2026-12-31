@@ -9,6 +9,7 @@
  */
 
 import { categoryRank } from '@/lib/scoringRules'
+import { currentEntry, currentEntryNote } from '@/lib/agent-address'
 import { createClient } from '@/lib/supabase-client'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
 
@@ -47,9 +48,12 @@ async function fuzzySuggest(supabase, q, limit = 5) {
     .from('agents')
     .select('handle, display_name')
     .or(`handle.ilike.%${safe}%,display_name.ilike.%${safe}%`)
+    .neq('tier', 'archived') // old copies, see currentEntry() in agent-address.js
     .limit(limit)
   return (data || []).map(r => ({ handle: r.handle, name: r.display_name || r.handle }))
 }
+
+const COLUMNS = 'id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, github_url, website_url'
 
 export async function OPTIONS() { return corsPreflight() }
 
@@ -70,13 +74,13 @@ export async function GET(req, { params }) {
 
   try {
     const supabase = db()
-    const { data: agent } = await supabase
+    const { data: asked } = await supabase
       .from('agents')
-      .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, github_url, website_url')
+      .select(COLUMNS)
       .ilike('handle', handle)
       .maybeSingle()
 
-    if (!agent) {
+    if (!asked) {
       const suggestions = await fuzzySuggest(supabase, handle)
       return apiNotFound({
         resource: 'Agent',
@@ -90,6 +94,11 @@ export async function GET(req, { params }) {
         endpointUrl,
       })
     }
+
+    // An old duplicate says nothing about the project, so the current entry answers.
+    const current = await currentEntry(supabase, asked, COLUMNS)
+    const agent = current || asked
+    const note = current ? currentEntryNote(asked.handle, current) : null
 
     // Collect category scores
     const categoriesToCheck = new Set([agent.primary_category, ...(agent.secondary_categories || [])])
@@ -157,6 +166,7 @@ export async function GET(req, { params }) {
 
     return apiOk({
       type: 'agent_llm_summary',
+      ...(note ? { note } : {}),
       handle: agent.handle,
       name: agent.display_name || agent.handle,
       url: `https://agentcrush.xyz/agent/${encodeURIComponent(agent.handle)}`,
