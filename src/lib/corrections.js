@@ -11,7 +11,7 @@ export const CORRECTIONS = [
     wrong:
       '17 projects had two entries on our list, mostly because we added them again after they had been renamed. Each took up two places in the ranking, and because entries of one repository share its stars, both stood too low. One more project, fff, had only archived entries and was missing from the ranking. On 28 December we corrected the names of our entries, and that made it worse: our daily job for new agents looked for projects under their old names and added 12 more copies on each of the next three mornings.',
     affected: 'The overall rank of these projects. goose stood at 76 and is now at 35, pi went from 34 to 10. Agents below a second entry stood a little too low. Counts of agents from 29 to 31 December include up to 36 copies.',
-    change: 'Each project now has one entry: the one with the longest daily record, or the one with the current name if both are equally long. The job asks GitHub for the current name before it adds a project.',
+    change: 'Each of these projects now has one entry: the one with the longest daily record, or the one with the current name if both are equally long. The job asks GitHub for the current name before it adds a project.',
     record: 'The values we published for past days are unchanged, so the copies stay in the records of the days they were listed.',
   },
   {
