@@ -9,6 +9,12 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2026-12-31: copies of renamed projects
+- `20261231_0900_copies_of_renamed_projects.sql`: archives the copies (`_2`, `_3`, `_4`) that our daily job for new agents
+  added from 29 December, because it looked for renamed projects under their old name. The job is corrected in the same
+  pull request and has to be on the server first. Runs after `20261228_1100_one_entry_per_project.sql`.
+  **STATUS: NOT APPLIED.**
+
 ## 2026-12-28: one entry per project
 - `20261228_1100_one_entry_per_project.sql`: 18 projects have two entries for the same repository, mostly after a rename.
   Each keeps the entry with the most recorded days (with equally many: the one named after the current address), the
