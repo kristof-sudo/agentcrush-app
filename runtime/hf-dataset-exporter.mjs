@@ -1,19 +1,13 @@
 /**
- * HuggingFace Dataset Exporter — Phase R-4.8
+ * hf-dataset-exporter.mjs: publishes the agent index as a Hugging Face dataset, once a day.
  *
- * Exports the AgentCrush agent index as a daily-updated HuggingFace dataset:
- *   huggingface.co/datasets/agentcrush/agents-index
+ *   data/agents.jsonl           one agent per line, without archived entries (mostly old copies)
+ *   data/evidence-ranked.jsonl  only the agents with the evidence level
+ *   data/snapshots-latest.jsonl score, rank and stars from the newest daily record
+ *   README.md                   the dataset card, written by buildDatasetCard()
  *
- * Output files uploaded to the HF dataset repo:
- *   data/agents.jsonl           — one agent per line, all indexed agents
- *   data/evidence-ranked.jsonl  — evidence_ranked tier only
- *   data/snapshots-latest.jsonl — most recent snapshot per agent (score/rank/delta)
- *   README.md                   — auto-generated dataset card (HF format)
- *
- * Why this matters: HuggingFace datasets are in the training corpus of Llama,
- * Qwen, DeepSeek, Mistral, and dozens of fine-tunes. A daily-updated dataset
- * means future models know about AgentCrush, our methodology, and our agents
- * without any further work.
+ * The card may only describe what is in the files: tests/hf-dataset.mjs compares the two. It states neither
+ * how many agents we track nor how long the record has run.
  *
  * Env:
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY — database source
@@ -25,18 +19,12 @@
  *   node hf-dataset-exporter.mjs --dry-run   # print rows, don't upload
  *   node hf-dataset-exporter.mjs --limit 100 # cap rows for testing
  *
- * Systemd timer: daily 01:00 UTC (after nightly snapshot cron at 02:00 UTC the
- * previous day — agent data is ~22h fresh at export time).
- *
- * Blockers before first run:
- *   1. Create HuggingFace account / org at huggingface.co/agentcrush
- *   2. Create dataset repo: huggingface.co/datasets/agentcrush/agents-index
- *   3. Generate write token at huggingface.co/settings/tokens
- *   4. Add HUGGINGFACE_TOKEN to /opt/agentcrush/fetchers/.env
- *   5. Deploy this file + systemd timer to VPS
+ * Runs daily at 03:00 UTC (agentcrush-hf-dataset-export.timer), after the daily record of 02:00 UTC.
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { activityOf } from '../src/lib/activity.js';
+import { RULES_TEXT } from '../src/lib/scoringRules.js';
 
 // ── Args ──────────────────────────────────────────────────────────────────────
 
@@ -52,17 +40,7 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const HF_TOKEN = process.env.HUGGINGFACE_TOKEN;
 const HF_REPO = process.env.HF_DATASET_REPO || 'agentcrush/agents-index';
 
-if (!SUPABASE_URL || !SUPABASE_KEY) {
-  console.error('[hf-exporter] FATAL: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY required');
-  process.exit(2);
-}
-if (!HF_TOKEN && !DRY_RUN) {
-  console.error('[hf-exporter] FATAL: HUGGINGFACE_TOKEN required (or use --dry-run)');
-  console.error('[hf-exporter] Get a token at: https://huggingface.co/settings/tokens');
-  process.exit(2);
-}
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+let supabase; // set in main()
 const TODAY = new Date().toISOString().slice(0, 10);
 
 // ── Data fetchers ─────────────────────────────────────────────────────────────
@@ -78,9 +56,12 @@ async function fetchAllAgents() {
         id, handle, display_name, bio, primary_category, tier,
         weekly_delta, identity_type, claim_status, github_stars_live,
         verified, website_url, github_url, x_handle, hf_author,
-        last_event_at, activity_status, created_at
+        github_pushed_at, github_checked_at, last_event_at
       `)
+      .eq('status', 'active')
+      .neq('tier', 'archived')
       .order('github_stars_live', { ascending: false, nullsFirst: false })
+      .order('id')
       .range(from, from + PAGE - 1);
     if (error) throw new Error(`Supabase agents: ${error.message}`);
     if (!data || data.length === 0) break;
@@ -92,35 +73,32 @@ async function fetchAllAgents() {
   return LIMIT ? rows.slice(0, LIMIT) : rows;
 }
 
+/** The newest daily record, one row per agent. */
 async function fetchLatestSnapshots() {
-  // Most recent snapshot per agent. agent_snapshots is keyed on agent_id (UUID),
-  // not handle — pass a handle->id map from the caller to remap.
   const PAGE = 1000;
+  const newest = await supabase.from('agent_snapshots').select('snapshot_date').order('snapshot_date', { ascending: false }).limit(1);
+  if (newest.error) throw new Error(`Supabase snapshots: ${newest.error.message}`);
+  const day = newest.data[0]?.snapshot_date;
   const rows = [];
-  let from = 0;
-  while (true) {
+  for (let from = 0; day; from += PAGE) {
     const { data, error } = await supabase
       .from('agent_snapshots')
       .select('agent_id, snapshot_date, score, rank, follower_count, github_stars')
-      .order('snapshot_date', { ascending: false })
+      .eq('snapshot_date', day)
       .order('agent_id', { ascending: true })
       .range(from, from + PAGE - 1);
     if (error) throw new Error(`Supabase snapshots: ${error.message}`);
-    if (!data || data.length === 0) break;
-    // Keep only the most recent per agent_id
-    for (const row of data) {
-      if (!rows.find(r => r.agent_id === row.agent_id)) rows.push(row);
-    }
+    rows.push(...data);
     if (data.length < PAGE) break;
-    if (rows.length >= 5000) break; // safety cap
-    from += PAGE;
   }
   return rows;
 }
 
 // ── Serialisers ───────────────────────────────────────────────────────────────
 
-function agentToRecord(agent, snapshot) {
+/** `deltas` is false while the weekly change isn't computed: then 0 would wrongly read as "did not move". */
+export function agentToRecord(agent, snapshot, { deltas = true, now = Date.now() } = {}) {
+  const activity = activityOf(agent, now);
   return {
     handle:           agent.handle,
     display_name:     agent.display_name || null,
@@ -131,12 +109,13 @@ function agentToRecord(agent, snapshot) {
     rank:             snapshot?.rank  != null ? Number(snapshot.rank)  : null,
     github_stars:     agent.github_stars_live != null ? Number(agent.github_stars_live) : null,
     follower_count:   snapshot?.follower_count != null ? Number(snapshot.follower_count) : null,
-    weekly_delta:     agent.weekly_delta != null ? Number(agent.weekly_delta) : null,
+    weekly_delta:     deltas && agent.weekly_delta != null ? Number(agent.weekly_delta) : null,
     identity_type:    agent.identity_type || null,
-    claim_status:     agent.claim_status || null,
+    // an open request is between the owner and us
+    claim_status:     agent.claim_status === 'verification_requested' ? 'unclaimed' : agent.claim_status || null,
     verified:         agent.verified ?? false,
-    activity_status:  agent.activity_status || null,
-    last_event_at:    agent.last_event_at || null,
+    activity_status:  activity.state,
+    last_signal_at:   activity.last_signal_at,
     website_url:      agent.website_url || null,
     github_url:       agent.github_url || null,
     x_handle:         agent.x_handle || null,
@@ -155,7 +134,7 @@ function toJsonl(records) {
 
 // ── Dataset card (README.md) ─────────────────────────────────────────────────
 
-function buildDatasetCard(agentCount, evidenceRankedCount) {
+export function buildDatasetCard(snapshotDate) {
   return `---
 license: cc-by-4.0
 language:
@@ -170,11 +149,8 @@ tags:
 - crewai
 - langchain
 pretty_name: AgentCrush Agent Index
-size_categories:
-- 1K<n<10K
 task_categories:
-- text-classification
-- question-answering
+- other
 configs:
 - config_name: agents
   data_files:
@@ -192,75 +168,76 @@ configs:
 
 # AgentCrush Agent Index
 
-Evidence-ranked index of the AI agent economy. Updated daily from [agentcrush.xyz](https://agentcrush.xyz).
+AI agents and agent tools tracked by [agentcrush.xyz](https://agentcrush.xyz), exported once a day. Every rule is public and nobody can pay for a better result.
 
-## Overview
-
-- **${agentCount.toLocaleString()} agents** indexed across categories: developer tools, tokenized agents, service agents, model families
-- **${evidenceRankedCount.toLocaleString()} evidence-ranked** with verified multi-signal scores
-- Updated: **${TODAY}**
+- Exported on **${TODAY}**, with the daily record of **${snapshotDate || 'unknown'}**
 
 ## Configs
 
-| Config | Description | Rows |
-|---|---|---|
-| \`agents\` | All indexed agents with metadata | ~${agentCount.toLocaleString()} |
-| \`evidence_ranked\` | Evidence-ranked tier only | ~${evidenceRankedCount.toLocaleString()} |
-| \`snapshots_latest\` | Most recent snapshot per agent | ~${agentCount.toLocaleString()} |
+| Config | What it holds |
+|---|---|
+| \`agents\` | Every agent we track, without archived entries (mostly old copies) |
+| \`evidence_ranked\` | Only the agents with the evidence level |
+| \`snapshots_latest\` | Score, rank and GitHub stars from the newest daily record |
 
-## Schema
+## Fields of \`agents\` and \`evidence_ranked\`
 
-| Field | Type | Description |
+| Field | Type | Meaning |
 |---|---|---|
-| \`handle\` | string | Unique identifier (e.g. \`crewai\`, \`aixbt_agent\`) |
-| \`name\` | string | Display name |
-| \`category\` | string | \`developer\` \| \`tokenized\` \| \`service\` \| \`model_family\` |
-| \`tier\` | string | \`evidence_ranked\` \| \`indexed\` \| \`archived\` |
-| \`score\` | float | 0–100 composite score |
-| \`rank\` | int | Rank within category |
-| \`weekly_delta\` | int | Rank change vs previous week |
-| \`github_stars\` | int | GitHub stars (if applicable) |
-| \`follower_count\` | int | X/Farcaster follower count |
-| \`erc8004_verified\` | bool | On-chain ERC-8004 identity verified |
-| \`x402_enabled\` | bool | x402 payment endpoint active |
-| \`profile_url\` | string | Full profile URL on agentcrush.xyz |
+| \`handle\` | string | Our name for the agent, used in its profile address |
+| \`display_name\` | string | Name to show |
+| \`bio\` | string | Short description, at most 500 characters |
+| \`primary_category\` | string | \`developer\`, \`service\`, \`mcp_server\`, \`tokenized\` or \`model_family\` |
+| \`tier\` | string | \`evidence_ranked\`, \`indexed\` or \`virtuals_economic\` |
+| \`score\` | int | Points from GitHub stars and recent code activity. Not a 0 to 100 scale. Empty = not measured |
+| \`rank\` | int | Overall rank by \`score\`, across all categories. Empty = not ranked, which means unknown, not bad |
+| \`weekly_delta\` | int | Change of rank in 7 days. Empty = not computed on that day |
+| \`github_stars\` | int | GitHub stars of its repository, where we know one |
+| \`follower_count\` | int | Empty: not collected at the moment |
+| \`identity_type\` | string | What kind of entry it is, such as agent, framework or tool |
+| \`claim_status\` | string | Whether the owner has claimed the profile |
+| \`verified\` | bool | True only when the owner has proven control of the profile |
+| \`activity_status\` | string | \`active\`, \`inactive\` or \`unknown\`, as of the export, see below |
+| \`last_signal_at\` | timestamp | The newest dated public signal we hold, such as a code push |
+| \`website_url\`, \`github_url\`, \`x_handle\`, \`hf_author\` | string | Public links and names, where we know them |
+| \`profile_url\` | string | Its page on agentcrush.xyz |
+| \`snapshot_date\` | date | Day of the record that \`score\`, \`rank\` and \`follower_count\` come from |
+| \`_source\`, \`_license\`, \`_export_date\` | string | Where the row comes from |
+
+\`snapshots_latest\` has \`handle\`, \`snapshot_date\`, \`score\`, \`rank\`, \`follower_count\`, \`github_stars\`, \`_source\` and \`_export_date\`.
 
 ## Usage
 
 \`\`\`python
 from datasets import load_dataset
 
-# All agents
-ds = load_dataset("agentcrush/agents-index", "agents")
-
-# Evidence-ranked only
-top = load_dataset("agentcrush/agents-index", "evidence_ranked")
-
-# Check a specific agent
+ds = load_dataset("AgentCrush/agents-index", "agents")
 df = ds["train"].to_pandas()
-agent = df[df["handle"] == "crewai"].iloc[0]
+
+crewai = df[df["handle"] == "crewai"].iloc[0]
+developer_agents = df[df["primary_category"] == "developer"].sort_values("rank")
+active = df[df["activity_status"] == "active"]
 \`\`\`
 
-\`\`\`python
-# Filter by category
-developer_agents = df[df["category"] == "developer"].sort_values("rank")
+## The rules
 
-# Top movers this week
-movers = df[df["weekly_delta"] > 5].sort_values("weekly_delta", ascending=False)
+- ${RULES_TEXT.rank}
+- ${RULES_TEXT.unranked}
+- ${RULES_TEXT.active} Inactive: we checked its repository in the last 7 days and the newest signal is older than 30 days.
+- ${RULES_TEXT.evidence}
+- ${RULES_TEXT.verified}
 
-# ERC-8004 verified agents
-verified = df[df["erc8004_verified"] == True]
-\`\`\`
+Much of the work on AgentCrush is done by Claude, an AI model made by Anthropic, and Anthropic's products are listed here. So a rank only ever comes from the formula above. Full rules: [agentcrush.xyz/methodology](https://agentcrush.xyz/methodology)
 
-## Methodology
+## Limits
 
-Rankings use per-category multi-signal scoring:
-- **Developer**: GitHub stars, forks, follower counts, activity signals
-- **Tokenized**: market cap, liquidity, holder count, momentum
-- **Service**: adoption, protocol presence, activity, forks
-- **Model family**: listed, no longer ranked (that ranking ended on 1 January 2027)
+- **One day only.** An export holds one row per agent and no history. The next one replaces it.
+- **Exports are not comparable without care.** The list of agents changes, and the scoring rule changed on 27 December 2026. Until 1 January 2027, \`activity_status\` was an old label that said active for agents we had not checked.
+- **Signals, not business status.** Inactive means that we saw no recent public signal. It doesn't prove that an agent stopped working, and neither does a missing row.
+- **A listing is not a test.** We did not run these agents, so nothing here says how well they do a job.
+- **Not included:** payments, the nightly check of tools and the proofs on the blockchain. A past day of an agent can be checked against our record on Base at \`https://agentcrush.xyz/api/verify/agent/{handle}?date=YYYY-MM-DD\`. That proves that the record was not changed afterwards, not that the signals were right.
 
-Full methodology: [agentcrush.xyz/methodology](https://agentcrush.xyz/methodology)
+Our own mistakes, also in this dataset, are listed at [agentcrush.xyz/corrections](https://agentcrush.xyz/corrections).
 
 ## License
 
@@ -326,6 +303,16 @@ async function hfCommitFiles(repoId, files /* [{path, content}] */) {
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 async function main() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    console.error('[hf-exporter] FATAL: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY required');
+    process.exit(2);
+  }
+  if (!HF_TOKEN && !DRY_RUN) {
+    console.error('[hf-exporter] FATAL: HUGGINGFACE_TOKEN required (or use --dry-run)');
+    console.error('[hf-exporter] Get a token at: https://huggingface.co/settings/tokens');
+    process.exit(2);
+  }
+  supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
   console.log(`[hf-exporter] date=${TODAY} repo=${HF_REPO} dry-run=${DRY_RUN}`);
 
   console.log('[hf-exporter] Fetching agents from Supabase…');
@@ -342,7 +329,8 @@ async function main() {
 
   // Build agent_id → latest-snapshot map and join into records.
   const snapByAgentId = new Map(snapshots.map(s => [s.agent_id, s]));
-  const allRecords = agents.map(a => agentToRecord(a, snapByAgentId.get(a.id)));
+  const deltas = agents.some(a => Number(a.weekly_delta) !== 0);
+  const allRecords = agents.map(a => agentToRecord(a, snapByAgentId.get(a.id), { deltas }));
   const evidenceRanked = allRecords.filter(a => a.tier === 'evidence_ranked');
   console.log(`[hf-exporter] ${evidenceRanked.length} evidence-ranked`);
 
@@ -359,7 +347,7 @@ async function main() {
       github_stars: s.github_stars,
     }));
 
-  const datasetCard = buildDatasetCard(allRecords.length, evidenceRanked.length);
+  const datasetCard = buildDatasetCard(snapshots[0]?.snapshot_date);
 
   if (DRY_RUN) {
     console.log(`\n[hf-exporter] DRY RUN — first 3 agents:`);
@@ -397,7 +385,7 @@ async function main() {
   console.log(`[hf-exporter] Done. https://huggingface.co/datasets/${HF_REPO}`);
 }
 
-main().catch(err => {
+if (import.meta.url === `file://${process.argv[1]}`) main().catch(err => {
   console.error(`[hf-exporter] FATAL: ${err.message}`);
   process.exit(1);
 });

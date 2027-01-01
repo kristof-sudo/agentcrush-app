@@ -3,16 +3,30 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+<<<<<<< HEAD
     id: 'archived-in-category-rankings-2027',
     title: 'Archived copies held places in two category rankings',
     from: null,
     found: '2027-01-01',
-    fixed: null,
+    fixed: '2027-01-01',
     wrong:
       'When a project is on our list twice, we archive one of the entries. The overall rank leaves archived entries out, but the service and developer rankings still counted them. On 1 January, 18 of the top 50 places in the service ranking were archived copies of 3 projects, and 5 of the top 50 in the developer ranking were archived entries. Agents below them stood too low.',
     affected: 'The places in the service and developer rankings, on the website, in our free answers and in our MCP connector, and the number of agents with enough evidence that we gave for these two categories. The overall rank, evidence levels and verdicts did not use these places.',
     change: 'All category rankings now leave archived entries out. Formulas and weights are the same.',
     record: 'We save only the overall rank for each day, so no saved record changes.',
+=======
+    id: 'public-dataset-description-2026',
+    title: 'The description of our public dataset did not match its data',
+    from: null,
+    found: '2026-12-24',
+    fixed: '2027-01-01',
+    wrong:
+      'The page of our dataset on Hugging Face named four fields that its files don’t have, called the score a value from 0 to 100 although it goes far above that, and called the overall rank a rank within the category. The files themselves passed on an old label that said active for agents we had not checked, gave archived copies the rank 90000, and since 27 December showed a weekly change of 0 that only meant it was not computed.',
+    affected: 'The dataset AgentCrush/agents-index on Hugging Face and the examples on its page.',
+    change:
+      'The description now lists the real fields, and a test compares it with the files before every change. Activity follows the same rule as the website, with active, inactive and unknown. Archived copies are left out, and what we don’t know is empty.',
+    record: 'Earlier exports stay in the history of the dataset, unchanged.',
+>>>>>>> origin/main
   },
   {
     id: 'history-one-day-too-many-2026',
