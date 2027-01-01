@@ -54,14 +54,14 @@ const SECTIONS = [
     title: 'Rank movers — up',
     color: '#39ff14',
     glyph: '▲',
-    empty: 'No agent moved up 5+ places.',
+    empty: 'No agent moved up 5+ places with a higher score.',
   },
   {
     key: 'rank_down',
     title: 'Rank movers — down',
     color: '#f97316',
     glyph: '▼',
-    empty: 'No agent moved down 5+ places.',
+    empty: 'No agent moved down 5+ places with a lower score.',
   },
   {
     key: 'tier_promotion',
@@ -229,7 +229,7 @@ export default async function ChangesPage() {
           What changed <span style={{ color: '#e91e80' }}>today</span>
         </h1>
         <p className="font-mono text-[13px] text-[#7a8296] leading-relaxed max-w-xl">
-          {`${todayTotal}${more.today.length ? '+' : ''}`} change{todayTotal === 1 ? '' : 's'} in the last 24 hours across {`{`}rank moves ≥5 places,
+          {`${todayTotal}${more.today.length ? '+' : ''}`} change{todayTotal === 1 ? '' : 's'} in the last 24 hours across {`{`}rank moves ≥5 places with a changed score,
           new agents, tier promotions, deaths{`}`}. Recomputed continuously from daily snapshots
           and the event stream.
         </p>
@@ -249,7 +249,7 @@ export default async function ChangesPage() {
       <footer className="mt-10 border-t border-white/[0.08] pt-4">
         <p className="font-mono text-[12px] text-[#7a8296] leading-relaxed">
           Death = no public signal for 30 days (Ghost Index rule). We no longer list agents
-          that came back, because our rule for it was wrong (<Link href="/corrections" className="underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">corrections</Link>). Rank moves use the global developer-index rank, day over day, noise-gated at 5 places.{' '}
+          that came back, because our rule for it was wrong (<Link href="/corrections" className="underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">corrections</Link>). Rank moves use the global developer-index rank, day over day. We list a move of 5 places or more, and only if the agent&apos;s own score moved in the same direction. Agents that were only passed by others are left out.{' '}
           <Link href="/methodology" className="underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">Methodology</Link>
         </p>
       </footer>
