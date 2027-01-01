@@ -28,7 +28,7 @@ export const REASON_NOTES = {
 /** Set the day to the first night that runs with this rule. Results before and after it are not fully comparable. */
 export const CHECK_CHANGED = {
   since: '2027-01-02',
-  note: 'From 2 January 2027 the nightly check of tool servers also accepts the newer transport behind an older listing, a redirect inside the same domain and a protocol version that the server names, and it recognises more sign-in answers. A server that started to work on that day may have worked before. Saved results of earlier days are unchanged.',
+  note: 'From 2 January 2027 the nightly check of tool servers also accepts the newer transport behind an older listing, a redirect inside the same domain and a protocol version that the server names, and it recognises more sign-in answers. A server that started to work or asked for a sign-in from that day on may have done so before. Earlier nights stay and count as they were recorded, so its share of answered nights can be too low.',
 }
 export const REASON_NAMES = Object.fromEntries(Object.entries(REASONS).map(([k, v]) => [v, k]))
 

@@ -248,9 +248,9 @@ function trackRecord({ services, covers }, live) {
   const type = { tool_server: 'mcp_server', paid_service: 'x402_service' }[live.type]
   const fitting = services.filter((s) => (type ? s.type === type : covers === 'address'))
   if (fitting.length !== 1 || !fitting[0].checked) return null
-  const { last_day, result, same_result_since, last_working_day, days_checked, days_working } = fitting[0].checked
+  const { last_day, result, same_result_since, last_working_day, days_checked, days_working, check_changed } = fitting[0].checked
   // A paid service is checked once for the whole site, so its record is not about this one page.
-  return { covers: fitting[0].type === 'x402_service' ? 'site' : 'address', last_day, result, same_result_since, last_working_day, days_checked, days_working }
+  return { covers: fitting[0].type === 'x402_service' ? 'site' : 'address', last_day, result, same_result_since, last_working_day, days_checked, days_working, ...(check_changed && { check_changed }) }
 }
 
 const provenFirst = (a, b) => b.runs_on_publisher_domain - a.runs_on_publisher_domain

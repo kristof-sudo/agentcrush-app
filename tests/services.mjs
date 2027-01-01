@@ -340,12 +340,12 @@ if (process.env.SERVICES_TEST_DB === '1') {
 server.closeAllConnections(); server.close()
 console.log('services: all passed')
 
-// the day the check changed is named only where results from both sides of it stand next to each other
+// the day the check changed is named only for a server that was listed before it and checked after it
 {
   const { describeService } = await import('../src/lib/serviceLookup.js')
   const { CHECK_CHANGED } = await import('../src/lib/serviceRecord.js')
-  const of = (...days) => describeService({ kind: 'mcp', service_key: 'mcp:a.example/mcp', state: 1 }, days.map((day) => ({ day, state: 1, reason: 11 })))
-  assert.equal(of('2026-12-31', CHECK_CHANGED.since).check_changed, CHECK_CHANGED)
-  assert.equal(of('2026-12-31').check_changed, undefined)
+  const of = (...days) => describeService({ kind: 'mcp', service_key: 'mcp:a.example/mcp', state: 1, first_listed_at: days[0] + 'T00:00:00Z', last_checked_on: days.at(-1) }, days.map((day) => ({ day, state: 1, reason: 11 })))
+  assert.equal(of('2026-12-31', CHECK_CHANGED.since).checked.check_changed, CHECK_CHANGED)
+  assert.equal(of('2026-12-31').checked.check_changed, undefined)
   assert.match(of(CHECK_CHANGED.since).recent_days[0].note, /newer one/)
 }

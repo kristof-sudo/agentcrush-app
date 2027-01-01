@@ -46,10 +46,10 @@ export function describeService(s, days = [], names = []) {
           last_working_day: s.last_working_on,
           days_checked: s.days_checked,
           days_working: s.days_working,
+          ...(s.kind === 'mcp' && s.first_listed_at < CHECK_CHANGED.since && s.last_checked_on >= CHECK_CHANGED.since && { check_changed: CHECK_CHANGED }),
         }
       : null,
     ...(days.length ? { recent_days: days.map((d) => ({ day: d.day, result: STATE_NAMES[d.state], http_status: d.http_status, latency_ms: d.latency_ms, ...(d.state === STATES.unreachable && d.reason ? { reason: REASON_NAMES[d.reason] } : {}), ...(REASON_NOTES[d.reason] && { note: REASON_NOTES[d.reason] }) })) } : {}),
-    ...(s.kind === 'mcp' && days.some((d) => d.day < CHECK_CHANGED.since) && days.some((d) => d.day >= CHECK_CHANGED.since) && { check_changed: CHECK_CHANGED }),
   }
 }
 
