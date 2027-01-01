@@ -2,7 +2,7 @@
 /**
  * check.mjs: contacts every listed service once a day and records what came back.
  *
- *   node runtime/services/check.mjs --dry-run|--write [--limit N] [--minutes 75] [--concurrency 64] [--kind mcp|x402]
+ *   node runtime/services/check.mjs --dry-run|--write [--limit N] [--minutes 75] [--concurrency 64] [--kind mcp|x402|mpp]
  *   node runtime/services/check.mjs --dry-run --hosts a.example,b.example   tries these now and prints what each says
  *
  * - Longest-unchecked first, so whatever does not fit today comes first tomorrow.

@@ -19,6 +19,11 @@ const MEANING = {
     login: 'It answers, but asks for a key or sign-in, so we cannot see further.',
     answers: 'It answers, but without a valid x402 price quote.',
   },
+  mpp: {
+    working: 'It returned a valid price quote for the Machine Payments Protocol. Nothing was paid, so delivery is not tested.',
+    login: 'It answers, but asks for a key or sign-in, so we cannot see further.',
+    answers: 'It answers, but without a valid price quote for the Machine Payments Protocol.',
+  },
   any: {
     missing: 'The listed address does not exist (404 or 410).',
     error: 'The server reports a failure of its own.',
@@ -30,7 +35,7 @@ const MEANING = {
 export function describeService(s, days = [], names = [], makers = []) {
   const state = s.state ? STATE_NAMES[s.state] : null
   return {
-    type: s.kind === 'mcp' ? 'mcp_server' : 'x402_service',
+    type: { mcp: 'mcp_server', x402: 'x402_service', mpp: 'mpp_service' }[s.kind],
     name: s.name,
     description: s.description,
     connection: s.service_key.slice(s.kind.length + 1),
@@ -74,7 +79,7 @@ export async function lookupService(db, { url, name }) {
     if (!address) return { error: 'url must be a web address, for example https://example.com/mcp' }
     rows = await by('address', address); matched_by = 'address'
     // A paid service is recorded once per site, whatever page of it was asked about.
-    if (!rows.length) { rows = await by('service_key', `x402:${address.split('/')[0]}`); matched_by = 'site' }
+    for (const kind of ['x402', 'mpp']) if (!rows.length) { rows = await by('service_key', `${kind}:${address.split('/')[0]}`); matched_by = 'site' }
     if (!rows.length) { rows = await by('repository', address); matched_by = 'repository' }
   }
   if (!rows.length) return { matched_by: null, services: [] }

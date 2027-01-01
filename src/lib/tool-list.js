@@ -26,16 +26,16 @@ export function readTargets(raw) {
   return { targets: [...new Set(targets)] }
 }
 
-const siteKey = (address) => `x402:${address.split('/')[0]}`
+const siteKeys = (address) => ['x402', 'mpp'].map((kind) => `${kind}:${address.split('/')[0]}`)
 
 function resultOf(target, rows) {
   const address = normalizeAddress(target)
   const none = (note) => ({ target, status: 'no_result', note, check_now: CHECK_NOW + encodeURIComponent(target) })
   const exact = rows.filter((r) => r.address === address)
   // A paid service is recorded once per site, whatever page of it was asked about.
-  const found = exact.length ? exact : rows.filter((r) => r.service_key === siteKey(address))
+  const found = exact.length ? exact : rows.filter((r) => siteKeys(address).includes(r.service_key))
   if (!found.length) return none('Not in our record. That means unknown, not bad.')
-  const seen = found.map((r) => ({ covers: r.kind === 'x402' ? 'site' : 'address', ...describeService(r).checked }))
+  const seen = found.map((r) => ({ covers: r.kind === 'mcp' ? 'address' : 'site', ...describeService(r).checked }))
   if (seen.some((s) => !s.result)) return none('Listed, but we have no clear result for it.')
   if (new Set(seen.map((s) => s.result)).size > 1) return none('Several listings share this address and their results differ.')
   const [{ covers, last_day, result, meaning, same_result_since, last_working_day }] = seen
@@ -59,7 +59,7 @@ export async function checkList(db, targets) {
     if (error) throw new Error(error.message)
     return data
   }
-  const [byAddress, bySite] = await Promise.all([read('address', addresses), read('service_key', [...new Set(addresses.map(siteKey))])])
+  const [byAddress, bySite] = await Promise.all([read('address', addresses), read('service_key', [...new Set(addresses.flatMap(siteKeys))])])
   const tools = targets.map((t) => resultOf(t, [...byAddress, ...bySite.filter((s) => !byAddress.some((r) => r.id === s.id))]))
   const count = { answered: 0, problem: 0, no_result: 0 }
   for (const t of tools) count[t.status]++

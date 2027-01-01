@@ -8,7 +8,7 @@ import { normalizeAddress } from './agent-address.js'
 
 /** What one check found. Numbers are stored and fingerprinted: never renumber, only add. */
 export const STATES = {
-  working: 1,      // answered in its own protocol: an MCP handshake, or a valid x402 price quote
+  working: 1,      // answered in its own protocol: an MCP handshake, or a valid price quote (x402 or MPP)
   login: 2,        // reachable, but asks for a key or sign-in, so we cannot see further
   answers: 3,      // something answers, but not in the protocol it is listed for
   missing: 4,      // the listed address does not exist (404 or 410)

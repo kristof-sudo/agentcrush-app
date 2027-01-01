@@ -11,10 +11,10 @@ import os from 'node:os'
 import http from 'node:http'
 import { mcpService, serviceDayRoot, STATES as S, REASONS as R, STATE_NAMES } from '../src/lib/serviceRecord.js'
 import { isPublicIp, request, setServers } from '../runtime/services/http.mjs'
-import { probe } from '../runtime/services/probes.mjs'
+import { paymentChallenges, probe } from '../runtime/services/probes.mjs'
 import { providerOf, runPolitely } from '../runtime/services/pool.mjs'
-import { groupOffers, servicesOf } from '../runtime/services/sync.mjs'
 import { addressesIn, isToolServer, ownDomains, syncMakers } from '../runtime/services/makers.mjs'
+import { groupDirectory, groupOffers, servicesOf } from '../runtime/services/sync.mjs'
 import { methodOf } from '../src/lib/x402demand.js'
 
 // ── identity ──
@@ -43,6 +43,21 @@ assert.deepEqual(addressesIn(`[add](https://mcp.maker.example/mcp/?key=YOUR_API_
   assert.deepEqual([['maker-ai', 'mcp.maker.example'], ['other', 'mcp.othersite.example'], ['other', 'mcp.maker.example'], ['other', 'pypi.example'], ['maker-ai', 'calm-river-4x2ab.run.mcp-use.com'], ['stripe-labs', 'mcp.stripe.com']].map(([o, h]) => own(o, h)), [true, true, false, false, false, false])
 }
 assert.deepEqual([{ state: S.working, http_status: 200 }, { state: S.login, http_status: 401 }, { state: S.login, http_status: 403 }, { state: S.answers, http_status: 200 }].map(isToolServer), [true, true, false, false])
+// the second payment directory: one service per host, no address that can't be called or could start something
+{
+  const at = (name, serviceUrl, endpoints, more) => ({ name, serviceUrl, status: 'active', integration: 'third-party', endpoints: endpoints.map(([method, path, amount]) => ({ method, path, payment: amount === undefined ? null : amount === 'open' ? { intent: 'session' } : { amount } })), ...more })
+  const got = groupDirectory([
+    at('DeepL', 'https://deepl.mpp.reseller.example', [['POST', '/translate', '100'], ['POST', '/send-mail', '5'], ['GET', '/free'], ['GET', '/v/:id', '5'], ['GET', '/usage', 'open'], ['GET', '/zero', '0'], ['GET', '/rate', '7']]),
+    at('Shop', 'https://api.shop.example/', [['POST', '/order', '9']]),
+    at('One', 'https://many.example/a', [['GET', '/x', '1']], { provider: { name: 'Many' } }), at('Two', 'https://many.example/b', [['GET', '/y', '1']]),
+    at('Gone', 'https://gone.example', [], { status: 'deprecated' }), at('Plain', 'http://plain.example', []),
+  ], 'now')
+  assert.deepEqual(got.map((g) => [g.service_key, g.name, g.probe_urls.map((u) => new URL(u).pathname), g.stats.methods]), [
+    ['mpp:deepl.mpp.reseller.example', 'DeepL (through reseller.example)', ['/rate', '/usage', '/translate'], ['GET', 'GET', 'POST']],
+    ['mpp:api.shop.example', 'Shop', [], []],
+    ['mpp:many.example', 'Many', ['/a/x', '/b/y'], ['GET', 'GET']],
+  ])
+}
 
 // ── never call our own network ──
 for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.20.0.1', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '64:ff9b::7f00:1', '2002:7f00:1::']) assert.equal(isPublicIp(ip), false, ip)
@@ -51,6 +66,9 @@ for (const ip of ['8.8.8.8', '104.16.0.1', '2606:4700::1111']) assert.equal(isPu
 // ── what each answer means ──
 const hello = (id) => JSON.stringify({ jsonrpc: '2.0', id, result: { protocolVersion: '2025-06-18', capabilities: {}, serverInfo: { name: 'x', version: '1' } } })
 const quote = { x402Version: 1, accepts: [{ payTo: '0x1', network: 'base', maxAmountRequired: '1000' }] }
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
+const challenge = (request, method = 'tempo') => `Payment id="a", realm="x", method="${method}", intent="charge", request="${b64(request)}", description="Pay, or use \\"Payment id=\\" with a key"`
+const onTempo = { amount: '1000', currency: '0x20C000000000000000000000b9537d11c60E8b50', recipient: '0xB1', methodDetails: { chainId: 4217 } }
 const calls = []
 let flaky = 0, down = false, inside = 0, most = 0
 const server = http.createServer((q, s) => {
@@ -83,6 +101,9 @@ const server = http.createServer((q, s) => {
   if (p === '/reset') return q.socket.destroy()
   if (p === '/402') return send(402, JSON.stringify(quote))
   if (p === '/402v2') return send(402, '{}', 'application/json', { 'payment-required': Buffer.from(JSON.stringify({ accepts: [{ payTo: '0x1', network: 'eip155:8453', amount: '5' }] })).toString('base64') })
+  if (p === '/mpp') return send(402, '{}', 'application/json', { 'www-authenticate': `Bearer realm="x", ${challenge(onTempo)}, ${challenge({ amount: '2', currency: 'usd' }, 'stripe')}` })
+  if (p === '/mpp-bad') return send(402, '{}', 'application/json', { 'www-authenticate': 'Payment id="a", realm="x", method="tempo", intent="charge"' })
+  if (p === '/mpp-picky') return q.method === 'POST' ? send(400, '{"error":"text is required"}') : send(405, '')
   if (p === '/402bad') return send(402, '{"message":"pay up"}')
   if (p === '/post-only') return q.method === 'POST' ? send(402, JSON.stringify(quote)) : send(404, '')
   if (p === '/post-crash') return q.method === 'POST' ? send(500, '') : send(404, '')
@@ -110,6 +131,17 @@ const pay = async (...paths) => probe({ kind: 'x402', probe_urls: paths.map((p) 
 
 for (const [path, state, transport] of [['/json', S.working], ['/stream', S.working], ['/moved', S.working], ['/sse', S.working, 'sse'], ['/page', S.answers], ['/page', S.answers, 'sse'], ['/rpc-error', S.answers], ['/401', S.login], ['/403', S.login], ['/404', S.missing], ['/410', S.missing], ['/429', S.limited], ['/500', S.error], ['/405', S.answers], ['/402', S.answers]]) {
   assert.equal((await mcp(path, transport)).state, state, `${path} ${transport || ''}`)
+}
+// the second payment protocol: its price is in another header, and an empty request may hide it
+{
+  const mpp = (path, method = 'POST', more) => probe({ kind: 'mpp', probe_urls: path ? [base + path] : [], stats: { methods: [method] }, ...more }, opts)
+  assert.deepEqual((await mpp('/mpp')).price.accepts, [{ network: 'stripe', asset: 'usd', amount: '2', pay_to: null }, { network: 'tempo:4217', asset: onTempo.currency, amount: '1000', pay_to: '0xB1' }])
+  for (const [path, state] of [['/mpp', S.working], ['/mpp-bad', S.answers], ['/402', S.answers], ['/404', S.missing], ['/500', S.error]]) assert.equal((await mpp(path)).state, state, path)
+  assert.deepEqual([await mpp('/mpp-picky'), await mpp(null), await mpp('/mpp-picky', 'POST', { no_post_since: '2027-01-01' })], [null, null, null])
+  assert.equal((await mpp('/page')).took_post, true)
+  const t0 = Date.now()
+  paymentChallenges(`Payment ${'a=b'.repeat(5000)}`); paymentChallenges(`Payment ${'a="\\'.repeat(4000)}`)
+  assert(Date.now() - t0 < 200, 'a hostile header is read quickly')
 }
 // answers that used to hide behind "answers": each is either recognised or explained
 for (const [path, state, reason, transport] of [['/moved-301', S.working, R.moved], ['/moved-home', S.answers, null], ['/moved', S.working, null], ['/old-sse', S.working, R.transport, 'sse'], ['/page', S.answers, null, 'sse'], ['/rpc-login', S.login, null], ['/402', S.answers, R.payment], ['/402', S.answers, R.payment, 'sse'], ['/out-of-credit', S.answers, R.payment], ['/moved-away', S.answers, R.elsewhere], ['/comments-first', S.working, null], ['/sse-login', S.login, R.transport, 'sse'], ['/plain-login', S.login, null], ['/other-version', S.working, null]]) {
@@ -375,6 +407,22 @@ if (process.env.SERVICES_TEST_DB === '1') {
     assert.equal((await lookupService(db, { url: 'https://mcp.maker.example/mcp' })).services[0].listed.named_in_repositories, undefined, 'no README has named it for four weeks')
     must(await db.from('agents').delete().like('handle', 'maker-test-%'))
     github.close()
+  // the second payment directory: a host that is listed for x402 stays one service
+  {
+    const list = ['pay', 'new'].map((n) => ({ name: n, status: 'active', integration: 'first-party', serviceUrl: `https://${n}.example`, endpoints: [{ method: 'GET', path: '/a', payment: { amount: '1' } }] }))
+    let shown = list
+    const directory = http.createServer((q, s) => { s.setHeader('content-type', 'application/json'); s.end(JSON.stringify({ version: 1, services: shown })) })
+    await new Promise((ok) => directory.listen(0, '127.0.0.1', ok))
+    const { execFile } = await import('node:child_process')
+    const sync = () => new Promise((ok) => execFile(process.execPath, ['runtime/services/sync.mjs', '--write', '--source', 'mpp'], { env: { ...process.env, MPP_DIRECTORY_URL: `http://127.0.0.1:${directory.address().port}/` } }, (e) => ok(!e)))
+    const current = async () => must(await db.from('service_registry').select('service_key').eq('kind', 'mpp').is('delisted_at', null)).map((r) => r.service_key)
+    assert.equal(await sync(), true)
+    assert.deepEqual(await current(), ['mpp:new.example'])
+    assert.deepEqual((({ type, connection }) => [type, connection])((await lookupService(db, { url: 'https://new.example/a' })).services[0]), ['mpp_service', 'new.example'])
+    shown = []
+    assert.equal(await sync(), false)
+    assert.deepEqual(await current(), ['mpp:new.example'], 'an empty list changes nothing')
+    directory.close()
   }
   // prices: one row per change; an accepted empty POST is remembered
   {
@@ -402,6 +450,8 @@ if (process.env.SERVICES_TEST_DB === '1') {
     assert.equal(now, STATE_NAMES[(await mcp(path)).state], path)
     assert.notEqual(now, 'unreachable', `${path}: the test server has to be running`)
   }
+  const paid = await live(base + '/mpp', { ...opts, allowUrl: () => true })
+  assert.deepEqual([paid.type, paid.result, paid.quote], ['paid_service', 'working', { price_usd: 0.001, network: 'tempo:4217', pay_to: '0xB1' }])
 }
 server.closeAllConnections(); server.close()
 console.log('services: all passed')
