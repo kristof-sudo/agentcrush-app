@@ -87,7 +87,7 @@ const TOOLS = [
   },
   {
     name: 'get_agent_trust',
-    description: 'Composite trust score (0–100) + classification (verified / provisional / unverified / low_trust) for a single agent. Combines confidence tier, evidence tier, ERC-8004 verified identity, and risk flags. Use for delegation decisions.',
+    description: 'Our verdict (proceed / caution / reject) with its reason, and a 0 to 100 score for how much public evidence we hold.',
     args: `{ "handle": "crewai" }`,
     highlight: true,
   },

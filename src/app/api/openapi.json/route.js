@@ -180,8 +180,8 @@ export async function GET() {
       '/api/agent/{handle}/trust': {
         get: {
           tags: ['trust'],
-          summary: 'Composite trust score (free)',
-          description: 'Trust score 0-100 with a classification, for delegation decisions.',
+          summary: 'Verdict and evidence score (free)',
+          description: 'Our verdict (proceed / caution / reject) with its reason, a classification that follows from it (verified / provisional / unverified / low_trust), and a 0-100 score for how much public evidence we hold. A low score mostly means missing evidence, not a bad agent.',
           operationId: 'getAgentTrust',
           parameters: [
             { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
