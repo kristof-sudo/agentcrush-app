@@ -291,6 +291,22 @@ async function cachedBazaarIndex({ maxPages }) {
   return { ...value, fetched_at: new Date(entry.at).toISOString() }
 }
 
+/** What the demand list shows and what it can't. The page and the API say the same. */
+export const DEMAND_METHODOLOGY = {
+  coverage:
+    'A live view of one reading of Coinbase\'s x402 catalog (CDP Bazaar), taken at the time given with it (bazaar_fetched_at). It shows no history and no trend.',
+  sample:
+    'Only offers listed in that catalog, so x402 services outside it are missing. Known test networks are left out. An offer counts if Coinbase reports at least one paying wallet in the last 30 days and its last call is inside the activity window (window_days, 14 unless you ask for another). Offers are grouped into operators by host name.',
+  unique_payers:
+    'Paying wallets as Coinbase reports them for one offer over 30 days (l30DaysUniquePayers). For an operator we show its offer with the most. That is not its number of customers: we can\'t tell whether the same wallet paid for several offers, and a wallet is not a person or a business.',
+  calls_30d:
+    'The sum of Coinbase\'s 30-day call counts (l30DaysTotalCalls) over the operator\'s counted offers. We did not check them on the blockchain. They can include tests and the operator\'s own wallets.',
+  missing_operators:
+    'An operator that is missing may have had no call inside the window, may rank below the end of the list, or may have left the catalog. This list can\'t tell which, and a missing operator is not proof of a closed business.',
+  blockchain_record:
+    'Our daily records on Base cover the agents we track and the nightly check of tools and paid services. They do not cover the payers and calls on this page.',
+}
+
 /** Convenience: fetch + rank in one call. */
 export async function demandLeaderboard({ days = 14, top = 25, maxPages = 300, chain = null } = {}) {
   const { items, total, scanned, fetched_at } = await cachedBazaarIndex({ maxPages })

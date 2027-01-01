@@ -16,7 +16,7 @@
  */
 
 import { trackHit } from '@/lib/telemetry'
-import { demandLeaderboard } from '@/lib/x402demand'
+import { demandLeaderboard, DEMAND_METHODOLOGY } from '@/lib/x402demand'
 
 export const runtime = 'nodejs'
 export const revalidate = 3600
@@ -49,6 +49,7 @@ export async function GET(req) {
         generated_at: generatedAt,
         methodology_url: 'https://agentcrush.xyz/methodology',
         note: 'unique_payers is the peak unique-wallet count across an operator\'s endpoints (wallets recur, so payers are not summed). Source: Coinbase CDP Bazaar quality metrics.',
+        methodology: DEMAND_METHODOLOGY,
         _attribution: {
           index: 'AgentCrush x402 Demand Leaderboard',
           version: '1.0',

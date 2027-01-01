@@ -9,7 +9,7 @@
  */
 
 import Link from 'next/link'
-import { demandLeaderboard } from '@/lib/x402demand'
+import { demandLeaderboard, DEMAND_METHODOLOGY } from '@/lib/x402demand'
 
 export const revalidate = 3600
 
@@ -52,6 +52,15 @@ const jsonLd = {
   },
 }
 
+const LIMITS = [
+  ['Where it comes from', 'coverage'],
+  ['Which offers count', 'sample'],
+  ['Payers', 'unique_payers'],
+  ['30d calls', 'calls_30d'],
+  ['Who is missing', 'missing_operators'],
+  ['What is on the blockchain', 'blockchain_record'],
+]
+
 const nf = (n) => Number(n).toLocaleString('en-US')
 
 export default async function X402DemandPage() {
@@ -87,7 +96,7 @@ export default async function X402DemandPage() {
               <Stat label="Active operators" value={nf(operators.length)} />
               <Stat label="Resources scanned" value={nf(data.resources_scanned)} />
               <Stat label="Chains" value={nf((data.chain_breakdown || []).length)} />
-              <Stat label="Window" value={`${data.window_days}d`} />
+              <Stat label="Active within" value={`${data.window_days}d`} />
             </div>
 
             {data.chain_breakdown?.length > 0 && (
@@ -133,11 +142,23 @@ export default async function X402DemandPage() {
             </div>
 
             <p className="mt-6 text-[13px] text-[#7a8296] leading-relaxed">
-              <strong className="text-[#a3a9b8]">Payers</strong> = peak unique-wallet count across an
-              operator&apos;s endpoints (wallets recur, so they&apos;re not summed). Source: Coinbase CDP
-              Bazaar quality metrics. Machine-readable at{' '}
+              Payers and calls are Coinbase&apos;s figures for 30 days
+              {data.bazaar_fetched_at ? `, read on ${data.bazaar_fetched_at.slice(0, 16).replace('T', ' at ')} UTC` : ''}.
+              Machine-readable at{' '}
               <Link href="/api/x402/demand/v1" className="underline">/api/x402/demand/v1</Link>.
             </p>
+
+            <section className="mt-10">
+              <h2 className="text-[15px] font-medium text-[#a3a9b8] mb-4">How to read this list</h2>
+              <dl className="space-y-4 text-[15px] leading-relaxed text-[#a3a9b8]">
+                {LIMITS.map(([label, key]) => (
+                  <div key={key}>
+                    <dt className="font-medium text-[#eef0f5]">{label}</dt>
+                    <dd>{DEMAND_METHODOLOGY[key]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           </>
         )}
       </main>
