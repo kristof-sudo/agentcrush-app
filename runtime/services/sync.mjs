@@ -4,10 +4,11 @@
  *
  *   mcp   the official MCP registry (servers with a remote address). A full read once a week, which
  *         is also when services that left the list are noticed; in between only what changed.
+ *   makers  tool servers that the makers of tracked agents name in their own repositories, see makers.mjs.
  *   x402  Coinbase's x402 Bazaar, grouped by host: one site with 1,800 paid addresses is one service.
  *         Read from the copy the website already fetches, so Bazaar is not asked twice.
  *
- *   node runtime/services/sync.mjs --dry-run|--write [--source mcp|x402] [--full]
+ *   node runtime/services/sync.mjs --dry-run|--write [--source mcp|makers|x402] [--full]
  */
 import { readFile } from 'node:fs/promises'
 import os from 'node:os'
@@ -15,6 +16,7 @@ import path from 'node:path'
 import { mcpService } from '../../src/lib/serviceRecord.js'
 import { normalizeAddress } from '../../src/lib/agent-address.js'
 import { connect, must, mode, arg } from './db.mjs'
+import { keepNamed, syncMakers } from './makers.mjs'
 
 const REGISTRY = process.env.MCP_REGISTRY_URL || 'https://registry.modelcontextprotocol.io/v0/servers'
 const META = 'io.modelcontextprotocol.registry/official'
@@ -110,6 +112,7 @@ async function syncMcp() {
   if (full) {
     // A list that suddenly shrinks is far more likely a fault at the source than a mass exit.
     if (last && seen < last.entries * 0.8) throw new Error(`full read returned ${seen} entries, last time ${last.entries}: nothing marked as delisted`)
+    await keepNamed(db, new Date().toISOString()) // another source still names these
     await delist('mcp', started)
     await dropListings(started)
   }
@@ -160,7 +163,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (mode()) db = connect()
   const only = arg('source')
   let failed = false
-  for (const [name, fn] of [['mcp', syncMcp], ['x402', syncX402]]) {
+  for (const [name, fn] of [['mcp', syncMcp], ['makers', () => db && syncMakers(db, { write: true })], ['x402', syncX402]]) {
     if (only && only !== name) continue
     try { await fn() } catch (e) { failed = true; console.error(`[services] ${name} sync FAILED: ${e.message}`) }
   }
