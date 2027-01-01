@@ -5,6 +5,7 @@
  * server that also hosts the database, therefore every connection, redirects included, may only go
  * to a public IP address, and the address that was checked is the one that gets connected to.
  */
+import { mainDomain } from '../../src/lib/usual-price.js'
 import http from 'node:http'
 import https from 'node:https'
 import net from 'node:net'
@@ -70,8 +71,9 @@ function reasonOf(e) {
  * `timeoutMs` covers everything: name lookup, connection, redirects and body. `cut` marks an answer
  * whose body was still coming when the time was up.
  * `until(text)` ends a streaming answer early once it returns true.
- * `samePost` also repeats a POST after a 301 or 302 that leads to the same path, for example with www or a slash.
- * Only for calls that start nothing. `moved` marks an answer that came that way.
+ * `samePost` also repeats a POST after a 301 or 302 that leads to the same path on the same main domain, for
+ * example with www or a slash. Only for calls that start nothing. `moved` marks an answer that came that way.
+ * `elsewhere` marks such a redirect to another domain: it is not followed, because the same path doesn't prove the same owner.
  * `allowUrl(url)` can narrow the addresses further. It is asked for every hop, redirects included.
  */
 export async function request(url, { method = 'GET', headers = {}, body, timeoutMs = 8000, until, redirects = 2, maxBody = MAX_BODY, samePost = false, allowUrl, allowIps = [] } = {}) {
@@ -89,7 +91,9 @@ export async function request(url, { method = 'GET', headers = {}, body, timeout
       const follow = method === 'GET' ? [301, 302, 303, 307, 308] : [307, 308]
       if (r.headers.location && hop < redirects) {
         const next = new URL(r.headers.location, target)
-        const again = samePost && [301, 302].includes(r.status) && path(next) === path(target)
+        const samePath = samePost && [301, 302].includes(r.status) && path(next) === path(target)
+        const again = samePath && mainDomain(next.hostname) === mainDomain(target.hostname)
+        if (samePath && !again) return { ...r, ms: Date.now() - t0, elsewhere: true }
         if (again || follow.includes(r.status)) { moved ||= again; target = next; continue }
       }
       return { ...r, ms: Date.now() - t0, ...(moved && { moved }) }

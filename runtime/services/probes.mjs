@@ -9,10 +9,12 @@ import { request } from './http.mjs'
 
 const CLIENT = { name: 'agentcrush-check', version: '1.0.0' }
 const JSON_OR_STREAM = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }
-const HELLO = {
+const VERSION = '2025-06-18'
+const OTHER_VERSIONS = ['2025-11-25', '2025-03-26', '2024-11-05'] // the other versions with this handshake, newest first
+const hello = (protocolVersion) => ({
   headers: JSON_OR_STREAM,
-  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: CLIENT } }),
-}
+  body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion, capabilities: {}, clientInfo: CLIENT } }),
+})
 export const DISCOVER = {
   headers: { ...JSON_OR_STREAM, 'mcp-protocol-version': '2026-07-28', 'mcp-method': 'server/discover' },
   body: JSON.stringify({
@@ -46,6 +48,12 @@ export const isDiscovery = (m) => m?.id === 1 && Array.isArray(m?.result?.suppor
 /** Some servers refuse a stranger with a normal answer (200 or 400) whose error text asks for a sign-in. */
 const SIGN_IN = /\bunauthori[sz]ed\b|\bunauthenticated\b|\bauthentication\b|\bauthorization\b|\bnot authenticated\b|\bapi[ _-]?key\b|\b(access|bearer|auth) token\b|\b(sign|log)[ -]?in\b/i
 const asksToSignIn = (m) => m?.error && SIGN_IN.test(typeof m.error === 'string' ? m.error : `${m.error.message}`)
+const plainSignIn = (r) => r.status === 400 && /^text\/plain/i.test(r.headers['content-type'] || '') && r.body.length < 300 && SIGN_IN.test(r.body)
+/** A server that refuses our version and names one of the others. */
+const namedVersion = (said) => {
+  const text = JSON.stringify(said.filter((m) => m?.error).map((m) => m.error))
+  return /version/i.test(text) ? OTHER_VERSIONS.find((v) => text.includes(v)) : undefined
+}
 
 export async function probeMcp(service, opts) {
   const url = service.probe_urls[0]
@@ -53,21 +61,26 @@ export async function probeMcp(service, opts) {
     const r = await request(url, { headers: { accept: 'text/event-stream' }, until: (t) => /event:\s*endpoint/.test(t), ...opts })
     const ok = r.status === 200 && /text\/event-stream/i.test(r.headers['content-type'] || '') && /event:\s*endpoint/.test(r.body)
     const old = reading(ok ? STATES.working : stateOf(r), r)
+    if (r.status === 402) old.reason = REASONS.payment
     if (![STATES.answers, STATES.missing, STATES.error].includes(old.state)) return old
     // Many servers moved to the newer transport without changing their entry in the registry.
     const now = await probeMcp({ ...service, transport: 'streamable-http' }, opts)
-    return now.state === STATES.working ? { ...now, reason: REASONS.transport } : old
+    return [STATES.working, STATES.login].includes(now.state) ? { ...now, reason: REASONS.transport } : old
   }
+  let other
   const ask = async (how, isAnswer) => {
-    const r = await request(url, { method: 'POST', ...how, until: (t) => /"result"|"error"/.test(t) && /\n\r?\n/.test(t), samePost: true, ...opts })
+    const r = await request(url, { method: 'POST', ...how, until: (t) => /"(result|error)"[^]*?\n\r?\n/.test(t), samePost: true, ...opts })
     const said = r.status === undefined ? [] : messages(r)
     const got = reading(r.status >= 200 && r.status < 300 && said.some(isAnswer) ? STATES.working : stateOf(r), r)
-    if (got.state === STATES.answers && said.some(asksToSignIn)) got.state = STATES.login
     if (r.status === 402) got.reason = REASONS.payment
-    else if (r.moved && got.state !== STATES.unreachable) got.reason = REASONS.moved
+    else if (got.state === STATES.answers && (said.some(asksToSignIn) || plainSignIn(r))) got.state = STATES.login
+    other = namedVersion(said)
+    if (r.elsewhere) got.reason = REASONS.elsewhere
+    if (r.moved && got.state !== STATES.unreachable) got.reason = REASONS.moved
     return got
   }
-  const first = await ask(HELLO, isHandshake)
+  let first = await ask(hello(VERSION), isHandshake)
+  if (first.state === STATES.answers && other) first = await ask(hello(other), isHandshake)
   if (![STATES.answers, STATES.missing, STATES.error].includes(first.state)) return first
   // A server that speaks only the new version refuses the old handshake.
   const second = await ask(DISCOVER, isDiscovery)
