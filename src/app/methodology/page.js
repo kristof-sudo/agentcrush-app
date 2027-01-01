@@ -81,6 +81,7 @@ const METHODOLOGY = [
       'ERC-8004 registry population counts (e.g. "325K agents registered") are self-reported by protocol operators. AgentCrush indexes individual agents against ERC-8004 via 8004scan, but has not independently audited the on-chain registry size. The /api/trust/evaluate endpoint notes this via erc8004_count_unverified (informational, not a risk flag) for agents with a confirmed ERC-8004 registration.',
     ],
     changelog: [
+      { version: 'v1.1-service-forks', date: 'Jan 2027', summary: 'Archived entries, such as the second entry of a project, no longer take a place. Formula and weights unchanged.' },
       { version: 'v1.1-service-forks', date: 'May 2026', summary: 'Added Forks signal (15%). Measures active engagement vs passive starring. Adoption signal recalibrated.' },
       { version: 'v1.0-service-v0',    date: 'May 2026', summary: 'Initial service-agent methodology. 6-signal composite. Discourse signal placeholder.' },
     ],
@@ -104,6 +105,7 @@ const METHODOLOGY = [
     rule: RULES_TEXT.evidence,
     limitations: DEVELOPER_LIMITATIONS,
     changelog: [
+      { version: 'v2.d-measured-only', date: 'Jan 2027', summary: 'Archived entries, such as the second entry of a project, no longer take a place. Formula and weights unchanged.' },
       { version: 'v2.d-measured-only', date: 'Dec 2026', summary: 'Hand-linked relationships and claim status no longer count. One evidence rule for every agent, applied in both directions. Weights published: they were fixed, not set per agent as this page used to say.' },
       { version: 'v2.c-public', date: 'May 2026', summary: 'Public-rank normalization via active_weight_total. evidence gate on weight coverage.' },
       { version: 'v2.b',        date: 'Apr 2026', summary: 'Added docs_quality signal. HN discourse signal. Trust signals from registry context.' },
@@ -458,7 +460,7 @@ export default async function MethodologyHubPage() {
               </p>
               <div className="divide-y divide-white/[0.04]">
                 {m.changelog.map((entry) => (
-                  <div key={entry.version} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
+                  <div key={`${entry.version} ${entry.date}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5">
                     <span className="text-[12px] font-mono font-medium text-[#a3a9b8] shrink-0">{entry.version}</span>
                     <span className="text-[12px] font-mono text-[#7a8296] shrink-0">{entry.date}</span>
                     <span className="text-[13px] text-[#7a8296] leading-relaxed">{entry.summary}</span>

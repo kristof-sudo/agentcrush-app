@@ -37,6 +37,7 @@ const REPO_BASE = 'https://github.com/kristof-sudo/agentcrush-app/blob/main/migr
 
 // Canonical migration → display config
 const RULES_FILE = '20261227_0100_same_scoring_rules.sql'
+const CATEGORY_FILE = '20270101_1500_category_ranks_without_archived.sql'
 const VIEWS = [
   {
     slug: 'overall',
@@ -53,7 +54,7 @@ const VIEWS = [
     slug: 'evidence',
     label: 'Evidence level and developer score',
     accent: '#39ff14',
-    file: RULES_FILE,
+    file: CATEGORY_FILE,
     view: 'agent_score_v2_rank_comparison',
     methodology_version: 'v2.d-measured-only',
     weights: [['GitHub activity', '20'], ['Package usage', '20'], ['Dependency adoption', '15'], ['Docs quality', '10'], ['Hacker News', '10'], ['Retired inputs, the same for everyone', '15']],
@@ -64,7 +65,7 @@ const VIEWS = [
     slug: 'tokenized',
     label: 'Tokenized v1.1',
     accent: '#39ff14',
-    file: '20260516_2200_tokenized_v11_tvl_replaces_xp.sql',
+    file: CATEGORY_FILE,
     view: 'agent_score_tokenized_v1',
     methodology_version: 'v1.1-tokenized-tvl',
     weights: [
@@ -82,7 +83,7 @@ const VIEWS = [
     slug: 'service',
     label: 'Service v1.1',
     accent: '#f0a500',
-    file: '20260516_2210_service_v11_forks_replaces_xp.sql',
+    file: CATEGORY_FILE,
     view: 'agent_score_service_v1',
     methodology_version: 'v1.1-service-forks',
     weights: [
@@ -100,7 +101,7 @@ const VIEWS = [
     slug: 'mcp-server',
     label: 'MCP servers',
     accent: '#f97316',
-    file: RULES_FILE,
+    file: CATEGORY_FILE,
     view: 'agent_score_mcp_server_v1',
     methodology_version: 'v2.0-measured-only',
     weights: [['Overall score (stars and code activity)', '100%']],
