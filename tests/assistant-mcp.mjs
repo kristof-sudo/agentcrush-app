@@ -255,6 +255,15 @@ try {
         assert.equal(r.handle, 'tool-server', handle)
       }
     })
+    await test('the trust answer never disagrees with the verdict', async () => {
+      for (const handle of live ? ['crewai', 'aaif_goose_goose'] : ['good-agent', 'quiet-agent', 'new-agent', 'closed']) {
+        const [trust, check] = await Promise.all([fetch(`${base}/api/agent/${handle}/trust`).then((r) => r.json()), fetch(`${base}/api/trust/evaluate?handle=${handle}`).then((r) => r.json())])
+        assert.equal(trust.verdict, check.verdict, handle)
+        assert.equal(trust.delegation_hint, check.reason, handle)
+        assert.ok({ proceed: ['verified', 'provisional'], caution: ['unverified'], reject: ['low_trust'] }[trust.verdict].includes(trust.classification), `${handle}: ${trust.classification}`)
+      }
+    })
+
     await test('an old duplicate gets the current entry in every answer about one agent', async () => {
       const dir = new URL('../src/app/api/agent/[handle]/', import.meta.url)
       for (const name of readdirSync(dir)) assert.match(readFileSync(new URL(`${name}/route.js`, dir), 'utf8'), /currentEntry\(|evaluateTrust\(/, `${name} answers for an archived entry`)
