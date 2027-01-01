@@ -139,7 +139,7 @@ for (const [path, state, transport] of [['/json', S.working], ['/stream', S.work
   const mpp = (path, method = 'POST', more) => probe({ kind: 'mpp', probe_urls: path ? [base + path] : [], stats: { methods: [method] }, ...more }, opts)
   assert.deepEqual((await mpp('/mpp')).price.accepts, [{ network: 'stripe', asset: 'usd', amount: '2', pay_to: null }, { network: 'tempo:4217', asset: onTempo.currency, amount: '1000', pay_to: '0xB1' }])
   for (const [path, state] of [['/mpp', S.working], ['/mpp-bad', S.answers], ['/402', S.answers], ['/404', S.missing], ['/500', S.error]]) assert.equal((await mpp(path)).state, state, path)
-  assert.deepEqual([await mpp('/mpp-picky'), await mpp(null), await mpp('/mpp-picky', 'POST', { no_post_since: '2027-01-01' })], [null, null, null])
+  assert.deepEqual([await mpp('/mpp-picky'), await mpp('/400', 'GET'), await mpp(null), await mpp('/mpp-picky', 'POST', { no_post_since: '2027-01-01' })], [null, null, null, null])
   assert.equal((await mpp('/page')).took_post, true)
   const t0 = Date.now()
   paymentChallenges(`Payment ${'a=b'.repeat(5000)}`); paymentChallenges(`Payment ${'a="\\'.repeat(4000)}`)

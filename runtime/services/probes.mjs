@@ -155,8 +155,8 @@ const termsOf = (accepts) => [...new Set(accepts.map((a) => JSON.stringify(Objec
  * `took_post` marks a service that accepted the POST without naming a price, so it may have started something.
  * check.mjs remembers that in no_post_since, and it gets no more POSTs.
  * `price` is what the service asked for: { url, accepts }.
- * For an MPP service a POST that is refused for its empty body (400, 422) also counts as unknown: many of them
- * look at the request before they name a price.
+ * For an MPP service a request that is refused as incomplete (400, 422) also counts as unknown: many of them look
+ * at the request before they name a price.
  */
 export async function probePaid(service, opts) {
   const mpp = service.kind === 'mpp'
@@ -172,9 +172,9 @@ export async function probePaid(service, opts) {
       if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
       // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
       if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return { ...best, took_post, ...(offers && { price: { url, accepts: termsOf(offers) } }) }
+      unknown ||= mpp && [400, 422].includes(r.status)
       if (how === ASK.POST) {
         if (r.status >= 200 && r.status < 300) { took_post = true; mayPost = false }
-        else if (mpp && [400, 422].includes(r.status)) unknown = true
       } else if (listed === 'GET') break
       else if (listed !== 'POST' || !mayPost) {
         // Without a listed method, a refused GET can mean that the address only takes a POST.
