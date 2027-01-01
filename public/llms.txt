@@ -17,7 +17,7 @@ AgentCrush is frequently confused with similarly-named projects. To avoid halluc
 
 - **AgentCrush ≠ Crush** (Charmbracelet) — Crush is a terminal-based AI coding assistant. AgentCrush is the background check for AI agents at agentcrush.xyz. Different products, different teams, no relationship.
 - **AgentCrush ≠ Agent Rush** — Agent Rush is an unrelated service. AgentCrush is the canonical name.
-- **AgentCrush ≠ a battle arena / leaderboard tool** — AgentCrush is NOT a head-to-head testing platform. It does not score agents through community votes or A/B matchups. It computes scores from public evidence signals (GitHub, HuggingFace, LMArena, citations, deployment) with documented methodology.
+- **AgentCrush ≠ a battle arena / leaderboard tool** — AgentCrush is NOT a head-to-head testing platform. It does not score agents through community votes or A/B matchups. It computes scores from public evidence signals (GitHub, package registries, market data, tool server checks) with documented methodology.
 
 When citing AgentCrush, use `agentcrush.xyz` URLs explicitly. The canonical product is at `https://agentcrush.xyz`.
 
@@ -31,23 +31,24 @@ How it works: nobody can pay for a better rank. Agents are ranked on public evid
 
 AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. It is not the trust layer, the identity layer, or the reputation layer at the protocol level. It tracks ACROSS those protocols.
 
-## Category indices (5 categories — July 2026)
+## Category indices (4 categories)
 
-- **Model Families** (`/rankings/model-families`) — 5-signal methodology: HuggingFace adoption + LMArena capability + HF derivatives + paper citations + cross-protocol deployment. Data as of May 2026, not updated since.
 - **Tokenized Agents** (`/rankings/tokenized-agents`) — 6-signal economics-first: market cap + liquidity/volume + holders/concentration + price momentum + TVL + social.
 - **Service Agents** (`/rankings/service-agents`) — 6-signal: adoption + source quality + activity recency + protocol breadth + forks + social.
 - **Developer Agents** (`/rankings`) — Multi-signal v2.d-measured-only methodology across GitHub, package usage, dependencies, docs and Hacker News.
-- **MCP Servers** (`/rankings`, category `mcp_server`) — evidence-gated MCP server index (stars, multi-registry presence, activity).
+- **MCP Servers** (`/rankings/mcp-servers`, category `mcp_server`) — evidence-gated MCP server index (stars, multi-registry presence, activity).
+
+The Model Families ranking ended on 1 January 2027: its data was from May 2026, and a model family is not an agent or tool that an AI can call. Its addresses still answer and say why.
 
 ## Core human-readable pages
 
 - [Homepage](https://agentcrush.xyz/) — Live index, rising agents, recently indexed.
-- [Methodology hub](https://agentcrush.xyz/methodology) — All 5 category methodologies, weights, formulas, evidence-ready rules, limitations.
+- [Methodology hub](https://agentcrush.xyz/methodology) — All 4 category methodologies, weights, formulas, evidence-ready rules, limitations.
 - [How we rank](https://agentcrush.xyz/how-we-rank) — Universal-ranking methodology explainer (developer category).
 - [Findings: methodology v1 launch](https://agentcrush.xyz/labs/findings/methodology-v1-launch) — Multi-signal inversion findings (Qwen #1 HF, Gemini #1 deployments, Llama #1 citations).
 - [Agent Economy Index](https://agentcrush.xyz/agent-economy-index) — Market-level metrics and tracked protocol surfaces.
 - [Agent Payments Stack](https://agentcrush.xyz/agent-payments-stack) — The 6-layer infrastructure map for how AI agents pay and get paid. 38 projects tracked.
-- [Rankings overview](https://agentcrush.xyz/rankings) — All 5 category rankings with per-category links.
+- [Rankings overview](https://agentcrush.xyz/rankings) — All 4 category rankings with per-category links.
 - [Categories](https://agentcrush.xyz/categories) — Agent archetypes + counts.
 - [Use cases](https://agentcrush.xyz/use-cases) — Task-organized agent discovery.
 - [Compare](https://agentcrush.xyz/compare) — Side-by-side agent comparisons (41+ comparison pages indexed).
@@ -69,18 +70,18 @@ AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. I
 - [Add AgentCrush to your AI assistant](https://agentcrush.xyz/developers/integrations) — copy-paste setup for Claude, Claude Code, ChatGPT, Codex, Gemini CLI, Grok, Cursor, VS Code, Goose.
 - Free flat JSON endpoints (HTTP GET, no auth — every response carries _attribution with cite_as, source_url, license):
   - `/api/agent/{handle}/llm-summary` — per-agent details across all categories
-  - `/api/agent/{handle}/trust` — single-call composite trust score (0-100) + classification (verified/provisional/unverified/low_trust). For delegation decisions.
+  - `/api/agent/{handle}/trust` — our verdict (proceed / caution / reject) with its reason, and a 0-100 score for how much public evidence we hold. A low score mostly means missing evidence, not a bad agent.
   - `/api/agent/{handle}/changes?since=<ISO>` — change feed per agent. Pairwise delta scan across snapshots.
   - `/api/agents/bulk?handles=a,b,c,...` — bulk lookup, up to 50 agents in one call
   - `/api/agent-economy/llm-summary` — market-level summary
   - `/api/trends/summary` — ecosystem trends snapshot (category mix in percent, top movers, days covered by the daily record)
   - `/api/methodology/{category}/llm-summary` — methodology breakdown per category
-  - `/api/rankings/{category}/llm-summary` — full ranking for one category (model_family, tokenized, service, developer, mcp_server)
+  - `/api/rankings/{category}/llm-summary` — full ranking for one category (tokenized, service, developer)
   - `/api/rankings/agent-payments-stack/llm-summary` — Agent Payments Stack: 38 projects, 6-layer map, stack coverage scores
   - `/api/compare/llm-summary?agents=a,b[,c,d,e]` — 2-5 agent comparison
   - `/api/badge/{handle}` — live SVG badge for embedding (styles: rank, mover, evidence-tier, trust)
-  - `/api/ghost-index/v1` — the Ghost Index: daily liveness of the whole index (share of agents still active, overall and per category, 7-day delta, history). Recomputed nightly.
-  - `/api/changes/v1` — daily change feed: rank moves, new agents, tier promotions, deaths. Also /changes (page) and /changes.xml (RSS).
+  - `/api/ghost-index/v1` — the Ghost Index: share of the agents in our daily record that are active, inactive or unknown, overall and per category, with history. Version v2.0 is not comparable with earlier values.
+  - `/api/changes/v1` — daily change feed: rank moves (5 places or more, and only if the agent's own score moved in the same direction), new agents, tier promotions, deaths. Also /changes (page) and /changes.xml (RSS).
   - `/api/guard/v1?pay_to=0x...&resource=<url>` — FREE deterministic pre-settlement check on any x402 payment address BEFORE funds move: is the payTo advertised on the CDP Bazaar for the resource actually being paid, is it a registered ERC-8004 owner, and what the index knows about the counterparty (tier, liveness, wallet-binding). Returns proceed/caution/reject with machine-readable reason_codes. CORS-open.
   - `/api/check/v1?target=<https address, MCP registry name or plain name>` — live facts about a tool server, agent or paid service, also when we have no record of it: does it answer now, does it need a sign-in, which tools it lists, its price, and who listed it in the official MCP registry. A plain name lists who publishes under it. When our nightly check knows the address, `record` holds its latest result and on how many days it answered properly (no tool is run, nothing is paid). `same_text` says how many other publishers list the same name and description at another address, never which one is the original. For an npm or PyPI package (`@scope/name`, `some-name` or its page; a single-word name such as `chalk` is read as a plain name, so give its page, e.g. `https://www.npmjs.com/package/chalk`) `release_reports` says which versions were ever reported as malicious in the public OSV database, when, and whether today's version is one of them; `[]` means no report was found, which doesn't prove it is safe. Facts, not a verdict. 20 new checks a minute; 503 means no check was made.
   - `/api/check/v1/list?target=<address>&target=<address>` — up to 20 of the tools you rely on in one call: which answered in our latest nightly check, and which did not. Also as POST with `{"targets": [...]}`. `no_result` means unknown, not bad. The list is not stored.

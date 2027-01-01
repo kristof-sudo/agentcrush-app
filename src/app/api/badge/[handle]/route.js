@@ -170,7 +170,7 @@ export async function GET(req, { params }) {
       if (agent.verified === true && agent.tier === 'evidence_ranked') { trustLabel = 'verified'; trustColor = COLORS.trust_verified }
       else if (agent.tier === 'evidence_ranked') { trustLabel = 'provisional'; trustColor = COLORS.trust_provisional }
       else if (agent.tier === 'indexed') { trustLabel = 'unverified'; trustColor = COLORS.trust_unverified }
-      else { trustLabel = 'low trust'; trustColor = COLORS.trust_low }
+      else { trustLabel = 'old entry'; trustColor = COLORS.archived }
       return svgResponse(buildBadge('agentcrush trust', trustLabel, trustColor), { source: `https://agentcrush.xyz/api/agent/${handle}/trust` })
     }
 

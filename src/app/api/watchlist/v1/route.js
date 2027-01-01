@@ -69,7 +69,7 @@ export async function GET(req) {
         .in('handle', handles)
         .gte('happened_at', since)
         .order('happened_at', { ascending: false })
-        .limit(200),
+        .limit(600), // 50 agents, one rank move a day each at most, and room for the rest
     ])
 
     if (agentsRes.error) throw agentsRes.error

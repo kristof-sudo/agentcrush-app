@@ -8,7 +8,9 @@
  * No auth, no payment. Cached 2 min.
  */
 
+import { MODEL_FAMILY_ENDED_NOTE } from '@/lib/modelFamilyData'
 import { categoryRank } from '@/lib/scoringRules'
+import { currentEntry, currentEntryNote } from '@/lib/agent-address'
 import { createClient } from '@/lib/supabase-client'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
 
@@ -23,13 +25,11 @@ function db() {
 }
 
 const CATEGORY_VIEW = {
-  model_family: 'agent_score_model_family_v1',
   tokenized:    'agent_score_tokenized_v1',
   service:      'agent_score_service_v1',
 }
 
 const METHODOLOGY_VERSION = {
-  model_family: 'v1.4-with-deployment',
   tokenized:    'v1.1-tokenized-tvl',
   service:      'v1.1-service-forks',
   developer:    'v2.d-measured-only',
@@ -47,9 +47,12 @@ async function fuzzySuggest(supabase, q, limit = 5) {
     .from('agents')
     .select('handle, display_name')
     .or(`handle.ilike.%${safe}%,display_name.ilike.%${safe}%`)
+    .neq('tier', 'archived') // old copies, see currentEntry() in agent-address.js
     .limit(limit)
   return (data || []).map(r => ({ handle: r.handle, name: r.display_name || r.handle }))
 }
+
+const COLUMNS = 'id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, github_url, website_url'
 
 export async function OPTIONS() { return corsPreflight() }
 
@@ -70,13 +73,13 @@ export async function GET(req, { params }) {
 
   try {
     const supabase = db()
-    const { data: agent } = await supabase
+    const { data: asked } = await supabase
       .from('agents')
-      .select('id, handle, display_name, tier, archetype, bio, tagline, primary_category, secondary_categories, ecosystem_layer, verified, identity_status, hf_author, lmarena_model_keys, semantic_scholar_paper_ids, virtuals_id, agentverse_id, github_full_name, github_url, website_url')
+      .select(COLUMNS)
       .ilike('handle', handle)
       .maybeSingle()
 
-    if (!agent) {
+    if (!asked) {
       const suggestions = await fuzzySuggest(supabase, handle)
       return apiNotFound({
         resource: 'Agent',
@@ -91,6 +94,11 @@ export async function GET(req, { params }) {
       })
     }
 
+    // An old duplicate says nothing about the project, so the current entry answers.
+    const current = await currentEntry(supabase, asked, COLUMNS)
+    const agent = current || asked
+    const note = current ? currentEntryNote(asked.handle, current) : null
+
     // Collect category scores
     const categoriesToCheck = new Set([agent.primary_category, ...(agent.secondary_categories || [])])
     const categoryScores = {}
@@ -102,16 +110,11 @@ export async function GET(req, { params }) {
       const { data } = await supabase.from(view).select('*').eq('agent_id', agent.id).maybeSingle()
       if (data) categoryScores[cat] = {
         methodology_version: METHODOLOGY_VERSION[cat],
-        composite_score: data.model_family_score ?? data.tokenized_score ?? data.service_score ?? null,
+        composite_score: data.tokenized_score ?? data.service_score ?? null,
         rank: categoryRank(data, `rank_in_${cat}`),
         signals_available: data.signals_available_count ?? null,
         evidence_ready: data.evidence_ready_for_public_rank ?? false,
         sub_scores: {
-          ...(data.hf_score          !== undefined ? { hf_score: data.hf_score } : {}),
-          ...(data.lmarena_score     !== undefined ? { lmarena_score: data.lmarena_score } : {}),
-          ...(data.derivatives_score !== undefined ? { derivatives_score: data.derivatives_score } : {}),
-          ...(data.citations_score   !== undefined ? { citations_score: data.citations_score } : {}),
-          ...(data.deployment_score  !== undefined ? { deployment_score: data.deployment_score } : {}),
           ...(data.market_cap_score  !== undefined ? { market_cap_score: data.market_cap_score } : {}),
           ...(data.liquidity_volume_score !== undefined ? { liquidity_volume_score: data.liquidity_volume_score } : {}),
           ...(data.holders_basket_score !== undefined ? { holders_basket_score: data.holders_basket_score } : {}),
@@ -157,6 +160,7 @@ export async function GET(req, { params }) {
 
     return apiOk({
       type: 'agent_llm_summary',
+      ...(note ? { note } : {}),
       handle: agent.handle,
       name: agent.display_name || agent.handle,
       url: `https://agentcrush.xyz/agent/${encodeURIComponent(agent.handle)}`,
@@ -184,7 +188,7 @@ export async function GET(req, { params }) {
         note: 'The rank shown on the profile page. null means not ranked: we measure neither GitHub stars nor code activity for it.',
       },
       scores_by_category: categoryScores,
-      scores_by_category_note: 'rank is the position inside that category. null means not ranked there: not enough evidence yet.',
+      scores_by_category_note: `rank is the position inside that category. null means not ranked there: not enough evidence yet.${categoriesToCheck.has('model_family') ? ` model_family: ${MODEL_FAMILY_ENDED_NOTE}` : ''}`,
       limitations: [
         'AgentCrush tracks public evidence only.',
         'Signal coverage varies per agent — missing signals do not prove absence of capability.',

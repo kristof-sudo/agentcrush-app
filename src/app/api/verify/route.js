@@ -12,6 +12,7 @@
  */
 
 import { createClient } from '@/lib/supabase-client'
+import { isDay } from '@/lib/day'
 import { computeDailyRoot, ALGO, canonicalRow } from '@/lib/snapshotHash'
 
 export const runtime = 'nodejs'
@@ -55,6 +56,9 @@ async function snapshotRows(supabase, date) {
 export async function GET(req) {
   const { searchParams } = new URL(req.url)
   const date = searchParams.get('date')
+  if (date && !isDay(date)) {
+    return Response.json({ error: 'bad_date', detail: 'Pass a real day as ?date=YYYY-MM-DD. /api/verify without a date lists recent days.' }, { status: 400, headers: CORS })
+  }
   const supabase = db()
   const ok = (body) => Response.json(body, { headers: { ...CORS, 'Cache-Control': 'public, s-maxage=120' } })
 

@@ -26,7 +26,6 @@ const CAT_COLOR = '#39ff14'
 const CAT_COLOR_RGBA = 'rgba(57,255,20,'
 const OTHER_CATS = [
   { href: '/rankings/developer',       label: 'Developer',       color: '#00d4ff' },
-  { href: '/rankings/model-families',  label: 'Model Families',  color: '#a78bfa' },
   { href: '/rankings/service-agents',  label: 'Service',         color: '#f0a500' },
 ]
 

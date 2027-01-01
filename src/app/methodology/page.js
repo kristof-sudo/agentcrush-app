@@ -1,4 +1,4 @@
-import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
+import { DEFINITION, VERSION_NOTE } from '@/lib/ghost-index'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
 import { RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'Methodology · AgentCrush',
   description:
-    'How AgentCrush ranks AI agents across 5 category rankings: model families, tokenized agents, service agents, developer agents. Per-category methodologies with full signal disclosure, weights, formulas, and scope notes.',
+    'How AgentCrush ranks AI agents across 4 category rankings: developer agents, tokenized agents, service agents and MCP servers. Per-category methodologies with full signal disclosure, weights, formulas, and scope notes.',
   alternates: { canonical: 'https://agentcrush.xyz/methodology' },
   openGraph: {
     title: 'AgentCrush Methodology',
@@ -30,36 +30,6 @@ export const metadata = {
 // ─── Canonical methodology spec (mirrors MCP server's METHODOLOGY constant) ──
 
 const METHODOLOGY = [
-  {
-    slug: 'model_family',
-    name: 'Model Families',
-    page: '/rankings/model-families',
-    accent: 'violet',
-    version: 'v1.4-with-deployment',
-    description:
-      'Scores model families (Hermes, Llama, Mistral, Qwen, DeepSeek, etc.) on adoption, capability, downstream usage, research impact, and cross-protocol agent-economy deployment.',
-    signals: [
-      { label: 'HuggingFace',     weight: 30, note: 'Downloads, likes, recency, breadth, top-model — aggregated by author.', formula: 'Weighted basket of 5 sub-scores' },
-      { label: 'LMArena',         weight: 25, note: 'Bradley-Terry capability score from chat.lmarena.ai.', formula: 'LEAST(100, ROUND((MAX(arena_score) − 700) / 8))' },
-      { label: 'HF Derivatives',  weight: 20, note: 'Fine-tunes / downstream models per base, counted from tags.', formula: 'LEAST(100, ROUND(LOG10(SUM(derivatives_count)) × 25))' },
-      { label: 'Paper Citations', weight: 15, note: 'Semantic Scholar citation counts on canonical lab papers.', formula: 'LEAST(100, ROUND(LOG10(SUM(citation_count)) × 16))' },
-      { label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables.', formula: 'LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))' },
-    ],
-    rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
-    limitations: [
-      `${MODEL_FAMILY_DATA_NOTE} The sources stopped updating.`,
-      'Covers the big-10 model families (OpenAI, Claude, Gemini, Llama, Qwen, DeepSeek, Mistral, Grok, Cohere, Hermes). New families enter the view as soon as they leave public signals.',
-      'Paper citations follow Semantic Scholar indexing — recently published papers can take weeks to register.',
-      'Deployment counts measure family-level adoption breadth, not deployment of one specific variant. Read them as reach, not precision.',
-    ],
-    changelog: [
-      { version: 'v1.4-with-deployment', date: 'May 2026', summary: 'Added deployment signal (10%) sourcing 6 agent-economy tables. HuggingFace 35% → 30%, LMArena 30% → 25%.' },
-      { version: 'v1.3-with-citations',  date: 'Apr 2026', summary: 'Added paper citations via Semantic Scholar (15%). HF Derivatives 25% → 20%.' },
-      { version: 'v1.2',                 date: 'Apr 2026', summary: 'Added HuggingFace derivatives signal (downstream model count by base). Full 5-signal structure established.' },
-      { version: 'v1.1',                 date: 'Mar 2026', summary: 'Added LMArena Bradley-Terry capability scores. First external quality signal.' },
-      { version: 'v1.0',                 date: 'Feb 2026', summary: 'Initial model-family methodology. HuggingFace adoption only. Established log-scaled scoring pattern.' },
-    ],
-  },
   {
     slug: 'tokenized',
     name: 'Tokenized Agents',
@@ -175,11 +145,6 @@ async function fetchCounts() {
   const supabase = supabaseAnon()
   const out = {}
 
-  // model_family
-  const { count: mfTotal } = await supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true })
-  const { count: mfER } = await supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
-  out.model_family = { total: mfTotal ?? 0, evidence_ranked: mfER ?? 0 }
-
   const { count: tkTotal } = await supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true })
   const { count: tkER } = await supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
   out.tokenized = { total: tkTotal ?? 0, evidence_ranked: tkER ?? 0 }
@@ -228,26 +193,21 @@ export default async function MethodologyHubPage() {
     '@type': 'Dataset',
     '@id': 'https://agentcrush.xyz/methodology',
     name: 'AgentCrush Evidence-Ranked Index',
-    description: 'Multi-signal agent reputation methodologies across 5 categories: model families (v1.4), tokenized agents (v1.1), service agents (v1.1), developer agents (v2.d). It covers the signals, formulas, evidence-ready rules and scope notes of each category.',
+    description: 'Multi-signal agent reputation methodologies across 4 categories: developer agents (v2.d), tokenized agents (v1.1), service agents (v1.1), MCP servers (v2.0). It covers the signals, formulas, evidence-ready rules and scope notes of each category.',
     url: 'https://agentcrush.xyz/methodology',
-    keywords: ['AI agents', 'agent ranking', 'agent economy', 'multi-signal scoring', 'evidence-ranked', 'methodology', 'model families', 'tokenized agents', 'service agents'],
+    keywords: ['AI agents', 'agent ranking', 'agent economy', 'multi-signal scoring', 'evidence-ranked', 'methodology', 'tokenized agents', 'service agents'],
     creator: { '@type': 'Organization', name: 'AgentCrush', url: 'https://agentcrush.xyz' },
     publisher: { '@type': 'Organization', name: 'AgentCrush', url: 'https://agentcrush.xyz' },
     dateModified: '2026-12-28',
     license: 'https://agentcrush.xyz/terms',
     isAccessibleForFree: true,
     distribution: [
-      { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentcrush.xyz/api/agent-economy/llm-summary', description: 'Market-level summary across all 5 categories' },
-      { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentcrush.xyz/api/methodology/model_family/llm-summary', description: 'Model-family methodology breakdown' },
+      { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentcrush.xyz/api/agent-economy/llm-summary', description: 'Market-level summary across all 4 categories' },
+      { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentcrush.xyz/api/methodology/developer/llm-summary', description: 'Developer agent methodology breakdown' },
       { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://agentcrush.xyz/.well-known/mcp.json', description: 'MCP server discovery manifest' },
     ],
-    measurementTechnique: 'Multi-signal scoring with category-specific weights. Per-category methodology versions (v1.4 / v1.1 / v2.d). Evidence-ready rule: 3+ of N signals AND ≥1 capability signal.',
+    measurementTechnique: 'Multi-signal scoring with category-specific weights. Per-category methodology versions (v1.1 / v2.d / v2.0). Evidence-ready rule: 3+ of N signals AND ≥1 capability signal.',
     variableMeasured: [
-      'HuggingFace adoption signals (downloads, likes, recency, breadth, top-model)',
-      'LMArena Bradley-Terry capability scores',
-      'HuggingFace derivatives (downstream model count)',
-      'Paper citations (Semantic Scholar)',
-      'Cross-protocol deployment mentions',
       'Token market cap, liquidity, TVL, holders, momentum',
       'GitHub activity, package usage, dependency adoption, docs quality, discourse',
     ],
@@ -283,13 +243,13 @@ export default async function MethodologyHubPage() {
             <span className="text-[#eef0f5] font-medium">Multi-signal corroboration.</span> No agent is evidence-ranked on a single signal. Every category requires at least 3 of N signals available, AND at least one of those signals must be a <em>capability</em> signal — not just popularity. Downloads and stars are vanity metrics on their own.
           </p>
           <p>
-            <span className="text-[#eef0f5] font-medium">Per-category methodology.</span> A model family leaves HuggingFace downloads and LMArena scores; a tokenized agent leaves on-chain liquidity and holder distribution; a service agent leaves GitHub forks and Agentverse interactions. Running one universal scoring function across all of them would average away the truth.
+            <span className="text-[#eef0f5] font-medium">Per-category methodology.</span> A developer agent leaves code changes and package downloads; a tokenized agent leaves on-chain liquidity and holder distribution; a service agent leaves GitHub forks and Agentverse interactions. Running one universal scoring function across all of them would average away the truth.
           </p>
           <p>
             <span className="text-[#eef0f5] font-medium">Methodology travels with data.</span> Every category page publishes its full signal set, weights, formulas, evidence-ready rule, and scope notes. The same methodology is exposed via our <Link href="/api/mcp/v1" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">MCP server</Link> so LLMs querying AgentCrush can correctly explain HOW a ranking was computed — not just what it is.
           </p>
           <p>
-            <span className="text-[#eef0f5] font-medium">Honest gaps.</span> Where a signal isn&apos;t yet populated for an agent (no LMArena coverage, no citations indexed, etc.), the methodology returns NULL — not 0. That distinction matters: NULL means &quot;unmeasured,&quot; 0 means &quot;measured at zero.&quot; The composite weights unmeasured signals as missing rather than failing.
+            <span className="text-[#eef0f5] font-medium">Honest gaps.</span> Where a signal isn&apos;t yet populated for an agent (no package found, no market data, etc.), the methodology returns NULL — not 0. That distinction matters: NULL means &quot;unmeasured,&quot; 0 means &quot;measured at zero.&quot; The composite weights unmeasured signals as missing rather than failing.
           </p>
         </div>
       </section>
@@ -354,7 +314,7 @@ export default async function MethodologyHubPage() {
             <li>The evidence level was never taken away again. Under one rule for everyone, 60 agents lost it and 6 gained it.</li>
             <li>Every model family got the activity bonus, although we don&apos;t measure their activity.</li>
           </ul>
-          <p>As a result, many ranks moved at once. Claude Code went from 1st to about 6th and LangGraph from 5th to about 41st. OpenAI, Claude and Gemini as model families have no overall rank now, because we measure neither stars nor code activity for them. They are still in the model family ranking.</p>
+          <p>As a result, many ranks moved at once. Claude Code went from 1st to about 6th and LangGraph from 5th to about 41st. OpenAI, Claude and Gemini as model families have no overall rank now, because we measure neither stars nor code activity for them. They stayed in the model family ranking, which ended on 1 January 2027.</p>
           <p>Ranks before and after that day are not comparable. The daily record on the blockchain keeps the old days exactly as they were.</p>
           <p>On 28 December we also made the measuring equal: every agent is now read in turn, on the right repository. 163 agents gained the evidence level and 5 lost it. Details are in our <Link href="/corrections#unequal-measuring-2026" className="text-[#eef0f5] underline underline-offset-2">list of corrections</Link>.</p>
         </div>
@@ -372,6 +332,11 @@ export default async function MethodologyHubPage() {
             </Link>
           ))}
         </div>
+      </section>
+
+      <section id="model_family" className="mb-10 scroll-mt-24">
+        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-2">Ended: model families</h2>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed">We ended the ranking of model families on 1 January 2027. <Link href="/rankings/model-families" className="text-[#eef0f5] underline underline-offset-2">Why it ended</Link></p>
       </section>
 
       {/* Open-source views callout */}
@@ -427,37 +392,24 @@ export default async function MethodologyHubPage() {
         </p>
       </section>
 
-      {/* Ghost Index ingestion coverage */}
-      <section id="ingestion-coverage" className="mb-10 scroll-mt-24">
-        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-3">Ghost Index ingestion coverage</h2>
+      {/* Ghost Index */}
+      <section id="ghost-index" className="mb-10 scroll-mt-24">
+        <h2 id="ingestion-coverage" className="text-[17px] font-medium text-[#eef0f5] mb-3 scroll-mt-24">Ghost Index (v2.0)</h2>
         <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-4">
-          The <Link href="/ghost-index" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Ghost Index</Link> counts an agent as &ldquo;alive&rdquo; when{' '}
-          <span className="font-mono text-[#a3a9b8]">activity_status = &lsquo;active&rsquo;</span> or{' '}
-          <span className="font-mono text-[#a3a9b8]">last_event_at</span> is within 30 days. Whether that signal exists depends on whether a worker writes to it for that category. v1.0 wires activity ingestion for some categories, not others — and we surface that gap honestly instead of reporting 0% for categories we&apos;re not actually measuring.
+          The <Link href="/ghost-index" className="text-[#a3a9b8] underline underline-offset-2">Ghost Index</Link> is the share of the agents in our daily record that are active. Inactive and unknown are given separately, and the three add up to 100%.
         </p>
-        <div className="rounded-xl border border-white/[0.08] bg-[#11141c] overflow-hidden">
-          <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-2.5 border-b border-white/[0.08] text-[12px] font-mono text-[#7a8296]">
-            <span>Category</span>
-            <span className="text-right">Ingestion source</span>
-            <span className="text-right">Status</span>
-          </div>
-          {[
-            { cat: 'Developer',      src: 'GitHub push events, repo snapshots',  status: 'live'    },
-            { cat: 'Model Families', src: 'Big-10 seed (manual) + nightly snapshots', status: 'live'    },
-            { cat: 'MCP Servers',    src: 'Seed + registry crawl (planned weekly)',  status: 'live'    },
-            { cat: 'Service',        src: 'A2A ecosystem crawl — worker pending',     status: 'pending' },
-            { cat: 'Tokenized',      src: 'Virtuals on-chain — worker pending',       status: 'pending' },
-          ].map(({ cat, src, status }) => (
-            <div key={cat} className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 items-center border-b border-white/[0.08] last:border-b-0">
-              <span className="text-[15px] font-medium text-[#eef0f5]">{cat}</span>
-              <span className="text-[13px] text-[#7a8296] text-right">{src}</span>
-              <span className={`text-[10px] font-mono font-medium tracking-wider rounded px-1.5 py-0.5 border ${ status === 'live' ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-amber-400/40 bg-amber-400/10 text-amber-300' }`}>{status.toUpperCase()}</span>
+        <dl className="rounded-xl border border-white/[0.08] bg-[#11141c] overflow-hidden">
+          {['active', 'inactive', 'unknown'].map((key) => (
+            <div key={key} className="grid gap-1 px-4 py-3 border-b border-white/[0.08] last:border-b-0 sm:grid-cols-[120px_1fr]">
+              <dt className="text-[15px] font-medium capitalize text-[#eef0f5]">{key}</dt>
+              <dd className="text-[15px] text-[#a3a9b8]">{DEFINITION[key]}</dd>
             </div>
           ))}
-        </div>
-        <p className="text-[13px] text-[#7a8296] mt-3 leading-relaxed">
-          For pending categories the index correctly shows the agents as indexed-but-no-activity-signal — surfaced on <Link href="/ghost-index" className="text-[#a3a9b8] hover:text-[#a3a9b8]">/ghost-index</Link> as <span className="font-mono text-[#a3a9b8]">pending</span> rather than 0%. The aggregate headline liveness number includes all categories: it&apos;s a lower bound, and will rise as ingestion coverage grows.
+        </dl>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mt-4">
+          Almost all signals are code pushes, so an agent without a public code repository is usually unknown. Anyone can recompute the shares from the rows at <span className="font-mono text-[13px]">/api/verify/rows?date=YYYY-MM-DD</span>.
         </p>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mt-4">{VERSION_NOTE}</p>
       </section>
 
       {/* Per-category methodology cards */}

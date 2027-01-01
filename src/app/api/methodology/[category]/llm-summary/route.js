@@ -7,35 +7,16 @@
  * Mirrors the MCP get_methodology(category) tool for HTTP retrieval clients.
  */
 
-import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
+import { MODEL_FAMILY_RANKING_ENDED } from '@/lib/modelFamilyData'
 import { apiOk, apiNotFound, corsPreflight } from '@/lib/api-response'
 import { RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const VALID = ['model_family', 'tokenized', 'service', 'developer']
+const VALID = ['tokenized', 'service', 'developer']
 
 const METHODOLOGY = {
-  model_family: {
-    name: 'Model Family',
-    version: 'v1.4-with-deployment',
-    description: 'Scores AI model families (Qwen, Gemini, DeepSeek, Llama, Hermes, etc.) on adoption, capability, downstream usage, research impact, and cross-protocol agent-economy deployment.',
-    signals: [
-      { key: 'hf_score',          label: 'HuggingFace',     weight: 30, note: 'Composite of downloads + likes + recency + breadth + top-model, aggregated by HF author.', formula: 'Weighted basket of 5 sub-scores' },
-      { key: 'lmarena_score',     label: 'LMArena',         weight: 25, note: 'Bradley-Terry capability score from chat.lmarena.ai.', formula: 'LEAST(100, ROUND((MAX(arena_score) − 700) / 8))' },
-      { key: 'derivatives_score', label: 'HF Derivatives',  weight: 20, note: 'Count of fine-tunes / downstream models per base, counted from tags.', formula: 'LEAST(100, ROUND(LOG10(SUM(derivatives_count)) × 25))' },
-      { key: 'citations_score',   label: 'Paper Citations', weight: 15, note: 'Semantic Scholar citation counts on canonical lab papers.', formula: 'LEAST(100, ROUND(LOG10(SUM(citation_count)) × 16))' },
-      { key: 'deployment_score',  label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables.', formula: 'LEAST(100, ROUND(LOG10(SUM(deployment_count)) × 30))' },
-    ],
-    evidence_ready_rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
-    limitations: [
-      MODEL_FAMILY_DATA_NOTE,
-      'Currently 5 seeded model families (Qwen, Gemini, DeepSeek, Llama, Hermes). View covers all model_family agents; seed set is curated.',
-      'Citation backfill depends on Semantic Scholar API; some papers may have 0 cites due to S2 indexing delay.',
-      'Deployment signal is volume-based; high counts can indicate generic model adoption rather than specific deployment of one variant.',
-    ],
-  },
   tokenized: {
     name: 'Tokenized Agent',
     version: 'v1.1-tokenized-tvl',
@@ -97,13 +78,19 @@ export async function GET(req, { params }) {
   const category = typeof raw === 'string' ? raw.toLowerCase() : ''
   const endpointUrl = `https://agentcrush.xyz/api/methodology/${encodeURIComponent(category || raw || '')}/llm-summary`
 
+  if (category === 'model_family') {
+    return apiOk({ type: 'methodology_llm_summary', category, ...MODEL_FAMILY_RANKING_ENDED, signals: [] }, {
+      sourceUrl: 'https://agentcrush.xyz/rankings/model-families', endpointUrl, lastUpdated: MODEL_FAMILY_RANKING_ENDED.ended_on,
+    })
+  }
+
   if (!VALID.includes(category)) {
     return apiNotFound({
       resource: 'Methodology category',
       requested: category || raw,
       validValues: VALID,
       docsUrl: 'https://agentcrush.xyz/methodology',
-      exampleRequest: 'https://agentcrush.xyz/api/methodology/model_family/llm-summary',
+      exampleRequest: 'https://agentcrush.xyz/api/methodology/developer/llm-summary',
       sourceUrl: 'https://agentcrush.xyz/methodology',
       endpointUrl,
     })
@@ -121,8 +108,7 @@ export async function GET(req, { params }) {
     evidence_ready_rule: m.evidence_ready_rule,
     limitations: m.limitations,
     methodology_url: sourceUrl,
-    ranking_url: category === 'model_family' ? 'https://agentcrush.xyz/rankings/model-families'
-              : category === 'tokenized'    ? 'https://agentcrush.xyz/rankings/tokenized-agents'
+    ranking_url: category === 'tokenized'    ? 'https://agentcrush.xyz/rankings/tokenized-agents'
               : category === 'service'      ? 'https://agentcrush.xyz/rankings/service-agents'
               : 'https://agentcrush.xyz/rankings',
     last_updated: '2026-05-16',

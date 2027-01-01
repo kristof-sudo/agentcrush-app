@@ -11,7 +11,7 @@
 
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase-client'
-import { reportedOnly } from '@/lib/changes'
+import { changesByType } from '@/lib/changes'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 900
@@ -19,7 +19,7 @@ export const revalidate = 900
 export const metadata = {
   title: 'What Changed Today · AgentCrush',
   description:
-    'Daily diff of the AgentCrush index: rank movers, newly indexed agents, tier promotions, agents that went ghost and agents that came back.',
+    'Daily diff of the AgentCrush index: rank movers, newly indexed agents, tier promotions and agents that went ghost.',
   alternates: {
     canonical: 'https://agentcrush.xyz/changes',
     types: { 'application/rss+xml': 'https://agentcrush.xyz/changes.xml' },
@@ -54,14 +54,14 @@ const SECTIONS = [
     title: 'Rank movers — up',
     color: '#39ff14',
     glyph: '▲',
-    empty: 'No agent moved up 5+ places.',
+    empty: 'No agent moved up 5+ places with a higher score.',
   },
   {
     key: 'rank_down',
     title: 'Rank movers — down',
     color: '#f97316',
     glyph: '▼',
-    empty: 'No agent moved down 5+ places.',
+    empty: 'No agent moved down 5+ places with a lower score.',
   },
   {
     key: 'tier_promotion',
@@ -144,7 +144,9 @@ function ChangeRow({ row, accent }) {
   )
 }
 
-function Section({ section, today, earlier }) {
+/** `more` adds a plus sign where the list is cut. */
+function Section({ section, today, earlier, more }) {
+  const plus = (part) => (more[part].includes(section.key) ? '+' : '')
   return (
     <section className="rounded-lg border border-white/[0.08] bg-white/[0.015] px-4 py-4">
       <div className="flex items-baseline justify-between mb-2">
@@ -153,7 +155,7 @@ function Section({ section, today, earlier }) {
           {section.title}
         </h2>
         <span className="font-mono text-[12px] text-[#7a8296] tabular-nums">
-          {today.length} today{earlier.length > 0 ? ` · ${earlier.length} this week` : ''}
+          {`${today.length}${plus('today')} today${earlier.length > 0 ? ` · ${earlier.length}${plus('week')} earlier this week` : ''}`}
         </span>
       </div>
 
@@ -168,7 +170,7 @@ function Section({ section, today, earlier }) {
       {earlier.length > 0 && (
         <details className="mt-1">
           <summary className="cursor-pointer list-none select-none font-mono text-[12px] text-[#7a8296] hover:text-[#a3a9b8] transition-colors py-1">
-            ▸ earlier this week ({earlier.length})
+            ▸ earlier this week ({`${earlier.length}${plus('week')}`})
           </summary>
           {earlier.map((row, i) => (
             <ChangeRow key={`e-${row.handle}-${i}`} row={row} accent={section.color} />
@@ -179,25 +181,32 @@ function Section({ section, today, earlier }) {
   )
 }
 
+async function readWeek(supabase) {
+  const dayAgo = Date.now() - 86400000
+  const query = () => supabase
+    .from('changes_today_v1')
+    .select('change_type, handle, display_name, primary_category, tier, detail, happened_at')
+  const types = SECTIONS.map((s) => s.key)
+  try {
+    // today is read by itself, so that bigger moves earlier in the week can't push it out
+    const read = await Promise.all([
+      changesByType(query, types, { since: new Date(dayAgo).toISOString(), limit: 100 }),
+      changesByType(query, types, { limit: 200 }),
+    ])
+    const rows = new Map(read.flatMap((r) => Object.values(r.rows).flat()).map((r) => [`${r.change_type} ${r.handle} ${r.happened_at}`, r]))
+    return { rows: [...rows.values()], dayAgo, more: { today: read[0].cut, week: read[1].cut } }
+  } catch {
+    return { rows: [], dayAgo, more: { today: [], week: [] } } // view not applied yet: the page renders its empty states
+  }
+}
+
 export default async function ChangesPage() {
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   )
 
-  let rows = []
-  try {
-    const { data } = await reportedOnly(supabase
-      .from('changes_today_v1')
-      .select('change_type, handle, display_name, primary_category, tier, detail, happened_at'))
-      .order('happened_at', { ascending: false })
-      .limit(400)
-    rows = data || []
-  } catch {
-    /* view not applied yet — page renders its empty states */
-  }
-
-  const dayAgo = Date.now() - 86400000
+  const { rows, dayAgo, more } = await readWeek(supabase)
   const byType = {}
   for (const s of SECTIONS) byType[s.key] = { today: [], earlier: [] }
   for (const row of rows) {
@@ -220,7 +229,7 @@ export default async function ChangesPage() {
           What changed <span style={{ color: '#e91e80' }}>today</span>
         </h1>
         <p className="font-mono text-[13px] text-[#7a8296] leading-relaxed max-w-xl">
-          {todayTotal} change{todayTotal === 1 ? '' : 's'} in the last 24 hours across {`{`}rank moves ≥5 places,
+          {`${todayTotal}${more.today.length ? '+' : ''}`} change{todayTotal === 1 ? '' : 's'} in the last 24 hours across {`{`}rank moves ≥5 places with a changed score,
           new agents, tier promotions, deaths{`}`}. Recomputed continuously from daily snapshots
           and the event stream.
         </p>
@@ -233,14 +242,14 @@ export default async function ChangesPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {SECTIONS.map((s) => (
-          <Section key={s.key} section={s} today={byType[s.key].today} earlier={byType[s.key].earlier} />
+          <Section key={s.key} section={s} today={byType[s.key].today} earlier={byType[s.key].earlier} more={more} />
         ))}
       </div>
 
       <footer className="mt-10 border-t border-white/[0.08] pt-4">
         <p className="font-mono text-[12px] text-[#7a8296] leading-relaxed">
           Death = no public signal for 30 days (Ghost Index rule). We no longer list agents
-          that came back, because our rule for it was wrong (<Link href="/corrections" className="underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">corrections</Link>). Rank moves use the global developer-index rank, day over day, noise-gated at 5 places.{' '}
+          that came back, because our rule for it was wrong (<Link href="/corrections" className="underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">corrections</Link>). Rank moves use the global developer-index rank, day over day. We list a move of 5 places or more, and only if the agent&apos;s own score moved in the same direction. Agents that were only passed by others are left out.{' '}
           <Link href="/methodology" className="underline underline-offset-2 hover:text-[#a3a9b8] transition-colors">Methodology</Link>
         </p>
       </footer>

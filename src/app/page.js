@@ -18,7 +18,6 @@ const MCP_URL = 'https://agentcrush.xyz/api/mcp/v1'
 
 const CATEGORIES = [
   { label: 'Developer agents', href: '/rankings/developer' },
-  { label: 'Model families (May 2026 data)', href: '/rankings/model-families' },
   { label: 'Tokenized agents', href: '/rankings/tokenized-agents' },
   { label: 'Service agents', href: '/rankings/service-agents' },
 ]
@@ -102,7 +101,7 @@ function HomepageJsonLd() {
       '@id': 'https://agentcrush.xyz#site',
       url: 'https://agentcrush.xyz',
       name: 'AgentCrush',
-      description: `Evidence-ranked index of AI agents across 5 category methodologies (model families, tokenized, service, developer). Live MCP server + free JSON endpoints for LLM retrieval.`,
+      description: `Evidence-ranked index of AI agents across 4 category methodologies (developer, tokenized, service, MCP servers). Live MCP server + free JSON endpoints for LLM retrieval.`,
       publisher: { '@id': 'https://agentcrush.xyz#org' },
       potentialAction: {
         '@type': 'SearchAction',
@@ -115,7 +114,7 @@ function HomepageJsonLd() {
       '@type': 'Dataset',
       '@id': 'https://agentcrush.xyz/methodology',
       name: 'AgentCrush Evidence-Ranked Index',
-      description: 'Multi-signal AI agent reputation index. 5 category methodologies with documented weights, formulas, evidence-ready rules, and limitations.',
+      description: 'Multi-signal AI agent reputation index. 4 category methodologies with documented weights, formulas, evidence-ready rules, and limitations.',
       url: 'https://agentcrush.xyz/methodology',
       creator: { '@id': 'https://agentcrush.xyz#org' },
       keywords: ['AI agents', 'agent economy', 'agent ranking', 'multi-signal scoring', 'MCP', 'x402', 'ERC-8004'],

@@ -43,19 +43,19 @@ const buildTerms = (s) => [
   {
     term: 'Ghost Agent',
     anchor: 'ghost-agent',
-    definition: 'An AI agent that appears in the index but shows no observable activity signal — no GitHub push, no on-chain transaction, no social post, no API response — in the last 30 days. Not confirmed dormant; absence of signal ≠ absence of operation. A ghost may be running privately.',
+    definition: 'An AI agent whose code repository we checked in the last 7 days and whose newest public signal is older than 30 days. It may still be running privately. An agent we have no current signal for is unknown, not a ghost.',
     seeAlso: [{ label: 'Ghost Index', href: '/ghost-index' }],
   },
   {
     term: 'Ghost Index',
     anchor: 'ghost-index',
-    definition: `The AgentCrush daily liveness score: what % of indexed agents show observable activity. Computed nightly from the full index. "The agent economy is ${s.ghostPct}% alive." The score is not a verdict — it reflects the accurate state of a category where many projects announce and few keep shipping. Published free at /api/ghost-index/v1.`,
+    definition: `The share of the agents in our daily record that are active: a dated public signal in the last 30 days. Inactive and unknown are given separately. Latest: ${s.ghostPct}% active, ${s.ghostUnknownPct}% unknown. Free at /api/ghost-index/v1.`,
     seeAlso: [{ label: 'Ghost Index page', href: '/ghost-index' }, { label: 'API', href: '/api/ghost-index/v1' }],
   },
   {
     term: 'Liveness Score',
     anchor: 'liveness-score',
-    definition: 'The numeric output of the Ghost Index computation: a 0–100 value representing the percentage of indexed agents with at least one activity signal in the last 30 days. Contrasted with the agent\'s individual confidence tier, which measures signal depth rather than recency.',
+    definition: 'The numeric output of the Ghost Index computation: the percentage of agents in the daily record with a dated public signal in the last 30 days. Values before v2.0 followed another rule and are not comparable. Contrasted with the agent\'s individual confidence tier, which measures signal depth rather than recency.',
     seeAlso: [{ label: 'Ghost Index', href: '/ghost-index' }],
   },
   {
@@ -79,7 +79,7 @@ const buildTerms = (s) => [
   {
     term: 'Hype Gap',
     anchor: 'hype-gap',
-    definition: 'The spread between an agent\'s social/token market visibility and its measured on-chain or operational activity. A large Hype Gap — high visibility score, zero activity — is a risk signal. Category-level Hype Gap is published on the Ghost Index page.',
+    definition: 'The spread between an agent\'s social/token market visibility and its measured on-chain or operational activity. A large Hype Gap — high visibility score, zero activity — is a risk signal.',
     seeAlso: [{ label: 'Ghost Index', href: '/ghost-index' }],
   },
   {

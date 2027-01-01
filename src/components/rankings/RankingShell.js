@@ -3,7 +3,6 @@ import Link from 'next/link'
 
 const TABS = [
   { href: '/rankings/developer', label: 'Developer' },
-  { href: '/rankings/model-families', label: 'Model families' },
   { href: '/rankings/tokenized-agents', label: 'Tokenized' },
   { href: '/rankings/service-agents', label: 'Service' },
   { href: '/rankings/mcp-servers', label: 'MCP servers' },

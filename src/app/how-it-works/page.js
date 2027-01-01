@@ -35,7 +35,7 @@ const SECTIONS = [
         <p className="mt-3">{RULES_TEXT.rank}</p>
         <p className="mt-3">{RULES_TEXT.unranked}</p>
         <p className="mt-3">
-          Developer agents, model families, tokenized agents and service agents also have a category ranking with its own
+          Developer agents, tokenized agents and service agents also have a category ranking with its own
           sources. Those are described in the{' '}
           <Link href="/methodology" className="underline underline-offset-2">methodology</Link>.
         </p>

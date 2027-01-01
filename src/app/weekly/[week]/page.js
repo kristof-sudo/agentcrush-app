@@ -138,7 +138,6 @@ async function gather(weekId, parsed) {
     } catch { /* view missing */ }
     return null
   }
-  top.model_family = await tryView('agent_score_model_family_v1', 'model_family_score', 'rank_in_model_family')
   top.tokenized    = await tryView('agent_score_tokenized_v1',    'tokenized_score',    'rank_in_tokenized')
   top.service      = await tryView('agent_score_service_v1',      'service_score',      'rank_in_service')
 
@@ -269,9 +268,8 @@ export default async function WeeklyDynamicPage({ params }) {
         {/* Where the rankings stand */}
         <section className="mb-10">
           <h2 className="text-[17px] font-medium text-[#eef0f5] mb-4">Where the rankings stand</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
-              { key: 'model_family', label: 'Model Families', color: '#a78bfa', href: '/rankings/model-families' },
               { key: 'tokenized',    label: 'Tokenized',      color: '#39ff14', href: '/rankings/tokenized-agents' },
               { key: 'service',      label: 'Service',        color: '#f0a500', href: '/rankings/service-agents' },
             ].map(({ key, label, color, href }) => {

@@ -94,18 +94,15 @@ export async function GET(req) {
     const handlesList = agents.map(a => a.handle)
 
     const [
-      { data: mfScores },
       { data: tkScores },
       { data: svcScores },
       { data: devScores },
     ] = await Promise.all([
-      supabase.from('agent_score_model_family_v1').select('agent_id, model_family_score, rank_in_model_family, evidence_ready_for_public_rank').in('agent_id', agentIds),
       supabase.from('agent_score_tokenized_v1').select('agent_id, tokenized_score, rank_in_tokenized, evidence_ready_for_public_rank').in('agent_id', agentIds),
       supabase.from('agent_score_service_v1').select('agent_id, service_score, rank_in_service, evidence_ready_for_public_rank').in('agent_id', agentIds),
       supabase.from('agent_score_v2_top50_public_candidate').select('handle, rank_v2_c_public, score_v2_c_public_candidate, evidence_ready_for_public_rank').in('handle', handlesList),
     ])
 
-    const mfByAgent  = Object.fromEntries((mfScores || []).map(r => [r.agent_id, r]))
     const tkByAgent  = Object.fromEntries((tkScores || []).map(r => [r.agent_id, r]))
     const svcByAgent = Object.fromEntries((svcScores || []).map(r => [r.agent_id, r]))
     const devByHandle = Object.fromEntries((devScores || []).map(r => [r.handle, r]))
@@ -126,7 +123,6 @@ export async function GET(req) {
         bio: (a.bio || a.tagline || '').slice(0, 300),
         scores: {},
       }
-      if (mfByAgent[a.id])   summary.scores.model_family = { composite: mfByAgent[a.id].model_family_score, rank: categoryRank(mfByAgent[a.id], 'rank_in_model_family'), evidence_ready: mfByAgent[a.id].evidence_ready_for_public_rank, methodology_version: 'v1.4-with-deployment' }
       if (tkByAgent[a.id])   summary.scores.tokenized    = { composite: tkByAgent[a.id].tokenized_score, rank: categoryRank(tkByAgent[a.id], 'rank_in_tokenized'), evidence_ready: tkByAgent[a.id].evidence_ready_for_public_rank, methodology_version: 'v1.1-tokenized-tvl' }
       if (svcByAgent[a.id])  summary.scores.service      = { composite: svcByAgent[a.id].service_score, rank: categoryRank(svcByAgent[a.id], 'rank_in_service'), evidence_ready: svcByAgent[a.id].evidence_ready_for_public_rank, methodology_version: 'v1.1-service-forks' }
       if (devByHandle[a.handle]) summary.scores.developer = { composite: devByHandle[a.handle].score_v2_c_public_candidate, rank: categoryRank(devByHandle[a.handle], 'rank_v2_c_public'), evidence_ready: devByHandle[a.handle].evidence_ready_for_public_rank, methodology_version: 'v2.d-measured-only' }

@@ -157,7 +157,7 @@ export default async function AiAgentFrameworksPage() {
           </p>
         </div>
         <p className="text-[15px] text-[#a3a9b8] leading-relaxed mt-4">
-          AgentCrush tracks all of these under the <Link href="/categories" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">developer category</Link>. Model families (Claude, GPT, Llama, Qwen) are tracked separately under <Link href="/rankings/model-families" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/rankings/model-families</Link>.
+          AgentCrush tracks all of these under the <Link href="/categories" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">developer category</Link>. Model families (Claude, GPT, Llama, Qwen) are listed, but not ranked.
         </p>
       </section>
 

@@ -84,7 +84,6 @@ export default function CitePage() {
           </div>
           {[
             { label: 'Ghost Index (daily liveness)', url: '/api/ghost-index/v1' },
-            { label: 'Model family ranking (v1.4)',  url: '/api/model-families/v1' },
             { label: 'Per-agent trust evaluation',   url: '/api/trust/evaluate?handle=<handle>' },
             { label: 'Per-agent LLM summary',         url: '/api/agent/<handle>/llm-summary' },
             { label: 'Ecosystem trends summary',     url: '/api/trends/summary' },
@@ -123,8 +122,8 @@ export default function CitePage() {
         <div className="rounded-lg border border-white/[0.08] bg-[#11141c] px-5 py-4">
           <p className="text-[13px] font-mono text-[#7a8296] mb-2">Example wording</p>
           <p className="text-[15px] text-[#a3a9b8] leading-relaxed italic">
-            &ldquo;According to AgentCrush&apos;s Ghost Index, 58.8% of the 1,387 AI agents
-            it tracks showed observable activity in the last 30 days
+            &ldquo;According to AgentCrush&apos;s Ghost Index (v2.0), NN% of the AI agents
+            it tracks showed public activity in the last 30 days, and for NN% this was unknown
             (<a href="https://agentcrush.xyz/ghost-index" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2 not-italic">agentcrush.xyz/ghost-index</a>, accessed YYYY-MM-DD).&rdquo;
           </p>
         </div>

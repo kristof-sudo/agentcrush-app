@@ -9,19 +9,39 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2027-01-01: rank moves only with a changed score
+- `20270101_1000_moves_by_own_score.sql`: `changes_today_v1` lists a rank move only if the agent's own score moved in the
+  same direction. **STATUS: APPLIED 2027-01-01 10:21 UTC.**
+
+## 2026-12-31: one row added by hand
+- `scoring_rule_changes` got the row `2026-12-30`, `copies-added-1` at 14:25 UTC: the 12 copies that our job added on
+  29 December moved many agents down in the record of 30 December. Way back:
+  `DELETE FROM scoring_rule_changes WHERE rule = 'copies-added-1';`
+
+## 2027-01-01: the Ghost Index reads the daily record
+- `20270101_1400_ghost_index_from_record.sql`: `ghost_index_live` now gives the active, inactive and unknown shares of the
+  newest daily record instead of its own rule, and `ghost_index_daily` stores them in three new columns, filled from
+  27 December. Published values of past days are not touched. **STATUS: APPLIED 2027-01-01 09:59 UTC, after a backup of the
+  table and the view. All older columns are unchanged.**
+
+## 2026-12-31: changes of tools and paid services
+- `20261228_0900_service_changes.sql`: table `service_prices` (one row per change of price or wallet), and the columns
+  `gone_at` and `no_post_since` in `service_registry`. **STATUS: APPLIED 2026-12-31, after a backup of the service
+  tables. First filled by the run of 1 January.**
+
 ## 2026-12-31: copies of renamed projects
 - `20261231_0900_copies_of_renamed_projects.sql`: archives the copies (`_2`, `_3`, `_4`) that our daily job for new agents
   added from 29 December, because it looked for renamed projects under their old name. The job is corrected in the same
   pull request and has to be on the server first. Runs after `20261228_1100_one_entry_per_project.sql`.
-  **STATUS: NOT APPLIED.**
+  **STATUS: APPLIED 2026-12-31 13:31 UTC, after a full backup and a rehearsal on a full copy: 36 copies archived, checksum
+  of past days unchanged. The way back of the file before would now undo both.**
 
 ## 2026-12-28: one entry per project
 - `20261228_1100_one_entry_per_project.sql`: 18 projects have two entries for the same repository, mostly after a rename.
   Each keeps the entry with the most recorded days (with equally many: the one named after the current address), the
   other is archived. `dmtrkovalenko_fff` is listed again, because both of its entries were archived. Old values are in
-  `retired_duplicate_entries`. **STATUS: NOT APPLIED.** Apply after pull request 386 is live and after 31 December
-  13:00 UTC, with a full backup.
-  Rehearsed on a full copy on 28 December: no errors, past days identical, the way back works.
+  `retired_duplicate_entries`. **STATUS: APPLIED 2026-12-31 13:27 UTC, after a full
+  backup and two rehearsals on a full copy. Checksum of past days unchanged.**
 
 ## 2026-12-27: repository names follow the repository address
 - `20261227_1200_repository_names_from_address.sql`: 32 agents had an empty or wrong `github_full_name`, so the evidence
@@ -300,3 +320,6 @@ Older historical DB changes existed before this process was formalized and may n
 ### 2026-03-18
 - Migration discipline established
 - From this date forward, new DB changes must be versioned in `migrations/`
+
+### 2027-01-01
+- `20261231_1100_api_role_rights.sql` applied at 09:00 UTC. Reading unchanged for the public roles, writing closed. The grants from before are saved on the server; restoring them is the way back.

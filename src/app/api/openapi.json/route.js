@@ -47,7 +47,7 @@ export async function GET() {
         get: {
           tags: ['discovery'],
           summary: 'Market-level summary',
-          description: 'Compact, citation-ready summary of the AgentCrush index: indexed counts, evidence-ranked counts, tracked surfaces, all 5 category methodology versions, machine-readable endpoint map.',
+          description: 'Compact, citation-ready summary of the AgentCrush index: indexed counts, evidence-ranked counts, tracked surfaces, all 4 category methodology versions, machine-readable endpoint map.',
           operationId: 'getAgentEconomySummary',
           responses: {
             '200': { description: 'OK', content: { 'application/json': { schema: { $ref: '#/components/schemas/AgentEconomySummary' } } } },
@@ -61,7 +61,7 @@ export async function GET() {
           description: 'Returns agents ordered by composite score with all sub-scores, each from 0 to 100. raw holds real figures, for tokenized agents market value, liquidity, trading volume and holders with the time we read them. Mirrors MCP get_category_ranking.',
           operationId: 'getCategoryRanking',
           parameters: [
-            { name: 'category', in: 'path', required: true, schema: { type: 'string', enum: ['model_family', 'tokenized', 'service', 'developer'] } },
+            { name: 'category', in: 'path', required: true, schema: { type: 'string', enum: ['tokenized', 'service', 'developer'] } },
             { name: 'evidence_ready_only', in: 'query', schema: { type: 'boolean', default: true }, description: 'Filter to evidence-ranked only' },
             { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 } },
           ],
@@ -122,7 +122,7 @@ export async function GET() {
           description: 'Weights, signal sources, formulas, evidence-ready rule, and known limitations. Methodology travels with data — call this when explaining HOW a ranking works.',
           operationId: 'getMethodology',
           parameters: [
-            { name: 'category', in: 'path', required: true, schema: { type: 'string', enum: ['model_family', 'tokenized', 'service', 'developer'] } },
+            { name: 'category', in: 'path', required: true, schema: { type: 'string', enum: ['tokenized', 'service', 'developer'] } },
           ],
           responses: {
             '200': { description: 'OK', content: { 'application/json': { schema: { $ref: '#/components/schemas/Methodology' } } } },
@@ -180,8 +180,8 @@ export async function GET() {
       '/api/agent/{handle}/trust': {
         get: {
           tags: ['trust'],
-          summary: 'Composite trust score (free)',
-          description: 'Trust score 0-100 with a classification, for delegation decisions.',
+          summary: 'Verdict and evidence score (free)',
+          description: 'Our verdict (proceed / caution / reject) with its reason, a classification that follows from it (verified / provisional / unverified / low_trust), and a 0-100 score for how much public evidence we hold. A low score mostly means missing evidence, not a bad agent.',
           operationId: 'getAgentTrust',
           parameters: [
             { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
@@ -261,9 +261,9 @@ export async function GET() {
           operationId: 'getGhostIndex',
           parameters: [
             { name: 'history', in: 'query', schema: { type: 'integer', maximum: 365, default: 30 } },
-            { name: 'live', in: 'query', schema: { type: 'boolean' }, description: 'Compute real-time instead of last stored snapshot' },
+            { name: 'live', in: 'query', schema: { type: 'boolean' }, description: 'Work it out from the newest daily record instead of the last stored day' },
           ],
-          responses: { '200': { description: 'Liveness score + breakdowns + optional history' } },
+          responses: { '200': { description: 'Share of agents that are active, inactive and unknown, overall and per category, with daily history. liveness_score is the active share. Values of v1.0 and v2.0 are not comparable; active_pct is null before 27 December 2026.' } },
         },
       },
       '/api/check/v1': {
@@ -355,7 +355,7 @@ export async function GET() {
         get: {
           tags: ['discovery'],
           summary: 'What changed today - daily index diff (free)',
-          description: 'Rank movers, new agents, tier promotions, deaths. RSS at /changes.xml.',
+          description: 'Rank movers, new agents, tier promotions, deaths. A rank move is listed only if it is 5 places or more and the agent\'s own score moved in the same direction; agents that were only passed by others are left out. The 25 biggest moves each way and up to 200 of each other kind; more_than_listed names the kinds with more. RSS at /changes.xml.',
           operationId: 'getChanges',
           parameters: [{ name: 'days', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 7, default: 1 } }],
           responses: { '200': { description: 'Grouped changes + counts' } },
@@ -410,7 +410,7 @@ export async function GET() {
         },
       },
       schemas: {
-        Category: { type: 'string', enum: ['model_family', 'tokenized', 'service', 'developer'] },
+        Category: { type: 'string', enum: ['tokenized', 'service', 'developer'] },
         Error: {
           type: 'object',
           properties: {

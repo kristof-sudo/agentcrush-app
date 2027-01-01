@@ -9,7 +9,7 @@
  *
  * v1 changes from v0 (/api/mcp):
  *   - 7 tools (up from 4): adds list_categories, get_category_ranking, get_methodology
- *   - Knows about the 5 category rankings: model_families, tokenized, service, developer, mcp_server
+ *   - Knows about the 4 category rankings: tokenized, service, developer, mcp_server
  *   - get_agent_details returns scores across ALL of an agent's relevant categories
  *   - search_agents takes a structured `filters` object (future-proofs for new filters)
  *   - Fuzzy-match suggestions on not-found (LLMs don't hallucinate "doesn't exist")
@@ -34,7 +34,7 @@ import { datedMarketRows } from '@/lib/market-figures'
 import { verifyCounterparty } from '@/lib/verifyCounterparty'
 import { recordedActivity, summarizeActivity, REBUILT_ACTIVITY_NOTE } from '@/lib/activity'
 import { categoryRank, comparableRows, RULE_CHANGE_NOTE, RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
-import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
+import { MODEL_FAMILY_ENDED_NOTE } from '@/lib/modelFamilyData'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -50,10 +50,11 @@ function db() {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
+// Every agent is listed under one of these. Model families are listed, but no longer ranked.
 const VALID_CATEGORIES = ['model_family', 'tokenized', 'service', 'developer', 'mcp_server']
+const RANKED_CATEGORIES = VALID_CATEGORIES.filter((c) => c !== 'model_family')
 
 const CATEGORY_VIEW = {
-  model_family: 'agent_score_model_family_v1',
   tokenized:    'agent_score_tokenized_v1',
   service:      'agent_score_service_v1',
   mcp_server:   'agent_score_mcp_server_v1',
@@ -61,25 +62,6 @@ const CATEGORY_VIEW = {
 }
 
 const METHODOLOGY = {
-  model_family: {
-    name: 'Model Family',
-    version: 'v1.4-with-deployment',
-    description: 'Scores model families (Hermes, Llama, Mistral, Qwen, DeepSeek, etc.) on adoption, capability, downstream usage, research impact, and agent-economy deployment.',
-    signals: [
-      { key: 'hf_score',         label: 'HuggingFace',     weight: 30, note: 'Downloads, likes, recency, breadth, top-model — aggregated by author.' },
-      { key: 'lmarena_score',    label: 'LMArena',         weight: 25, note: 'Bradley-Terry capability score from chat.lmarena.ai.' },
-      { key: 'derivatives_score', label: 'HF Derivatives', weight: 20, note: 'Count of fine-tunes / downstream models per base. LOG10(SUM) × 25.' },
-      { key: 'citations_score',  label: 'Paper Citations', weight: 15, note: 'Semantic Scholar citation counts on canonical lab papers.' },
-      { key: 'deployment_score', label: 'Deployment',      weight: 10, note: 'Cross-protocol agent-economy mentions across 6 source tables.' },
-    ],
-    evidence_ready_rule: '3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
-    limitations: [
-      MODEL_FAMILY_DATA_NOTE,
-      'Citations API (Semantic Scholar) free tier rate-limited; some papers may have 0 cites due to indexing delay.',
-      'Deployment signal is volume-based; high counts can indicate generic model adoption rather than specific deployment.',
-      'Currently 5 seeded model families (Qwen, Gemini, DeepSeek, Llama, Hermes). View covers all model_family agents but seed set is curated.',
-    ],
-  },
   tokenized: {
     name: 'Tokenized Agent',
     version: 'v1.1-tokenized-tvl',
@@ -241,7 +223,7 @@ const TOOLS = [
           type: 'object',
           description: 'Optional structured filters.',
           properties: {
-            primary_category:      { type: 'string', enum: VALID_CATEGORIES, description: 'Restrict to one of the 4 AgentCrush categories.' },
+            primary_category:      { type: 'string', enum: VALID_CATEGORIES, description: 'Restrict to one category.' },
             evidence_ranked_only:  { type: 'boolean', description: 'Only return evidence-ranked agents. Default false (include indexed too).' },
             limit:                 { type: 'number', description: 'Max results (1-50, default 10).' },
           },
@@ -277,7 +259,7 @@ const TOOLS = [
   {
     name: 'get_agent_details',
     title: 'Get Full Agent Details',
-    description: 'Get full details for a specific AI agent including all category scores it qualifies for (model_family, tokenized, service, developer). Returns identity, raw signals, sub-scores, evidence-ready status. Returns fuzzy-match suggestions if the handle is not found — LLMs should use these instead of hallucinating "agent doesn\'t exist".',
+    description: 'Get full details for a specific AI agent including all category scores it qualifies for (tokenized, service, developer, mcp_server). Returns identity, raw signals, sub-scores, evidence-ready status. Returns fuzzy-match suggestions if the handle is not found — LLMs should use these instead of hallucinating "agent doesn\'t exist".',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -378,7 +360,7 @@ const TOOLS = [
               category:             { type: 'string', enum: VALID_CATEGORIES },
               display_name:         { type: 'string' },
               description:          { type: 'string' },
-              methodology_version:  { type: 'string', description: 'e.g. v1.4-with-deployment for model_family.' },
+              methodology_version:  { type: 'string', description: 'e.g. v1.1-tokenized-tvl for tokenized.' },
               evidence_ranked:      { type: 'integer' },
               ranking_url:          { type: 'string', format: 'uri' },
             },
@@ -390,12 +372,12 @@ const TOOLS = [
   {
     name: 'get_category_ranking',
     title: 'Get Category Ranking',
-    description: 'Get the full ranking for one of the 5 categories. Returns agents ordered by composite score with all sub-scores visible. Defaults to evidence-ranked only.',
+    description: 'Get the full ranking for one of the 4 ranked categories. Returns agents ordered by composite score with all sub-scores visible. Defaults to evidence-ranked only.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
       properties: {
-        category:             { type: 'string', enum: VALID_CATEGORIES, description: 'Which of the 4 AgentCrush categories to rank.' },
+        category:             { type: 'string', enum: RANKED_CATEGORIES, description: 'Which category to rank.' },
         evidence_ready_only:  { type: 'boolean', description: 'Filter to evidence-ranked only. Default true.' },
         limit:                { type: 'number', description: 'Max results to return (1-100, default 50).' },
       },
@@ -419,7 +401,7 @@ const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
-      properties: { category: { type: 'string', enum: VALID_CATEGORIES, description: 'Which category methodology to retrieve.' } },
+      properties: { category: { type: 'string', enum: RANKED_CATEGORIES, description: 'Which category methodology to retrieve.' } },
       required: ['category'],
     },
     outputSchema: {
@@ -439,7 +421,7 @@ const TOOLS = [
   {
     name: 'get_agent_trust',
     title: 'Get Composite Trust Score',
-    description: 'Single-call composite trust score (0-100) + classification (verified / provisional / unverified / low_trust) for delegation decisions. Combines confidence_tier, evidence tier, ERC-8004 verified identity, and risk flags. Mirror of GET /api/agent/{handle}/trust.',
+    description: 'Our verdict (proceed / caution / reject) with its reason, a classification that follows from it (verified / provisional / unverified / low_trust), and a 0-100 score for how much public evidence we hold. A low score mostly means missing evidence, not a bad agent. Mirror of GET /api/agent/{handle}/trust.',
     annotations: { readOnlyHint: true, openWorldHint: true, destructiveHint: false, idempotentHint: true },
     inputSchema: {
       type: 'object',
@@ -451,9 +433,11 @@ const TOOLS = [
       properties: {
         handle:                    { type: 'string' },
         name:                      { type: 'string' },
-        trust_score:               { type: 'number', description: '0-100 composite score.' },
+        trust_score:               { type: 'number', description: 'How much public evidence we hold, 0-100. Not a quality score.' },
         classification:            { type: 'string', enum: ['verified', 'provisional', 'unverified', 'low_trust'] },
         classification_thresholds: { type: 'object' },
+        verdict:                   { type: 'string', enum: ['proceed', 'caution', 'reject'] },
+        reason_codes:              { type: 'array', items: { type: 'string' } },
         factors:                   { type: 'object', description: 'confidence_by_category, tier, risk_flags, surfaces.' },
         score_breakdown:           { type: 'array', items: { type: 'object' } },
         delegation_hint:           { type: 'string' },
@@ -977,7 +961,7 @@ async function tool_compare_agents(args) {
 async function tool_list_categories() {
   const supabase = db()
   const out = []
-  for (const cat of VALID_CATEGORIES) {
+  for (const cat of RANKED_CATEGORIES) {
     const meta = METHODOLOGY[cat]
     let evidenceCount = 0
 
@@ -1001,14 +985,15 @@ async function tool_list_categories() {
       description: meta.description,
       methodology_version: meta.version,
       evidence_ranked: evidenceCount,
-      ranking_url: `https://agentcrush.xyz/rankings/${cat === 'model_family' ? 'model-families' : cat === 'tokenized' ? 'tokenized-agents' : cat === 'service' ? 'service-agents' : cat === 'mcp_server' ? 'mcp-servers' : 'developer'}`,
+      ranking_url: `https://agentcrush.xyz/rankings/${cat === 'tokenized' ? 'tokenized-agents' : cat === 'service' ? 'service-agents' : cat === 'mcp_server' ? 'mcp-servers' : 'developer'}`,
     })
   }
   return { categories: out }
 }
 
 async function tool_get_category_ranking(args) {
-  if (!isValidCategory(args?.category)) return { error: 'Invalid category. Use one of: ' + VALID_CATEGORIES.join(', ') }
+  if (!isValidCategory(args?.category)) return { error: 'Invalid category. Use one of: ' + RANKED_CATEGORIES.join(', ') }
+  if (args.category === 'model_family') return { category: 'model_family', data_note: MODEL_FAMILY_ENDED_NOTE, count: 0, ranking: [] }
   const cat = args.category
   const limit = clamp(args?.limit, 50, 1, 100)
   const evidenceReadyOnly = args?.evidence_ready_only !== false // default true
@@ -1032,8 +1017,7 @@ async function tool_get_category_ranking(args) {
   }
 
   const view = CATEGORY_VIEW[cat]
-  const orderCol = cat === 'model_family' ? 'rank_in_model_family'
-    : cat === 'tokenized' ? 'rank_in_tokenized'
+  const orderCol = cat === 'tokenized' ? 'rank_in_tokenized'
     : cat === 'mcp_server' ? 'score'  // mcp_server view orders by score DESC natively; use score for limit
     : 'rank_in_service'
   // mcp_server view is already sorted by score DESC — order ascending=false for score
@@ -1045,7 +1029,6 @@ async function tool_get_category_ranking(args) {
   return {
     category: cat,
     methodology_version: METHODOLOGY[cat].version,
-    ...(cat === 'model_family' && { data_note: MODEL_FAMILY_DATA_NOTE }),
     ...(cat === 'tokenized' && { data_note: 'Fields ending in _score are scores from 0 to 100. Fields ending in _usd are US dollars, from Virtuals Protocol. figures_read_at is when we read them.' }),
     count: data?.length ?? 0,
     ranking: cat === 'tokenized' ? await datedMarketRows(data || []) : data || [],
@@ -1053,7 +1036,8 @@ async function tool_get_category_ranking(args) {
 }
 
 async function tool_get_methodology(args) {
-  if (!isValidCategory(args?.category)) return { error: 'Invalid category. Use one of: ' + VALID_CATEGORIES.join(', ') }
+  if (!isValidCategory(args?.category)) return { error: 'Invalid category. Use one of: ' + RANKED_CATEGORIES.join(', ') }
+  if (args.category === 'model_family') return { category: 'model_family', description: MODEL_FAMILY_ENDED_NOTE, signals: [], limitations: [] }
   const meta = METHODOLOGY[args.category]
   return {
     category: args.category,
@@ -1063,7 +1047,7 @@ async function tool_get_methodology(args) {
     signals: meta.signals,
     evidence_ready_rule: meta.evidence_ready_rule,
     limitations: meta.limitations,
-    methodology_url: `https://agentcrush.xyz/rankings/${args.category === 'model_family' ? 'model-families' : args.category === 'tokenized' ? 'tokenized-agents' : args.category === 'service' ? 'service-agents' : args.category === 'mcp_server' ? 'mcp-servers' : 'developer'}`,
+    methodology_url: `https://agentcrush.xyz/rankings/${args.category === 'tokenized' ? 'tokenized-agents' : args.category === 'service' ? 'service-agents' : args.category === 'mcp_server' ? 'mcp-servers' : 'developer'}`,
   }
 }
 

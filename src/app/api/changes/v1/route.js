@@ -14,7 +14,7 @@
  */
 
 import { createClient } from '@/lib/supabase-client'
-import { NOT_REPORTED, reportedOnly } from '@/lib/changes'
+import { NOT_REPORTED, changesByType } from '@/lib/changes'
 import { trackHit } from '@/lib/telemetry'
 
 export const runtime = 'nodejs'
@@ -45,29 +45,24 @@ export async function GET(req) {
   const since = new Date(Date.now() - days * 86400000).toISOString()
 
   try {
-    const { data, error } = await reportedOnly(db()
+    const client = db()
+    const query = () => client
       .from('changes_today_v1')
-      .select('change_type, handle, display_name, primary_category, tier, detail, happened_at'))
-      .gte('happened_at', since)
-      .order('happened_at', { ascending: false })
-      .limit(500)
-    if (error) throw error
-
-    const changes = Object.fromEntries(TYPES.map((t) => [t, []]))
-    for (const row of data || []) {
-      if (changes[row.change_type]) changes[row.change_type].push(row)
-    }
-    // Rank movers: biggest absolute move first, capped per direction
-    changes.rank_up.sort((a, b) => (b.detail?.delta ?? 0) - (a.detail?.delta ?? 0))
-    changes.rank_down.sort((a, b) => (a.detail?.delta ?? 0) - (b.detail?.delta ?? 0))
-    changes.rank_up = changes.rank_up.slice(0, 25)
-    changes.rank_down = changes.rank_down.slice(0, 25)
+      .select('change_type, handle, display_name, primary_category, tier, detail, happened_at')
+    const [moves, rest] = await Promise.all([
+      changesByType(query, ['rank_up', 'rank_down'], { since, limit: 25 }),
+      changesByType(query, TYPES.filter((t) => !t.startsWith('rank_')), { since, limit: 200 }),
+    ])
+    const changes = { ...Object.fromEntries(TYPES.map((t) => [t, []])), ...moves.rows, ...rest.rows }
+    const cut = [...moves.cut, ...rest.cut]
 
     return Response.json(
       {
         window_days: days,
         as_of: new Date().toISOString(),
         counts: Object.fromEntries(TYPES.map((t) => [t, t in NOT_REPORTED ? null : changes[t].length])),
+        // counts are the rows listed here; these kinds had more in the window than we list
+        more_than_listed: cut,
         changes,
         not_reported: NOT_REPORTED,
         methodology: 'https://agentcrush.xyz/methodology',

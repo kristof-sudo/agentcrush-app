@@ -258,7 +258,7 @@ Rankings use per-category multi-signal scoring:
 - **Developer**: GitHub stars, forks, follower counts, activity signals
 - **Tokenized**: market cap, liquidity, holder count, momentum
 - **Service**: adoption, protocol presence, activity, forks
-- **Model family**: HF downloads, LMArena scores, derivatives, citations
+- **Model family**: listed, no longer ranked (that ranking ended on 1 January 2027)
 
 Full methodology: [agentcrush.xyz/methodology](https://agentcrush.xyz/methodology)
 

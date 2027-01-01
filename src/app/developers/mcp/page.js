@@ -45,7 +45,7 @@ const CURL_METHODOLOGY = `curl -s https://agentcrush.xyz/api/mcp/v1 \\
     "method": "tools/call",
     "params": {
       "name": "get_methodology",
-      "arguments": { "category": "model_family" }
+      "arguments": { "category": "developer" }
     }
   }'`
 
@@ -53,7 +53,7 @@ const TOOLS = [
   {
     name: 'search_agents',
     description: 'Search AI agents by name or keyword. Returns matching agents with category, tier, and rank info. Use the structured filters object for constraints — future versions can add filter keys without breaking the API.',
-    args: `{ "query": "qwen", "filters": { "primary_category": "model_family", "evidence_ranked_only": true, "limit": 10 } }`,
+    args: `{ "query": "crewai", "filters": { "primary_category": "developer", "evidence_ranked_only": true, "limit": 10 } }`,
   },
   {
     name: 'get_agent_details',
@@ -78,7 +78,7 @@ const TOOLS = [
   {
     name: 'get_category_ranking',
     description: 'Full ranking for a specific category. Returns agents ordered by composite score with all sub-scores visible. Defaults to evidence-ranked only.',
-    args: `{ "category": "model_family", "evidence_ready_only": true, "limit": 50 }`,
+    args: `{ "category": "developer", "evidence_ready_only": true, "limit": 50 }`,
   },
   {
     name: 'get_methodology',
@@ -87,7 +87,7 @@ const TOOLS = [
   },
   {
     name: 'get_agent_trust',
-    description: 'Composite trust score (0–100) + classification (verified / provisional / unverified / low_trust) for a single agent. Combines confidence tier, evidence tier, ERC-8004 verified identity, and risk flags. Use for delegation decisions.',
+    description: 'Our verdict (proceed / caution / reject) with its reason, and a 0 to 100 score for how much public evidence we hold.',
     args: `{ "handle": "crewai" }`,
     highlight: true,
   },
@@ -124,7 +124,7 @@ const TOOLS = [
   },
 ]
 
-const CATEGORIES = ['model_family', 'tokenized', 'service', 'developer', 'mcp_server']
+const CATEGORIES = ['tokenized', 'service', 'developer', 'mcp_server']
 
 export default function McpDocsPage() {
   return (
@@ -228,7 +228,7 @@ export default function McpDocsPage() {
           ))}
         </div>
         <p className="text-[13px] text-[#7a8296]">
-          Each category has its own methodology version (model_family v1.4-with-deployment, tokenized v1.1-tokenized-tvl, service v1.1-service-forks, developer v2.d-measured-only, mcp_server v2.0-measured-only). Call <code className="text-[#eef0f5]">get_methodology(category)</code> to retrieve weights, signals, evidence-ready rule, and limitations.
+          Each category has its own methodology version (tokenized v1.1-tokenized-tvl, service v1.1-service-forks, developer v2.d-measured-only, mcp_server v2.0-measured-only). Call <code className="text-[#eef0f5]">get_methodology(category)</code> to retrieve weights, signals, evidence-ready rule, and limitations.
         </p>
       </section>
 

@@ -7,6 +7,7 @@
 import { startTestOf } from '../src/lib/start-tests.js'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { readFileSync, readdirSync } from 'node:fs'
 import { runAssistantTool } from '../src/lib/mcp/assistant.js'
 import { startMock } from './fixtures/mock-postgrest.mjs'
 
@@ -254,6 +255,29 @@ try {
         assert.equal(r.handle, 'tool-server', handle)
       }
     })
+    await test('the trust answer never disagrees with the verdict', async () => {
+      for (const handle of live ? ['crewai', 'aaif_goose_goose'] : ['good-agent', 'quiet-agent', 'new-agent', 'closed']) {
+        const [trust, check] = await Promise.all([fetch(`${base}/api/agent/${handle}/trust`).then((r) => r.json()), fetch(`${base}/api/trust/evaluate?handle=${handle}`).then((r) => r.json())])
+        assert.equal(trust.verdict, check.verdict, handle)
+        assert.equal(trust.delegation_hint, check.reason, handle)
+        assert.ok({ proceed: ['verified', 'provisional'], caution: ['unverified'], reject: ['low_trust'] }[trust.verdict].includes(trust.classification), `${handle}: ${trust.classification}`)
+      }
+    })
+
+    await test('an old duplicate gets the current entry in every answer about one agent', async () => {
+      const dir = new URL('../src/app/api/agent/[handle]/', import.meta.url)
+      for (const name of readdirSync(dir)) assert.match(readFileSync(new URL(`${name}/route.js`, dir), 'utf8'), /currentEntry\(|evaluateTrust\(/, `${name} answers for an archived entry`)
+      if (live) return
+      for (const name of ['llm-summary', 'trust', 'changes']) {
+        const answer = await (await fetch(`${base}/api/agent/old-tool-server/${name}`)).json()
+        assert.equal(answer.handle, 'tool-server', name)
+        assert.match(answer.note, /"old-tool-server" is an old duplicate/, name)
+        assert.ok(!/old duplicate/.test((await (await fetch(`${base}/api/agent/tool-server/${name}`)).json()).note ?? ''), name)
+      }
+      const missing = await (await fetch(`${base}/api/agent/tool-serve/llm-summary`)).json()
+      assert.ok(JSON.stringify(missing).includes('tool-server') && !JSON.stringify(missing).includes('old-tool-server'), 'suggestions leave out old duplicates')
+    })
+
     await test('an address on an archived copy points to the current entry; one without a current entry gets caution', async () => {
       const twin = (await call('verify_counterparty', { handle: 'https://twin.example.org' })).structuredContent
       assert.equal(twin.decision, null)

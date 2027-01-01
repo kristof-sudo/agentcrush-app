@@ -15,6 +15,58 @@ export const CORRECTIONS = [
     record: null,
   },
   {
+    id: 'model-family-ranking-2026',
+    title: 'We showed a months-old ranking of AI models as if it were current',
+    from: null,
+    found: '2026-12-26',
+    fixed: '2027-01-01',
+    wrong:
+      'The sources of our model family ranking stopped updating in mid-May 2026. We kept showing the ranking as current until 26 December, when we added the date of the data. One of our free answers also gave model families that we had no evidence on rank 7 and a score of 0. That reads like a bad result, but it only meant that we had not measured them.',
+    affected:
+      'The model family ranking on the website, in our free answers and in our MCP connector. It listed ten families: Qwen, Gemini, Mistral, DeepSeek, Llama and Cohere with a rank, and OpenAI, Grok, Claude and Hermes without enough evidence. Claude is made by Anthropic and does much of the work on AgentCrush, so we listed it next to its competitors.',
+    change:
+      'The ranking has ended. A model family is not an agent or tool that an AI can call, and those are what we check. Its addresses still answer and say why it ended.',
+    record: 'The entries and the older reports we wrote about this ranking are unchanged.',
+  },
+  {
+    id: 'ghost-index-old-rule-2026',
+    title: 'The Ghost Index said too many agents were active',
+    from: null,
+    found: '2026-12-26',
+    fixed: '2027-01-01',
+    wrong:
+      'The Ghost Index had its own rule. It also counted agents that carried an "active" label nobody updated, and it did not say how many agents we could not judge. When we corrected the activity status on 26 December, the index kept the old rule until this fix.',
+    affected:
+      'Every Ghost Index value we published, also in our weekly and monthly reports and three articles. One article said the agents had answered a test of their address. There was no such test. For 30 December it said 52% active. The corrected rule gives 38% active, 44% inactive and 18% unknown for that day.',
+    change:
+      'The index is now the share of our daily record that is active, with inactive and unknown next to it. Anyone can recount it from the public rows of that day. The corrected shares start on 27 December 2026.',
+    record: 'The old values are unchanged and marked v1.0. They are not comparable with v2.0.',
+  },
+  {
+    id: 'trust-score-contradiction-2026',
+    title: 'One of our answers advised against well-known projects without a reason',
+    from: null,
+    found: '2026-12-31',
+    fixed: '2027-01-01',
+    wrong:
+      'We gave two different answers about the same agent. For goose, our verdict said proceed, but the free answer at /api/agent/{handle}/trust said "low_trust" and "Recommend not delegating". That answer came from a score which mostly measures how much evidence we hold, so missing data read like a warning.',
+    affected: 'The answer at /api/agent/{handle}/trust and the tool get_agent_trust in our MCP connector. Our verdict, ranks and paid answers did not use this score.',
+    change: 'Both now give our verdict and its reason, and the label follows from the verdict. The score stays, described as what it is: how much public evidence we hold.',
+    record: null,
+  },
+  {
+    id: 'listed-twice-2026',
+    title: 'We listed the same project two or more times',
+    from: null,
+    found: '2026-12-28',
+    fixed: '2026-12-31',
+    wrong:
+      '17 projects had two entries on our list, mostly because we added them again after they had been renamed. Each took up two places in the ranking, and because entries of one repository share its stars, both stood too low. One more project, fff, had only archived entries and was missing from the ranking. On 28 December we corrected the names of our entries, and that made it worse: our daily job for new agents looked for projects under their old names and added 12 more copies on each of the next three mornings.',
+    affected: 'The overall rank of these projects. goose stood at 76 and is now at 35, pi went from 34 to 10. Agents below a second entry stood a little too low. Counts of agents from 29 to 31 December include up to 36 copies.',
+    change: 'Each of these projects now has one entry: the one with the longest daily record, or the one with the current name if both are equally long. The job asks GitHub for the current name before it adds a project.',
+    record: 'The values we published for past days are unchanged, so the copies stay in the records of the days they were listed.',
+  },
+  {
     id: 'token-price-unit-2026',
     title: 'We gave token prices that were far too high',
     from: null,
