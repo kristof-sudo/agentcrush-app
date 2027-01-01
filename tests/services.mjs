@@ -355,9 +355,9 @@ if (process.env.SERVICES_TEST_DB === '1') {
     assert.deepEqual(await row(), { name: 'maker-mcp', repository: 'github.com/maker-ai/maker-mcp', delisted_at: null })
     assert.equal(await go(), null, 'once a week')
     const seen = (await lookupService(db, { url: 'https://mcp.maker.example/mcp' })).services[0].listed
-    assert.deepEqual([seen.official_names, seen.named_by_maker_in, /Not in the official registry/.test(seen.note)], [[], ['github.com/maker-ai/maker-mcp'], true])
+    assert.deepEqual([seen.official_names, seen.named_in_repositories, /Not in the official registry/.test(seen.note)], [[], ['github.com/maker-ai/maker-mcp'], true])
     const both = (await lookupService(db, { url: 'https://both.example/mcp' })).services[0].listed
-    assert.deepEqual([both.official_names, both.named_by_maker_in, both.note], [['one/x', 'two/y'], ['github.com/maker-ai/maker-mcp'], undefined])
+    assert.deepEqual([both.official_names, both.named_in_repositories, both.note], [['one/x', 'two/y'], ['github.com/maker-ai/maker-mcp'], undefined])
     assert.equal((await lookupService(db, { name: 'github.com/maker-ai/maker-mcp' })).services.length, 0, 'not an official name')
     const { keepNamed } = await import('../runtime/services/makers.mjs')
     must(await db.from('service_registry').update({ last_listed_at: '2026-01-01' }).eq('service_key', 'mcp:mcp.maker.example/mcp'))
@@ -370,7 +370,7 @@ if (process.env.SERVICES_TEST_DB === '1') {
     asked.length = 0
     await go({ force: true })
     assert.equal(asked.length, 0, 'a catalogue is not asked')
-    assert.equal((await lookupService(db, { url: 'https://mcp.maker.example/mcp' })).services[0].listed.named_by_maker_in, undefined, 'no README has named it for four weeks')
+    assert.equal((await lookupService(db, { url: 'https://mcp.maker.example/mcp' })).services[0].listed.named_in_repositories, undefined, 'no README has named it for four weeks')
     must(await db.from('agents').delete().like('handle', 'maker-test-%'))
     github.close()
   }

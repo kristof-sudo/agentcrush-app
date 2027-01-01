@@ -134,6 +134,7 @@ export async function syncMakers(db, { write, force = false, only, api = 'https:
 
   const keys = [...named.keys()], known = new Set()
   for (let i = 0; i < keys.length; i += 50) for (const r of must(await db.from('service_registry').select('service_key').in('service_key', keys.slice(i, i + 50)))) known.add(r.service_key)
+  if (!write) for (const s of named.values()) if (known.has(s.service_key)) log(`[makers] known ${s.url} (${[...new Set(s.repos.map((r) => r.full))].join(', ')})`)
   const fresh = []
   const { skipped } = await runPolitely([...named.values()].filter((s) => !known.has(s.service_key)), async (s) => {
     const r = await check({ probe_urls: [s.url], transport: transportOf(s) })

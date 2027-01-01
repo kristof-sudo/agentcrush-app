@@ -36,7 +36,7 @@ export function describeService(s, days = [], names = [], makers = []) {
     connection: s.service_key.slice(s.kind.length + 1),
     website: s.website,
     repository: s.repository,
-    listed: { now: !s.delisted_at, first_seen_by_us: s.first_listed_at, official_names: names, ...(makers.length && { named_by_maker_in: makers, note: names.length ? undefined : 'Not in the official registry. The maker names this address in its own code repository.' }), ...(s.kind === 'x402' && s.stats ? { reported_by_x402_bazaar: { offers: s.stats.offers, calls_30d: s.stats.calls_30d, peak_payers_30d: s.stats.peak_payers_30d } } : {}) },
+    listed: { now: !s.delisted_at, first_seen_by_us: s.first_listed_at, official_names: names, ...(makers.length && { named_in_repositories: makers, note: names.length ? undefined : 'Not in the official registry. This address is named in a public code repository whose owner has a homepage or a name that fits the domain. That is no proof that the owner runs the server.' }), ...(s.kind === 'x402' && s.stats ? { reported_by_x402_bazaar: { offers: s.stats.offers, calls_30d: s.stats.calls_30d, peak_payers_30d: s.stats.peak_payers_30d } } : {}) },
     checked: s.last_checked_on
       ? {
           last_day: s.last_checked_on,
