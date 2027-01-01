@@ -5,7 +5,7 @@
  *
  * Unit tests always run. The integration suite runs only when OH_TEST_REST_URL and
  * OH_TEST_JWT_SECRET point at a DISPOSABLE PostgREST + Postgres with the migration
- * applied (never production). All integration rows use source 'fixture:bazaar' and
+ * applied (never production). All integration rows use a source 'fixture:bazaar:<nonce>' and
  * run keys prefixed 'FIXTURE:' so they can never be mistaken for observed history.
  */
 import test from 'node:test';
@@ -97,9 +97,11 @@ function makeRpc(role) {
   };
 }
 
-const SRC = 'fixture:bazaar';
 const scope = { endpoint: 'fixture://bazaar', page_limit: 1000, filters: {} };
 const NONCE = Date.now().toString(36);
+// One source per test run: the disappearance count is per source, so runs left by an
+// earlier invocation on the same disposable database must not be counted here.
+const SRC = `fixture:bazaar:${NONCE}`;
 const A = `https://fixture.test/${NONCE}/a`, B = `https://fixture.test/${NONCE}/b`, C = `https://fixture.test/${NONCE}/c`;
 
 async function runFixture(rpc, label, at, items, completeness = 'complete') {

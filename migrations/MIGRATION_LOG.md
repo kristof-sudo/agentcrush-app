@@ -9,13 +9,19 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2026-12-31: copies of renamed projects
+- `20261231_0900_copies_of_renamed_projects.sql`: archives the copies (`_2`, `_3`, `_4`) that our daily job for new agents
+  added from 29 December, because it looked for renamed projects under their old name. The job is corrected in the same
+  pull request and has to be on the server first. Runs after `20261228_1100_one_entry_per_project.sql`.
+  **STATUS: APPLIED 2026-12-31 13:31 UTC, after a full backup and a rehearsal on a full copy: 36 copies archived, checksum
+  of past days unchanged. The way back of the file before would now undo both.**
+
 ## 2026-12-28: one entry per project
 - `20261228_1100_one_entry_per_project.sql`: 18 projects have two entries for the same repository, mostly after a rename.
   Each keeps the entry with the most recorded days (with equally many: the one named after the current address), the
   other is archived. `dmtrkovalenko_fff` is listed again, because both of its entries were archived. Old values are in
-  `retired_duplicate_entries`. **STATUS: NOT APPLIED.** Apply after pull request 386 is live and after 31 December
-  13:00 UTC, with a full backup.
-  Rehearsed on a full copy on 28 December: no errors, past days identical, the way back works.
+  `retired_duplicate_entries`. **STATUS: APPLIED 2026-12-31 13:27 UTC, after a full
+  backup and two rehearsals on a full copy. Checksum of past days unchanged.**
 
 ## 2026-12-27: repository names follow the repository address
 - `20261227_1200_repository_names_from_address.sql`: 32 agents had an empty or wrong `github_full_name`, so the evidence

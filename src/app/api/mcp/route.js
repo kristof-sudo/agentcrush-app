@@ -192,6 +192,7 @@ async function searchAgents(args) {
   const { data: agents, error } = await supabase
     .from('agents')
     .select('handle, display_name, archetype, tier, ecosystem_layer')
+    .neq('tier', 'archived') // old copies, see currentEntry() in agent-address.js
     .or(`display_name.ilike.%${query}%,handle.ilike.%${query}%`)
     .order('github_stars_live', { ascending: false, nullsFirst: false })
     .limit(limit)

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { allRows, longestWaiting, weeklyPart } from '../runtime/scanner/signals/agents-due.mjs'
-import { currentAddress, mostLinkedRepository, pypiName, repositoryOf } from '../runtime/scanner/signals/repository-links.mjs'
+import { currentAddress, mostLinkedRepository, pypiName, repositoryOf, unlistedRepository } from '../runtime/scanner/signals/repository-links.mjs'
 
 const agent = (id, github_full_name = `o/${id}`) => ({ id, github_full_name })
 const reading = (agent_id, observed_at, github_full_name = `o/${agent_id}`) => ({ agent_id, observed_at, github_full_name })
@@ -44,6 +44,14 @@ assert.equal(await currentAddress('https://github.com/Old/Name/issues', 'New/Nam
 assert.equal(await currentAddress('https://github.com/fork/name', 'New/Name', ask), 'https://github.com/fork/name')
 assert.equal(await currentAddress('https://example.com', 'New/Name', ask), 'https://example.com')
 assert.equal(await currentAddress(null, 'New/Name', ask), null)
+
+// a project we list under its new name, or list twice, isn't added again under its old name
+const listed = new Set(['new/name'])
+assert.equal(await unlistedRepository('Old/Name', listed, ask), null)
+assert.equal(await unlistedRepository('New/Name', listed, () => assert.fail('no need to ask')), null)
+assert.equal(await unlistedRepository('gone/name', listed, ask), null)
+assert.equal(await unlistedRepository('fork/name', listed, ask), 'fork/name')
+await assert.rejects(unlistedRepository('a/b', listed, async () => { throw new Error('GitHub 403') }))
 
 // no job names an agent or a package it treats differently
 const dir = new URL('../runtime/scanner/signals/', import.meta.url)
