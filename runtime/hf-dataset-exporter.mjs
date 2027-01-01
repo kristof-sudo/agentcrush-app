@@ -111,7 +111,8 @@ export function agentToRecord(agent, snapshot, { deltas = true, now = Date.now()
     follower_count:   snapshot?.follower_count != null ? Number(snapshot.follower_count) : null,
     weekly_delta:     deltas && agent.weekly_delta != null ? Number(agent.weekly_delta) : null,
     identity_type:    agent.identity_type || null,
-    claim_status:     agent.claim_status || null,
+    // an open request is between the owner and us
+    claim_status:     agent.claim_status === 'verification_requested' ? 'unclaimed' : agent.claim_status || null,
     verified:         agent.verified ?? false,
     activity_status:  activity.state,
     last_signal_at:   activity.last_signal_at,
@@ -192,11 +193,11 @@ AI agents and agent tools tracked by [agentcrush.xyz](https://agentcrush.xyz), e
 | \`rank\` | int | Overall rank by \`score\`, across all categories. Empty = not ranked, which means unknown, not bad |
 | \`weekly_delta\` | int | Change of rank in 7 days. Empty = not computed on that day |
 | \`github_stars\` | int | GitHub stars of its repository, where we know one |
-| \`follower_count\` | int | Not collected at the moment, so a value can be old |
+| \`follower_count\` | int | Empty: not collected at the moment |
 | \`identity_type\` | string | What kind of entry it is, such as agent, framework or tool |
 | \`claim_status\` | string | Whether the owner has claimed the profile |
 | \`verified\` | bool | True only when the owner has proven control of the profile |
-| \`activity_status\` | string | \`active\`, \`inactive\` or \`unknown\`, see below |
+| \`activity_status\` | string | \`active\`, \`inactive\` or \`unknown\`, as of the export, see below |
 | \`last_signal_at\` | timestamp | The newest dated public signal we hold, such as a code push |
 | \`website_url\`, \`github_url\`, \`x_handle\`, \`hf_author\` | string | Public links and names, where we know them |
 | \`profile_url\` | string | Its page on agentcrush.xyz |

@@ -21,4 +21,5 @@ assert.equal(record({ github_pushed_at: '2027-01-01T00:00:00Z' }).activity_statu
 assert.equal(record({ github_pushed_at: '2026-10-01T00:00:00Z' }).activity_status, 'inactive')
 assert.equal(record().activity_status, 'unknown')
 assert.deepEqual([record().weekly_delta, record({}, { deltas: false }).weekly_delta], [0, null])
+assert.equal(record({ claim_status: 'verification_requested' }).claim_status, 'unclaimed')
 console.log('hf dataset: all passed')
