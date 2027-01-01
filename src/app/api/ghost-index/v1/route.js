@@ -1,14 +1,12 @@
 /**
  * GET /api/ghost-index/v1
  *
- * Returns the AgentCrush Ghost Index — the % of indexed AI agents showing
- * signs of life (active status or recent event in last 30 days).
- *
- * "The agent economy is X% alive."
+ * Returns the AgentCrush Ghost Index: the share of the agents in our daily record
+ * that are active, inactive or unknown. Rule: src/lib/activity.js.
  *
  * Query params:
  *   ?history=N   — include last N days of daily snapshots (default 30, max 365)
- *   ?live=true   — compute from DB in real time instead of last stored snapshot
+ *   ?live=true   — work it out from the newest daily record instead of the last stored day
  *
  * x402 pricing: FREE — this endpoint is intentionally open to maximize citation.
  * See /api/trust/evaluate for premium endpoints.
@@ -18,6 +16,7 @@
 
 import { createClient } from '@/lib/supabase-client'
 import { trackHit } from '@/lib/telemetry'
+import { DEFINITION, GHOST_INDEX_COLUMNS, VERSION_NOTE, readDay, weekChange } from '@/lib/ghost-index'
 
 export const runtime = 'nodejs'
 
@@ -41,13 +40,13 @@ export async function OPTIONS() {
 // Shares only: this endpoint does not publish how many agents are tracked.
 const pct = (part, whole) => (whole > 0 && part != null ? Math.round((part / whole) * 1000) / 10 : null)
 const shares = (breakdown) => Object.fromEntries(
-  Object.entries(breakdown ?? {}).map(([category, c]) => [category, { liveness: c.liveness }])
+  Object.entries(breakdown ?? {}).map(([category, c]) => [category, { liveness: c.liveness, inactive: c.inactive ?? null, unknown: c.unknown ?? null }])
 )
 
 export async function GET(req) {
   trackHit('/api/ghost-index/v1', req, 'free_200')
   const { searchParams } = new URL(req.url)
-  const historyDays = Math.min(parseInt(searchParams.get('history') || '30', 10), 365)
+  const historyDays = Math.min(Math.max(parseInt(searchParams.get('history'), 10) || 30, 1), 365)
   const live = searchParams.get('live') === 'true'
 
   const supabase = db()
@@ -75,54 +74,43 @@ export async function GET(req) {
       current = data
     }
 
-    // History
-    const { data: history } = await supabase
+    // History. At least 8 days, so that the change against a week ago can be worked out.
+    const { data: rows } = await supabase
       .from('ghost_index_daily')
-      .select('snapshot_date, liveness_score')
+      .select(GHOST_INDEX_COLUMNS)
       .order('snapshot_date', { ascending: false })
-      .limit(historyDays)
-
-    // Compute delta vs 7 days ago
-    const weekAgo = history?.find((_, i) => i >= 7)
-    const delta7d = weekAgo
-      ? Number((current.liveness_score - weekAgo.liveness_score).toFixed(1))
-      : null
-
-    const liveness = Number(current.liveness_score)
-    const sentiment =
-      liveness < 10  ? 'graveyard' :
-      liveness < 25  ? 'haunted'   :
-      liveness < 50  ? 'struggling':
-      liveness < 75  ? 'active'    :
-                       'thriving'
+      .limit(Math.max(historyDays, 8))
+    const history = (rows || []).map(readDay)
+    const today = readDay(current)
 
     const payload = {
       ghost_index: {
-        liveness_score:       liveness,
-        sentiment,
-        delta_7d:             delta7d,
+        date:                 today.date,
+        liveness_score:       today.liveness_score,
+        active_pct:           today.active_pct,
+        inactive_pct:         today.inactive_pct,
+        unknown_pct:          today.unknown_pct,
+        delta_7d:             weekChange(today, history),
         category_breakdown:   shares(current.category_breakdown),
         evidence_ranked_pct:  pct(current.evidence_ranked, current.total_agents),
         computed_at:          current.computed_at ?? current.snapshot_date,
-        methodology_version:  current.methodology_version ?? 'v1.0',
+        methodology_version:  today.methodology_version,
       },
       definition: {
-        alive: 'activity_status = "active" OR last_event_at within last 30 days',
-        ghost: 'all other indexed agents — no observable activity signal',
-        note:  'AgentCrush indexes agents from GitHub, Virtuals, Agentverse, ERC-8004, and direct submissions. Liveness is a lower-bound estimate — absence of signal ≠ confirmed dormant.',
+        ...DEFINITION,
+        liveness_score: 'The same as active_pct since v2.0.',
+        note: VERSION_NOTE,
+        verify: today.methodology_version === 'v1.0' ? null : `The shares can be recomputed from https://agentcrush.xyz/api/verify/rows?date=${today.date} (is_alive: true = active, false = inactive, null = unknown).`,
       },
-      history: (history || []).map(r => ({
-        date:            r.snapshot_date,
-        liveness_score:  Number(r.liveness_score),
-      })),
+      history: history.slice(0, historyDays),
       methodology_url: 'https://agentcrush.xyz/methodology#ghost-index',
       source_url:      'https://agentcrush.xyz/ghost-index',
       _attribution: {
         index:      'AgentCrush Ghost Index',
-        version:    '1.0',
+        version:    today.methodology_version,
         produced_by:'https://agentcrush.xyz',
         license:    'CC-BY-4.0',
-        cite_as:    `AgentCrush Ghost Index v1.0 — liveness_score: ${liveness}% as of ${current.computed_at ?? current.snapshot_date}`,
+        cite_as:    `AgentCrush Ghost Index ${today.methodology_version}: ${today.liveness_score}% active on ${today.date}`,
       },
     }
 
@@ -134,7 +122,7 @@ export async function GET(req) {
     })
   } catch (err) {
     return Response.json(
-      { error: err.message, hint: 'Ghost Index table may not be migrated yet. Apply migrations/20260607_1400_ghost_index.sql.' },
+      { error: err.message },
       { status: 500, headers: CORS }
     )
   }

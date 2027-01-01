@@ -1,4 +1,5 @@
 import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
+import { DEFINITION, VERSION_NOTE } from '@/lib/ghost-index'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
 import { RULES_TEXT, DEVELOPER_LIMITATIONS } from '@/lib/scoringRules'
@@ -427,37 +428,24 @@ export default async function MethodologyHubPage() {
         </p>
       </section>
 
-      {/* Ghost Index ingestion coverage */}
-      <section id="ingestion-coverage" className="mb-10 scroll-mt-24">
-        <h2 className="text-[17px] font-medium text-[#eef0f5] mb-3">Ghost Index ingestion coverage</h2>
+      {/* Ghost Index */}
+      <section id="ghost-index" className="mb-10 scroll-mt-24">
+        <h2 id="ingestion-coverage" className="text-[17px] font-medium text-[#eef0f5] mb-3 scroll-mt-24">Ghost Index (v2.0)</h2>
         <p className="text-[15px] text-[#a3a9b8] leading-relaxed mb-4">
-          The <Link href="/ghost-index" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">Ghost Index</Link> counts an agent as &ldquo;alive&rdquo; when{' '}
-          <span className="font-mono text-[#a3a9b8]">activity_status = &lsquo;active&rsquo;</span> or{' '}
-          <span className="font-mono text-[#a3a9b8]">last_event_at</span> is within 30 days. Whether that signal exists depends on whether a worker writes to it for that category. v1.0 wires activity ingestion for some categories, not others — and we surface that gap honestly instead of reporting 0% for categories we&apos;re not actually measuring.
+          The <Link href="/ghost-index" className="text-[#a3a9b8] underline underline-offset-2">Ghost Index</Link> is the share of the agents in our daily record that are active. Inactive and unknown are given separately, and the three add up to 100%.
         </p>
-        <div className="rounded-xl border border-white/[0.08] bg-[#11141c] overflow-hidden">
-          <div className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-2.5 border-b border-white/[0.08] text-[12px] font-mono text-[#7a8296]">
-            <span>Category</span>
-            <span className="text-right">Ingestion source</span>
-            <span className="text-right">Status</span>
-          </div>
-          {[
-            { cat: 'Developer',      src: 'GitHub push events, repo snapshots',  status: 'live'    },
-            { cat: 'Model Families', src: 'Big-10 seed (manual) + nightly snapshots', status: 'live'    },
-            { cat: 'MCP Servers',    src: 'Seed + registry crawl (planned weekly)',  status: 'live'    },
-            { cat: 'Service',        src: 'A2A ecosystem crawl — worker pending',     status: 'pending' },
-            { cat: 'Tokenized',      src: 'Virtuals on-chain — worker pending',       status: 'pending' },
-          ].map(({ cat, src, status }) => (
-            <div key={cat} className="grid grid-cols-[1fr_auto_auto] gap-4 px-4 py-3 items-center border-b border-white/[0.08] last:border-b-0">
-              <span className="text-[15px] font-medium text-[#eef0f5]">{cat}</span>
-              <span className="text-[13px] text-[#7a8296] text-right">{src}</span>
-              <span className={`text-[10px] font-mono font-medium tracking-wider rounded px-1.5 py-0.5 border ${ status === 'live' ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' : 'border-amber-400/40 bg-amber-400/10 text-amber-300' }`}>{status.toUpperCase()}</span>
+        <dl className="rounded-xl border border-white/[0.08] bg-[#11141c] overflow-hidden">
+          {['active', 'inactive', 'unknown'].map((key) => (
+            <div key={key} className="grid gap-1 px-4 py-3 border-b border-white/[0.08] last:border-b-0 sm:grid-cols-[120px_1fr]">
+              <dt className="text-[15px] font-medium capitalize text-[#eef0f5]">{key}</dt>
+              <dd className="text-[15px] text-[#a3a9b8]">{DEFINITION[key]}</dd>
             </div>
           ))}
-        </div>
-        <p className="text-[13px] text-[#7a8296] mt-3 leading-relaxed">
-          For pending categories the index correctly shows the agents as indexed-but-no-activity-signal — surfaced on <Link href="/ghost-index" className="text-[#a3a9b8] hover:text-[#a3a9b8]">/ghost-index</Link> as <span className="font-mono text-[#a3a9b8]">pending</span> rather than 0%. The aggregate headline liveness number includes all categories: it&apos;s a lower bound, and will rise as ingestion coverage grows.
+        </dl>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mt-4">
+          Almost all signals are code pushes, so an agent without a public code repository is usually unknown. Anyone can recompute the shares from the rows at <span className="font-mono text-[13px]">/api/verify/rows?date=YYYY-MM-DD</span>.
         </p>
+        <p className="text-[15px] text-[#a3a9b8] leading-relaxed mt-4">{VERSION_NOTE}</p>
       </section>
 
       {/* Per-category methodology cards */}

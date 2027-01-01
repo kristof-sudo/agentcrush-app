@@ -9,6 +9,16 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2027-01-01: the Ghost Index reads the daily record
+- `20270101_1400_ghost_index_from_record.sql`: `ghost_index_live` now gives the active, inactive and unknown shares of the
+  newest daily record instead of its own rule, and `ghost_index_daily` stores them in three new columns, filled from
+  27 December. Published values of past days are not touched. **STATUS: NOT APPLIED.**
+
+## 2026-12-31: changes of tools and paid services
+- `20261228_0900_service_changes.sql`: table `service_prices` (one row per change of price or wallet), and the columns
+  `gone_at` and `no_post_since` in `service_registry`. **STATUS: APPLIED 2026-12-31, after a backup of the service
+  tables. First filled by the run of 1 January.**
+
 ## 2026-12-31: copies of renamed projects
 - `20261231_0900_copies_of_renamed_projects.sql`: archives the copies (`_2`, `_3`, `_4`) that our daily job for new agents
   added from 29 December, because it looked for renamed projects under their old name. The job is corrected in the same
