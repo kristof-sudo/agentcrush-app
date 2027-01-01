@@ -180,8 +180,8 @@ export async function GET() {
       '/api/agent/{handle}/trust': {
         get: {
           tags: ['trust'],
-          summary: 'Composite trust score (free)',
-          description: 'Trust score 0-100 with a classification, for delegation decisions.',
+          summary: 'Verdict and evidence score (free)',
+          description: 'Our verdict (proceed / caution / reject) with its reason, a classification that follows from it (verified / provisional / unverified / low_trust), and a 0-100 score for how much public evidence we hold. A low score mostly means missing evidence, not a bad agent.',
           operationId: 'getAgentTrust',
           parameters: [
             { name: 'handle', in: 'path', required: true, schema: { type: 'string' }, example: 'crewai' },
@@ -355,7 +355,7 @@ export async function GET() {
         get: {
           tags: ['discovery'],
           summary: 'What changed today - daily index diff (free)',
-          description: 'Rank movers, new agents, tier promotions, deaths. RSS at /changes.xml.',
+          description: 'Rank movers, new agents, tier promotions, deaths. The 25 biggest moves each way and up to 200 of each other kind; more_than_listed names the kinds with more. RSS at /changes.xml.',
           operationId: 'getChanges',
           parameters: [{ name: 'days', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 7, default: 1 } }],
           responses: { '200': { description: 'Grouped changes + counts' } },

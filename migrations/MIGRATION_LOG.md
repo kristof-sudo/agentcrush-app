@@ -310,3 +310,6 @@ Older historical DB changes existed before this process was formalized and may n
 ### 2026-03-18
 - Migration discipline established
 - From this date forward, new DB changes must be versioned in `migrations/`
+
+### 2027-01-01
+- `20261231_1100_api_role_rights.sql` applied at 09:00 UTC. Reading unchanged for the public roles, writing closed. The grants from before are saved on the server; restoring them is the way back.

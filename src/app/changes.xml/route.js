@@ -4,7 +4,7 @@
  */
 
 import { createClient } from '@/lib/supabase-client'
-import { reportedOnly } from '@/lib/changes'
+import { changesByType } from '@/lib/changes'
 
 export const runtime = 'nodejs'
 export const revalidate = 3600
@@ -47,12 +47,10 @@ export async function GET() {
   if (sbUrl && sbKey) {
     try {
       const supabase = createClient(sbUrl, sbKey)
-      const { data } = await reportedOnly(supabase
+      const read = await changesByType(() => supabase
         .from('changes_today_v1')
-        .select('change_type, handle, display_name, detail, primary_category, happened_at'))
-        .order('happened_at', { ascending: false })
-        .limit(100)
-      rows = data || []
+        .select('change_type, handle, display_name, detail, primary_category, happened_at'), Object.keys(LABEL), { limit: 50 })
+      rows = Object.values(read.rows).flat().sort((a, b) => new Date(b.happened_at) - new Date(a.happened_at))
     } catch {
       /* feed renders empty if the view is absent */
     }

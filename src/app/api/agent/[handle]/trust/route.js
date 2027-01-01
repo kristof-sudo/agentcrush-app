@@ -1,12 +1,13 @@
 /**
  * GET /api/agent/[handle]/trust
  *
- * Single-call composite trust score (0-100) + classification.
+ * One call: our verdict (proceed / caution / reject, src/lib/verdict.js) with its reason, a classification that
+ * follows from it, and a score (0-100) for how much public evidence we hold.
  * Designed for one common scenario: another agent is about to delegate to this
  * agent and needs to decide whether to trust the call. One HTTP GET, no auth,
  * 60-second cache, deterministic output.
  *
- * The trust score blends signals AgentCrush already has:
+ * The score blends signals AgentCrush already has:
  *   • confidence_tier from the per-category scoring view (signal coverage)
  *   • tier (evidence_ranked / indexed / archived)
  *   • ERC-8004 verified identity
@@ -18,6 +19,7 @@
 
 import { currentEntry, currentEntryNote } from '@/lib/agent-address'
 import { createClient } from '@/lib/supabase-client'
+import { evaluateTrust } from '@/lib/trustEval'
 import { apiOk, apiError, apiBadRequest, apiNotFound, corsPreflight } from '@/lib/api-response'
 
 export const dynamic = 'force-dynamic'
@@ -39,6 +41,15 @@ const CONFIDENCE_BASE = { high: 80, medium: 60, low: 40, provisional: 20 }
 const TIER_ADJUST = { evidence_ranked: +10, indexed: 0, virtuals_economic: 0, agentverse_service: 0, archived: -25 }
 
 const COLUMNS = 'id, handle, display_name, tier, primary_category, secondary_categories, identity_status, verified, github_url, website_url, virtuals_id, agentverse_id'
+
+/** Until 31 December 2026 this came from the score alone, so a well-known project we had little data on read "low_trust". */
+const CLASSES = {
+  verified: 'verdict proceed and a score of 80 or more',
+  provisional: 'verdict proceed and a score below 80',
+  unverified: 'verdict caution',
+  low_trust: 'verdict reject',
+}
+const classOf = (verdict, score) => (verdict === 'proceed' ? (score >= 80 ? 'verified' : 'provisional') : verdict === 'reject' ? 'low_trust' : 'unverified')
 
 export async function OPTIONS() { return corsPreflight() }
 
@@ -154,12 +165,10 @@ export async function GET(req, { params }) {
     // Clamp
     score = Math.max(0, Math.min(100, score))
 
-    // Classification
-    let classification
-    if (score >= 80) classification = 'verified'
-    else if (score >= 60) classification = 'provisional'
-    else if (score >= 40) classification = 'unverified'
-    else classification = 'low_trust'
+    // The score only says how much evidence we hold. Whether to go ahead is the verdict, from the same rule as everywhere.
+    const { status, body: evaluated } = await evaluateTrust({ handle: agent.handle })
+    if (status !== 200) throw new Error('no verdict')
+    const classification = classOf(evaluated.verdict, score)
 
     const profileUrl = `https://agentcrush.xyz/agent/${encodeURIComponent(agent.handle)}`
 
@@ -171,7 +180,9 @@ export async function GET(req, { params }) {
       profile_url: profileUrl,
       trust_score: score,
       classification,
-      classification_thresholds: { verified: '>=80', provisional: '60-79', unverified: '40-59', low_trust: '<40' },
+      classification_thresholds: CLASSES,
+      verdict: evaluated.verdict,
+      reason_codes: evaluated.reason_codes,
       factors: {
         confidence_by_category: confidenceByCategory,
         best_confidence: bestConfidence,
@@ -182,16 +193,9 @@ export async function GET(req, { params }) {
         surfaces,
       },
       score_breakdown: breakdown,
-      delegation_hint:
-        score >= 80
-          ? 'Strong public evidence. It does not show that the agent works or is safe, so check that yourself before you delegate.'
-          : score >= 60
-          ? 'Provisional trust — significant signal coverage but some gaps. Verify capabilities + recent activity before high-stakes delegation.'
-          : score >= 40
-          ? 'Unverified — limited signal. Use only with explicit user confirmation or for low-stakes calls.'
-          : 'Low trust — insufficient evidence or active risk flags. Recommend not delegating.',
+      delegation_hint: evaluated.reason,
       limitations: [
-        'AgentCrush trust score reflects indexed public evidence at the time of query.',
+        'The trust score says how much public evidence we hold, not how good the agent is. A low score mostly means missing evidence. Use verdict to decide.',
         'No warranty — operators of downstream agents are responsible for runtime validation.',
         'Score formula evolves; track methodology_url for changelog.',
       ],

@@ -13,7 +13,7 @@ const MCP_TOOLS = [
   { group: 'Before you hire or pay', tools: [
     ['verify_counterparty', 'Should my agent deal with this counterparty right now? Proceed, caution or reject, with reasons.'],
     ['find_agents', 'Which agents match this job? Top candidates with activity and trust.'],
-    ['get_agent_trust', 'One trust score from 0 to 100 with a classification, for delegation decisions.'],
+    ['get_agent_trust', 'Our verdict with its reason, and a score from 0 to 100 for how much public evidence we hold.'],
   ] },
   { group: 'One agent', tools: [
     ['search_agents', 'Find agents by name or keyword.'],

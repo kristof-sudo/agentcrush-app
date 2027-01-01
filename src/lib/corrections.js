@@ -17,6 +17,18 @@ export const CORRECTIONS = [
     record: 'The old values are unchanged and marked v1.0. They are not comparable with v2.0.',
   },
   {
+    id: 'trust-score-contradiction-2026',
+    title: 'One of our answers advised against well-known projects without a reason',
+    from: null,
+    found: '2026-12-31',
+    fixed: '2027-01-01',
+    wrong:
+      'We gave two different answers about the same agent. For goose, our verdict said proceed, but the free answer at /api/agent/{handle}/trust said "low_trust" and "Recommend not delegating". That answer came from a score which mostly measures how much evidence we hold, so missing data read like a warning.',
+    affected: 'The answer at /api/agent/{handle}/trust and the tool get_agent_trust in our MCP connector. Our verdict, ranks and paid answers did not use this score.',
+    change: 'Both now give our verdict and its reason, and the label follows from the verdict. The score stays, described as what it is: how much public evidence we hold.',
+    record: null,
+  },
+  {
     id: 'listed-twice-2026',
     title: 'We listed the same project two or more times',
     from: null,
