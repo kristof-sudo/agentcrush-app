@@ -40,7 +40,7 @@ assert.deepEqual(addressesIn(`[add](https://mcp.maker.example/mcp/?key=YOUR_API_
   https://{team}.maker.example/mcp https://maker.example/mcp/$ID https://maker.example/mcp/YOUR-WORKSPACE-ID https://maker.example/mcp/logo.png https://mcp.maker.example/.well-known/mcp https://maker.example/pricing`).map((s) => s.url), ['https://mcp.maker.example/mcp', 'https://api.maker.example/v1/sse'])
 {
   const own = ownDomains(new Map([['maker-ai', ['https://pypi.example/p/maker', 'https://mcp-use.com']], ['other', ['https://www.othersite.example/en', 'https://pypi.example/p/o']], ['third', ['pypi.example']]]))
-  assert.deepEqual([['maker-ai', 'mcp.maker.example'], ['other', 'mcp.othersite.example'], ['other', 'mcp.maker.example'], ['other', 'pypi.example'], ['maker-ai', 'calm-river-4x2ab.run.mcp-use.com']].map(([o, h]) => own(o, h)), [true, true, false, false, false])
+  assert.deepEqual([['maker-ai', 'mcp.maker.example'], ['other', 'mcp.othersite.example'], ['other', 'mcp.maker.example'], ['other', 'pypi.example'], ['maker-ai', 'calm-river-4x2ab.run.mcp-use.com'], ['stripe-labs', 'mcp.stripe.com']].map(([o, h]) => own(o, h)), [true, true, false, false, false, false])
 }
 assert.deepEqual([{ state: S.working, http_status: 200 }, { state: S.login, http_status: 401 }, { state: S.login, http_status: 403 }, { state: S.answers, http_status: 200 }].map(isToolServer), [true, true, false, false])
 
@@ -338,8 +338,9 @@ if (process.env.SERVICES_TEST_DB === '1') {
     const github = http.createServer((q, s) => {
       const path = q.url.split('?')[0]
       if (broken) { s.statusCode = 403; return s.end() }
-      if (path === '/users/maker-ai/repos') return s.end(JSON.stringify([repo('sdk'), repo('maker-mcp', { homepage: 'https://both.example' }), repo('mcp-fork', { fork: true }), repo('website')]))
+      if (path === '/users/maker-ai/repos') return s.end(JSON.stringify([repo('sdk'), repo('maker-mcp', { homepage: 'https://both.example' }), repo('mcpfs'), repo('mcp-fork', { fork: true }), repo('website')]))
       if (path === '/Maker-AI/maker-mcp/main/README.md') return s.end(readme)
+      if (path === '/Maker-AI/mcpfs/main/README.md') return s.end('https://help.both.example/mcp')
       s.statusCode = 404; s.end()
     })
     await new Promise((ok) => github.listen(0, '127.0.0.1', ok))
@@ -351,8 +352,9 @@ if (process.env.SERVICES_TEST_DB === '1') {
     assert.equal(await row(), undefined, 'a dry run saves nothing')
     asked.length = 0
     await go()
-    assert.deepEqual(asked.sort(), ['https://docs.maker.example/mcp', 'https://mcp.maker.example/mcp'], 'no stranger, and nothing that is already on the list')
+    assert.deepEqual(asked.sort(), ['https://docs.maker.example/mcp', 'https://help.both.example/mcp', 'https://mcp.maker.example/mcp'], 'no stranger, and nothing that is already on the list')
     assert.deepEqual(await row(), { name: 'maker-mcp', repository: 'github.com/maker-ai/maker-mcp', delisted_at: null })
+    assert.deepEqual(must(await db.from('service_registry').select('name, description, repository').eq('host', 'help.both.example')), [{ name: 'help.both.example/mcp', description: null, repository: null }], 'a repository that only mentions it')
     assert.equal(await go(), null, 'once a week')
     const seen = (await lookupService(db, { url: 'https://mcp.maker.example/mcp' })).services[0].listed
     assert.deepEqual([seen.official_names, seen.named_in_repositories, /Not in the official registry/.test(seen.note)], [[], ['github.com/maker-ai/maker-mcp'], true])

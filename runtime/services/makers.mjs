@@ -40,8 +40,8 @@ export function addressesIn(text) {
   return [...found.values()]
 }
 
-/** "tavily-ai" -> "tavily", to compare with the name of a domain. */
-const plain = (name) => name.toLowerCase().replace(/[-_.](ai|dev|inc|io|labs?|hq|app|com|org|team|so)$/, '').replace(/[^a-z0-9]/g, '')
+/** "tavily-ai" -> "tavily", to compare with the name of a domain. "-labs" and "-team" stay: anyone may call themselves that. */
+const plain = (name) => name.toLowerCase().replace(/[-_.](ai|dev|inc|io|hq|app|com|so)$/, '').replace(/[^a-z0-9]/g, '')
 
 /**
  * The domains that belong to each maker: those of its homepages on GitHub and in our index, unless more than two
@@ -132,24 +132,28 @@ export async function syncMakers(db, { write, force = false, only, api = 'https:
     }
   })
 
+  for (const s of named.values()) s.repos.sort((a, b) => (a.full < b.full ? -1 : a.full > b.full ? 1 : 0)) // READMEs arrive in any order
+  const repoNames = (s) => [...new Set(s.repos.map((r) => r.full))].join(', ')
   const keys = [...named.keys()], known = new Set()
   for (let i = 0; i < keys.length; i += 50) for (const r of must(await db.from('service_registry').select('service_key').in('service_key', keys.slice(i, i + 50)))) known.add(r.service_key)
-  if (!write) for (const s of named.values()) if (known.has(s.service_key)) log(`[makers] known ${s.url} (${[...new Set(s.repos.map((r) => r.full))].join(', ')})`)
+  if (!write) for (const s of named.values()) if (known.has(s.service_key)) log(`[makers] known ${s.url} (${repoNames(s)})`)
   const fresh = []
   const { skipped } = await runPolitely([...named.values()].filter((s) => !known.has(s.service_key)), async (s) => {
     const r = await check({ probe_urls: [s.url], transport: transportOf(s) })
     if (isToolServer(r)) fresh.push(s)
-    if (!write) log(`[makers] ${isToolServer(r) ? 'NEW ' : 'no  '} ${s.url} state ${r.state} ${r.http_status ?? ''} (${s.repos[0].full})`)
+    if (!write) log(`[makers] ${isToolServer(r) ? 'NEW ' : 'no  '} ${s.url} state ${r.state} ${r.http_status ?? ''} (${repoNames(s)})`)
   }, { concurrency: 16, gapMs, perProvider: 40 })
   log(`[makers] ${tracked.size} makers (${failed} not read), ${repos.length} repositories, ${named.size} addresses on their own domains: ${known.size} known, ${fresh.length} new, ${named.size - known.size - fresh.length - skipped} not tool servers, ${skipped} not asked`)
   if (!write) return { known, fresh }
 
   const now = new Date().toISOString()
   const rows = fresh.map((s) => {
-    const r = s.repos.find((x) => /mcp/i.test(x.name)) || s.repos[0]
+    // A repository that only mentions the server must not lend it its name: OpenAI's "mcpfs" names its documentation server.
+    const label = providerOf(s.host).split('.')[0].replace(/-/g, '')
+    const r = s.repos.find((x) => /mcp/i.test(x.name) && x.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(label))
     return {
-      service_key: s.service_key, kind: 'mcp', address: s.address, host: s.host, name: clip(r.name, 200), description: clip(r.about, 500),
-      website: clip(r.home, 500), repository: normalizeAddress(`https://github.com/${r.full}`), probe_urls: [s.url],
+      service_key: s.service_key, kind: 'mcp', address: s.address, host: s.host, name: clip(r?.name, 200) || s.address, description: clip(r?.about, 500),
+      website: clip(r?.home, 500), repository: r ? normalizeAddress(`https://github.com/${r.full}`) : null, probe_urls: [s.url],
       transport: transportOf(s), stats: null, last_listed_at: now, delisted_at: null,
     }
   })
