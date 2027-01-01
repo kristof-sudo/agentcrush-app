@@ -37,7 +37,7 @@ assert.deepEqual([offers[0].stats.offers, offers[0].stats.peak_payers_30d, offer
 
 // ── tool servers that makers name in their own repositories ──
 assert.deepEqual(addressesIn(`[add](https://mcp.maker.example/mcp/?key=<your-key>), \`https://api.maker.example/v1/sse\`, **https://mcp.maker.example/mcp**
-  https://{team}.maker.example/mcp https://maker.example/mcp/$ID https://maker.example/mcp/logo.png https://mcp.maker.example/.well-known/mcp https://maker.example/pricing`).map((s) => s.url), ['https://mcp.maker.example/mcp', 'https://api.maker.example/v1/sse'])
+  https://{team}.maker.example/mcp https://maker.example/mcp/$ID https://maker.example/mcp/YOUR-WORKSPACE-ID https://calm-river-4x2ab.maker.example/mcp https://maker.example/mcp/logo.png https://mcp.maker.example/.well-known/mcp https://maker.example/pricing`).map((s) => s.url), ['https://mcp.maker.example/mcp', 'https://api.maker.example/v1/sse'])
 {
   const own = ownDomains(new Map([['maker-ai', ['https://pypi.example/p/maker']], ['other', ['https://www.othersite.example/en', 'https://pypi.example/p/o']], ['third', ['pypi.example']]]))
   assert.deepEqual([['maker-ai', 'mcp.maker.example'], ['other', 'mcp.othersite.example'], ['other', 'mcp.maker.example'], ['other', 'pypi.example']].map(([o, h]) => own(o, h)), [true, true, false, false])
@@ -365,9 +365,11 @@ if (process.env.SERVICES_TEST_DB === '1') {
     assert(Date.parse(must(await db.from('service_registry').select('last_listed_at').eq('service_key', 'mcp:mcp.maker.example/mcp'))[0].last_listed_at) > Date.now() - 60000)
     broken = true
     await assert.rejects(go({ force: true }), /could not be read: nothing changed/)
-    broken = false; readme = ''
+    broken = false; readme = Array.from({ length: 31 }, (_, i) => `https://maker.example/mcp/${i}`).join(' ')
     must(await db.from('service_listings').update({ last_listed_at: '2026-01-01' }).eq('source', 'maker-repository'))
+    asked.length = 0
     await go({ force: true })
+    assert.equal(asked.length, 0, 'a catalogue is not asked')
     assert.equal((await lookupService(db, { url: 'https://mcp.maker.example/mcp' })).services[0].listed.named_by_maker_in, undefined, 'no README has named it for four weeks')
     must(await db.from('agents').delete().like('handle', 'maker-test-%'))
     github.close()

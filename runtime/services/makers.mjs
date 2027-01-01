@@ -21,6 +21,7 @@ import { probeMcp } from './probes.mjs'
 
 export const SOURCE = 'maker-repository'
 const DAY = 86400000
+const MAX_IN_README = 30 // more than this is a catalogue with a page per tool, not a list of servers
 const clip = (s, n) => (typeof s === 'string' && s.trim() ? s.replace(/\u0000/g, '').trim().slice(0, n) : null)
 const hostOf = (url) => { try { return new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname.toLowerCase() } catch { return null } }
 
@@ -32,6 +33,8 @@ export function addressesIn(text) {
     try { u = new URL(raw.split(/[?#]/)[0].replace(/[.:;*_]+$/, '')) } catch { continue }
     if (!/^mcp\.|[.-]mcp\.|^mcp-/.test(u.hostname) && !/\/(mcp|sse)(\/|$)/.test(u.pathname)) continue
     if (/\.\w{2,4}$|\/\.well-known\//.test(u.pathname)) continue // pictures, pages, cards
+    if (/YOUR|(^|[/.])[A-Z]+[-_][A-Z_-]+/.test(raw)) continue // .../YOUR-WORKSPACE-UUID
+    if (/^[a-z]+-[a-z]+-(?=[a-z]*\d)[a-z0-9]{4,}\./.test(u.hostname)) continue // yellow-shadow-21833.run.example: a generated name, mostly a demo
     const s = mcpService(u.href)
     if (s && !/%7B|\$/i.test(s.url)) found.set(s.service_key, s)
   }
@@ -122,8 +125,9 @@ export async function syncMakers(db, { write, force = false, only, api = 'https:
   const named = new Map() // service_key -> { address, repos that name it }
   await each(repos, 6, async (r) => {
     const text = await get(`${raw}/${r.full}/${encodeURIComponent(r.branch || 'HEAD')}/README.md`).catch(() => null)
-    for (const s of text ? addressesIn(text) : []) {
-      if (!own(r.owner, s.host)) continue
+    const ours = text ? addressesIn(text).filter((s) => own(r.owner, s.host)) : []
+    if (ours.length > MAX_IN_README) { log(`[makers] ${r.full}: ${ours.length} addresses, taken for a catalogue and skipped`); return }
+    for (const s of ours) {
       if (!named.has(s.service_key)) named.set(s.service_key, { ...s, repos: [] })
       named.get(s.service_key).repos.push(r)
     }
@@ -132,12 +136,12 @@ export async function syncMakers(db, { write, force = false, only, api = 'https:
   const keys = [...named.keys()], known = new Set()
   for (let i = 0; i < keys.length; i += 50) for (const r of must(await db.from('service_registry').select('service_key').in('service_key', keys.slice(i, i + 50)))) known.add(r.service_key)
   const fresh = []
-  await runPolitely([...named.values()].filter((s) => !known.has(s.service_key)), async (s) => {
+  const { skipped } = await runPolitely([...named.values()].filter((s) => !known.has(s.service_key)), async (s) => {
     const r = await check({ probe_urls: [s.url], transport: transportOf(s) })
     if (isToolServer(r)) fresh.push(s)
     if (!write) log(`[makers] ${isToolServer(r) ? 'NEW ' : 'no  '} ${s.url} state ${r.state} ${r.http_status ?? ''} (${s.repos[0].full})`)
   }, { concurrency: 16, gapMs, perProvider: 40 })
-  log(`[makers] ${tracked.size} makers (${failed} not read), ${repos.length} repositories, ${named.size} addresses on their own domains: ${known.size} known, ${fresh.length} new, ${named.size - known.size - fresh.length} not tool servers`)
+  log(`[makers] ${tracked.size} makers (${failed} not read), ${repos.length} repositories, ${named.size} addresses on their own domains: ${known.size} known, ${fresh.length} new, ${named.size - known.size - fresh.length - skipped} not tool servers, ${skipped} not asked`)
   if (!write) return { known, fresh }
 
   const now = new Date().toISOString()
