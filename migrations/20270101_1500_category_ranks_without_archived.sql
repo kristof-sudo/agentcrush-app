@@ -10,11 +10,24 @@
 --   20260516_2200_tokenized_v11_tvl_replaces_xp.sql and
 --   20261227_0100_same_scoring_rules.sql (sections 6 and 7).
 -- The token and tool server rankings had no archived entries on 1 January; they get the same filter so it stays that way.
+-- If only the archived entries of a project were in the service ranking, the entry we kept gets that category first, so
+-- that no project drops out. On 1 January that was one: solace-agent-mesh, which keeps its place 5.
 -- The overall rank, saved days and evidence levels are not touched, so scoring_rule_changes gets no row.
 -- Safe to run again.
 
 BEGIN;
 SET LOCAL lock_timeout = '3s';
+
+-- 0. The entry we kept takes over the service category of the archived entries of the same repository.
+UPDATE agents k SET secondary_categories = ARRAY['service']
+ WHERE k.status = 'active' AND k.tier IS DISTINCT FROM 'archived'
+   AND k.primary_category <> 'service' AND k.secondary_categories = '{}'
+   AND EXISTS (SELECT 1 FROM agents o
+                WHERE o.tier = 'archived' AND lower(o.github_full_name) = lower(k.github_full_name)
+                  AND (o.primary_category = 'service' OR 'service' = ANY(o.secondary_categories)))
+   AND NOT EXISTS (SELECT 1 FROM agents l
+                    WHERE l.id <> k.id AND l.status = 'active' AND l.tier IS DISTINCT FROM 'archived'
+                      AND lower(l.github_full_name) = lower(k.github_full_name));
 
 -- 1. Service
 CREATE OR REPLACE VIEW agent_score_service_v1 AS
@@ -612,6 +625,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'the service, token or tool server ranking still holds an archived entry';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM agents o
+     WHERE o.tier = 'archived' AND (o.primary_category = 'service' OR 'service' = ANY(o.secondary_categories))
+       AND NOT EXISTS (SELECT 1 FROM agent_score_service_v1 v
+                        WHERE lower(v.github_full_name) = lower(o.github_full_name))
+  ) THEN
+    RAISE EXCEPTION 'a project drops out of the service ranking with its archived entries';
+  END IF;
 END $$;
 
 -- CREATE OR REPLACE keeps the rights. Stated here so that the file also works after a DROP.
@@ -639,3 +660,4 @@ END $$;
 -- ── Way back ────────────────────────────────────────────────────────────────
 -- Run the four view statements of the three files named above as CREATE OR REPLACE VIEW, without their DROP lines, then
 --   REFRESH MATERIALIZED VIEW CONCURRENTLY agent_score_v2_top50_public_candidate_mv;
+--   UPDATE agents SET secondary_categories = '{}' WHERE handle = 'solacelabs_solace_agent_mesh' AND secondary_categories = '{service}';

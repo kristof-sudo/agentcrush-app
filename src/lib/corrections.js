@@ -11,7 +11,7 @@ export const CORRECTIONS = [
     wrong:
       'When a project is on our list twice, we archive one of the entries. The overall rank leaves archived entries out, but the service and developer rankings still counted them. On 1 January, 18 of the top 50 places in the service ranking were archived copies of 3 projects, and 5 of the top 50 in the developer ranking were archived entries. Agents below them stood too low.',
     affected: 'The places in the service and developer rankings, on the website, in our free answers and in our MCP connector, and the number of agents with enough evidence that we gave for these two categories. The overall rank, evidence levels and verdicts did not use these places.',
-    change: 'All category rankings now leave archived entries out. Formulas and weights are the same.',
+    change: 'All category rankings now leave archived entries out. Formulas and weights are the same. Solace Agent Mesh was in the service ranking only through its archived copies, so the entry we kept now has that category and the project keeps its place 5.',
     record: 'We save only the overall rank for each day, so no saved record changes.',
   },
   {

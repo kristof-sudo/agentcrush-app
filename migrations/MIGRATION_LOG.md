@@ -11,7 +11,8 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## 2027-01-01: category rankings without archived entries
 - `20270101_1500_category_ranks_without_archived.sql`: the four category views rank only entries that are active and not archived. Formulas
-  and weights are the same. **STATUS: NOT APPLIED.**
+  and weights are the same. The kept entry of solace-agent-mesh gets the service category of its archived copies.
+  **STATUS: NOT APPLIED.**
 
 ## 2027-01-01: rank moves only with a changed score
 - `20270101_1000_moves_by_own_score.sql`: `changes_today_v1` lists a rank move only if the agent's own score moved in the
