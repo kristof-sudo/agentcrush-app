@@ -11,7 +11,7 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## 2027-01-01: rank moves only with a changed score
 - `20270101_1000_moves_by_own_score.sql`: `changes_today_v1` lists a rank move only if the agent's own score moved in the
-  same direction. **STATUS: NOT APPLIED.**
+  same direction. **STATUS: APPLIED 2027-01-01 10:21 UTC.**
 
 ## 2026-12-31: one row added by hand
 - `scoring_rule_changes` got the row `2026-12-30`, `copies-added-1` at 14:25 UTC: the 12 copies that our job added on
