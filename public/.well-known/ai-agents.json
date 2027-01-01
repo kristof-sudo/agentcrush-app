@@ -129,8 +129,8 @@
         "purpose": "Category ranking",
         "method": "GET",
         "url": "https://agentcrush.xyz/api/rankings/{category}/llm-summary",
-        "valid_values": ["model_family", "tokenized", "service", "developer", "mcp_server"],
-        "example": "https://agentcrush.xyz/api/rankings/model_family/llm-summary?limit=10"
+        "valid_values": ["tokenized", "service", "developer"],
+        "example": "https://agentcrush.xyz/api/rankings/developer/llm-summary?limit=10"
       },
       {
         "purpose": "Agent Payments Stack ranking",
@@ -141,7 +141,7 @@
         "purpose": "Methodology explainer per category",
         "method": "GET",
         "url": "https://agentcrush.xyz/api/methodology/{category}/llm-summary",
-        "valid_values": ["model_family", "tokenized", "service", "developer"]
+        "valid_values": ["tokenized", "service", "developer"]
       },
       {
         "purpose": "Compare 2-5 agents",

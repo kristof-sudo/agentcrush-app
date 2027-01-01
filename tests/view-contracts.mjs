@@ -33,10 +33,6 @@ const CONTRACTS = {
     mustHaveRows: true,
     columns: ['handle', 'display_name', 'rank_v2_c_public', 'score_v2_c_public_candidate', 'evidence_ready_for_public_rank', 'github_score', 'package_usage_score', 'ecosystem_score', 'dependency_score', 'docs_quality_score', 'hn_score', 'trust_score', 'coverage_tier', 'active_weight_total'],
   },
-  agent_score_model_family_v1: {
-    mustHaveRows: true,
-    columns: ['agent_id', 'handle', 'display_name', 'model_family_score', 'rank_in_model_family', 'hf_score', 'lmarena_score', 'derivatives_score', 'citations_score', 'deployment_score', 'evidence_ready_for_public_rank', 'methodology_version', 'signals_available_count', 'hf_author', 'model_count', 'total_downloads', 'total_derivatives', 'total_citations', 'total_deployments', 'lmarena_top_arena_score'],
-  },
   agent_score_tokenized_v1: {
     mustHaveRows: true,
     columns: ['agent_id', 'handle', 'display_name', 'tokenized_score', 'rank_in_tokenized', 'market_cap_score', 'liquidity_volume_score', 'holders_basket_score', 'price_momentum_score', 'tvl_score', 'social_score', 'evidence_ready_for_public_rank', 'methodology_version', 'signals_available_count', 'market_cap_usd', 'liquidity_usd', 'volume_24h_usd', 'holders', 'top10_holder_pct', 'tvl_usd', 'virtuals_name', 'virtuals_ticker', 'primary_category', 'secondary_categories'],
@@ -46,7 +42,6 @@ const CONTRACTS = {
     columns: ['agent_id', 'handle', 'display_name', 'service_score', 'rank_in_service', 'adoption_score', 'source_quality_score', 'activity_score', 'protocol_breadth_score', 'forks_score', 'social_score', 'evidence_ready_for_public_rank', 'methodology_version', 'signals_available_count', 'a2a_stars', 'a2a_forks', 'av_interactions', 'av_rating', 'agentverse_id', 'github_full_name', 'primary_category', 'secondary_categories'],
   },
   agent_score_mcp_server_v1: { mustHaveRows: true, columns: [] },
-  agent_score_model_family_v1_with_confidence: { mustHaveRows: true, columns: [] },
   ghost_index_daily: { mustHaveRows: true, columns: ['snapshot_date', 'liveness_score', 'methodology_version', 'active_pct', 'inactive_pct', 'unknown_pct'] },
   // ghost_index_live is missing on purpose: only our server may read it.
   changes_today_v1: { mustHaveRows: false, columns: ['change_type', 'handle', 'display_name', 'primary_category', 'tier', 'detail', 'happened_at'] },

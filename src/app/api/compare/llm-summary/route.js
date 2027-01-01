@@ -5,6 +5,7 @@
  * 2-5 agents. No auth, no payment. Cached 2 min.
  */
 
+import { MODEL_FAMILY_ENDED_NOTE } from '@/lib/modelFamilyData'
 import { categoryRank } from '@/lib/scoringRules'
 import { createClient } from '@/lib/supabase-client'
 
@@ -88,15 +89,6 @@ export async function GET(req) {
         rank = categoryRank(data, 'rank_v2_c_public')
         evidenceReady = data?.evidence_ready_for_public_rank ?? false
         methodology = 'v2.d-measured-only'
-      } else if (agent.primary_category === 'model_family') {
-        const { data } = await supabase
-          .from('agent_score_model_family_v1')
-          .select('model_family_score, rank_in_model_family, evidence_ready_for_public_rank')
-          .eq('agent_id', agent.id).maybeSingle()
-        headlineScore = data?.model_family_score ?? null
-        rank = categoryRank(data, 'rank_in_model_family')
-        evidenceReady = data?.evidence_ready_for_public_rank ?? false
-        methodology = 'v1.4-with-deployment'
       } else if (agent.primary_category === 'tokenized') {
         const { data } = await supabase
           .from('agent_score_tokenized_v1')
@@ -130,6 +122,7 @@ export async function GET(req) {
         composite_score: headlineScore,
         rank,
         methodology_version: methodology,
+        ...(agent.primary_category === 'model_family' ? { score_note: MODEL_FAMILY_ENDED_NOTE } : {}),
       })
     }
 

@@ -40,7 +40,7 @@ const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 const ANTHROPIC_MODEL = 'claude-haiku-4-5';
 const MAX_OUTPUT_TOKENS = 4096;
 const BASE = (process.env.STALE_BASE_URL || 'https://agentcrush.xyz').replace(/\/$/, '');
-const DEFAULT_ROUTES = '/,/rankings,/rankings/model-families,/agent-economy,/methodology,/labs,/about,/how-we-rank';
+const DEFAULT_ROUTES = '/,/rankings,/agent-economy,/methodology,/labs,/about,/how-we-rank';
 const ROUTES = (process.env.STALE_ROUTES || DEFAULT_ROUTES).split(',').map((r) => r.trim()).filter(Boolean);
 const FORCE_PUSH = process.env.STALE_FORCE_PUSH === '1';
 const RUN_DATE = process.env.RUN_DATE || new Date().toISOString().slice(0, 10);

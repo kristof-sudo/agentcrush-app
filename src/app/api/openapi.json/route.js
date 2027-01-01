@@ -47,7 +47,7 @@ export async function GET() {
         get: {
           tags: ['discovery'],
           summary: 'Market-level summary',
-          description: 'Compact, citation-ready summary of the AgentCrush index: indexed counts, evidence-ranked counts, tracked surfaces, all 5 category methodology versions, machine-readable endpoint map.',
+          description: 'Compact, citation-ready summary of the AgentCrush index: indexed counts, evidence-ranked counts, tracked surfaces, all 4 category methodology versions, machine-readable endpoint map.',
           operationId: 'getAgentEconomySummary',
           responses: {
             '200': { description: 'OK', content: { 'application/json': { schema: { $ref: '#/components/schemas/AgentEconomySummary' } } } },
@@ -61,7 +61,7 @@ export async function GET() {
           description: 'Returns agents ordered by composite score with all sub-scores, each from 0 to 100. raw holds real figures, for tokenized agents market value, liquidity, trading volume and holders with the time we read them. Mirrors MCP get_category_ranking.',
           operationId: 'getCategoryRanking',
           parameters: [
-            { name: 'category', in: 'path', required: true, schema: { type: 'string', enum: ['model_family', 'tokenized', 'service', 'developer'] } },
+            { name: 'category', in: 'path', required: true, schema: { type: 'string', enum: ['tokenized', 'service', 'developer'] } },
             { name: 'evidence_ready_only', in: 'query', schema: { type: 'boolean', default: true }, description: 'Filter to evidence-ranked only' },
             { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 } },
           ],
@@ -122,7 +122,7 @@ export async function GET() {
           description: 'Weights, signal sources, formulas, evidence-ready rule, and known limitations. Methodology travels with data — call this when explaining HOW a ranking works.',
           operationId: 'getMethodology',
           parameters: [
-            { name: 'category', in: 'path', required: true, schema: { type: 'string', enum: ['model_family', 'tokenized', 'service', 'developer'] } },
+            { name: 'category', in: 'path', required: true, schema: { type: 'string', enum: ['tokenized', 'service', 'developer'] } },
           ],
           responses: {
             '200': { description: 'OK', content: { 'application/json': { schema: { $ref: '#/components/schemas/Methodology' } } } },
@@ -410,7 +410,7 @@ export async function GET() {
         },
       },
       schemas: {
-        Category: { type: 'string', enum: ['model_family', 'tokenized', 'service', 'developer'] },
+        Category: { type: 'string', enum: ['tokenized', 'service', 'developer'] },
         Error: {
           type: 'object',
           properties: {

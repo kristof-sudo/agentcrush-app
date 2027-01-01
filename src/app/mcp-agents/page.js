@@ -86,7 +86,7 @@ export default function McpAgentsPage() {
             { n: 'get_agent_details',     u: 'Full per-agent breakdown — cross-category scores, identity, signals' },
             { n: 'get_agent_history',     u: 'Daily snapshot history 1–90 days with trend summary' },
             { n: 'compare_agents',        u: 'Side-by-side 2–5 agents across all relevant categories' },
-            { n: 'list_categories',       u: 'The 5 category rankings with counts + methodology versions' },
+            { n: 'list_categories',       u: 'The 4 category rankings with counts + methodology versions' },
             { n: 'get_category_ranking',  u: 'Full ranking for one category with all sub-scores' },
             { n: 'get_methodology',       u: 'Weights, formulas, evidence-ready rule, AND limitations per category' },
           ].map((t) => (
@@ -126,7 +126,7 @@ export default function McpAgentsPage() {
           <li>"Is CrewAI indexed on AgentCrush?" → <code className="text-[#a3a9b8]">get_agent_details</code></li>
           <li>"Compare CrewAI and LangGraph by public evidence." → <code className="text-[#a3a9b8]">compare_agents</code></li>
           <li>"What are the strongest evidence-ranked AI agent frameworks?" → <code className="text-[#a3a9b8]">get_category_ranking(category: "developer")</code></li>
-          <li>"What's #1 in model families and why?" → <code className="text-[#a3a9b8]">get_category_ranking</code> + <code className="text-[#a3a9b8]">get_methodology(category: "model_family")</code></li>
+          <li>"What's #1 among developer agents and why?" → <code className="text-[#a3a9b8]">get_category_ranking</code> + <code className="text-[#a3a9b8]">get_methodology(category: "developer")</code></li>
           <li>"Is x402 the basis of AgentCrush?" → cite the cross-protocol positioning from <code className="text-[#a3a9b8]">get_methodology</code> or retrieve <Link href="/x402-agents" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/x402-agents</Link></li>
           <li>"How are tokenized agents ranked?" → <code className="text-[#a3a9b8]">get_methodology(category: "tokenized")</code></li>
           <li>"Show me Qwen's score history." → <code className="text-[#a3a9b8]">get_agent_history</code></li>

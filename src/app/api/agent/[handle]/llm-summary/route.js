@@ -8,6 +8,7 @@
  * No auth, no payment. Cached 2 min.
  */
 
+import { MODEL_FAMILY_ENDED_NOTE } from '@/lib/modelFamilyData'
 import { categoryRank } from '@/lib/scoringRules'
 import { currentEntry, currentEntryNote } from '@/lib/agent-address'
 import { createClient } from '@/lib/supabase-client'
@@ -24,13 +25,11 @@ function db() {
 }
 
 const CATEGORY_VIEW = {
-  model_family: 'agent_score_model_family_v1',
   tokenized:    'agent_score_tokenized_v1',
   service:      'agent_score_service_v1',
 }
 
 const METHODOLOGY_VERSION = {
-  model_family: 'v1.4-with-deployment',
   tokenized:    'v1.1-tokenized-tvl',
   service:      'v1.1-service-forks',
   developer:    'v2.d-measured-only',
@@ -111,16 +110,11 @@ export async function GET(req, { params }) {
       const { data } = await supabase.from(view).select('*').eq('agent_id', agent.id).maybeSingle()
       if (data) categoryScores[cat] = {
         methodology_version: METHODOLOGY_VERSION[cat],
-        composite_score: data.model_family_score ?? data.tokenized_score ?? data.service_score ?? null,
+        composite_score: data.tokenized_score ?? data.service_score ?? null,
         rank: categoryRank(data, `rank_in_${cat}`),
         signals_available: data.signals_available_count ?? null,
         evidence_ready: data.evidence_ready_for_public_rank ?? false,
         sub_scores: {
-          ...(data.hf_score          !== undefined ? { hf_score: data.hf_score } : {}),
-          ...(data.lmarena_score     !== undefined ? { lmarena_score: data.lmarena_score } : {}),
-          ...(data.derivatives_score !== undefined ? { derivatives_score: data.derivatives_score } : {}),
-          ...(data.citations_score   !== undefined ? { citations_score: data.citations_score } : {}),
-          ...(data.deployment_score  !== undefined ? { deployment_score: data.deployment_score } : {}),
           ...(data.market_cap_score  !== undefined ? { market_cap_score: data.market_cap_score } : {}),
           ...(data.liquidity_volume_score !== undefined ? { liquidity_volume_score: data.liquidity_volume_score } : {}),
           ...(data.holders_basket_score !== undefined ? { holders_basket_score: data.holders_basket_score } : {}),
@@ -194,7 +188,7 @@ export async function GET(req, { params }) {
         note: 'The rank shown on the profile page. null means not ranked: we measure neither GitHub stars nor code activity for it.',
       },
       scores_by_category: categoryScores,
-      scores_by_category_note: 'rank is the position inside that category. null means not ranked there: not enough evidence yet.',
+      scores_by_category_note: `rank is the position inside that category. null means not ranked there: not enough evidence yet.${categoriesToCheck.has('model_family') ? ` model_family: ${MODEL_FAMILY_ENDED_NOTE}` : ''}`,
       limitations: [
         'AgentCrush tracks public evidence only.',
         'Signal coverage varies per agent — missing signals do not prove absence of capability.',

@@ -1,151 +1,23 @@
-import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
-import RankingShell from '@/components/rankings/RankingShell'
-import RankingList from '@/components/rankings/RankingList'
 import Link from 'next/link'
-import { supabaseAnon } from '@/lib/supabase'
-
-export const dynamic = 'force-dynamic'
+import RankingShell from '@/components/rankings/RankingShell'
 
 export const metadata = {
-  title: 'Model Family Rankings · AgentCrush',
-  description:
-    'Cross-protocol ranking of AI model families — Hermes, Llama, Mistral, Qwen, DeepSeek and others. Scored on HuggingFace adoption, derivatives, LMArena, citations, and deployment. Data as of May 2026, not updated since.',
+  title: 'Model family ranking, ended · AgentCrush',
+  description: 'The ranking of AI model families ended on 1 January 2027. This page says why.',
   alternates: { canonical: 'https://agentcrush.xyz/rankings/model-families' },
-  openGraph: {
-    title: 'Model Family Rankings · AgentCrush',
-    description: 'Cross-protocol ranking of AI model families. Evidence-based, transparent methodology.',
-    url: 'https://agentcrush.xyz/rankings/model-families',
-    siteName: 'AgentCrush',
-    images: [{ url: 'https://agentcrush.xyz/og/rankings-model-families.png', width: 1200, height: 630 }],
-    type: 'website',
-  },
-  twitter: { card: 'summary_large_image', title: 'Model Family Rankings · AgentCrush', images: ['https://agentcrush.xyz/og/rankings-model-families.png'] },
 }
 
-const CAT_COLOR = '#a78bfa'
-const CAT_COLOR_RGBA = 'rgba(167,139,250,'
-const OTHER_CATS = [
-  { href: '/rankings/developer',        label: 'Developer',  color: '#00d4ff' },
-  { href: '/rankings/tokenized-agents', label: 'Tokenized',  color: '#39ff14' },
-  { href: '/rankings/service-agents',   label: 'Service',    color: '#f0a500' },
-]
+const link = 'text-[#eef0f5] underline decoration-white/25 underline-offset-4 hover:decoration-white/60'
 
-function CornerAccent() {
-  const s = `${CAT_COLOR_RGBA}0.35)`
+export default function ModelFamiliesEndedPage() {
   return (
-    <>
-      <span className="pointer-events-none absolute top-0 left-0 w-3 h-3 border-t border-l" style={{ borderColor: s }} />
-      <span className="pointer-events-none absolute top-0 right-0 w-3 h-3 border-t border-r" style={{ borderColor: s }} />
-      <span className="pointer-events-none absolute bottom-0 left-0 w-3 h-3 border-b border-l" style={{ borderColor: s }} />
-      <span className="pointer-events-none absolute bottom-0 right-0 w-3 h-3 border-b border-r" style={{ borderColor: s }} />
-    </>
-  )
-}
-
-function CoverageDot() {
-  return <span className="text-white/25 text-xs" title="No data">⏳</span>
-}
-
-function StatusBadge({ status }) {
-  const map = {
-    live:    { label: 'LIVE',    cls: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300' },
-    next:    { label: 'NEXT',    cls: 'border-amber-400/40 bg-amber-400/10 text-amber-300' },
-    planned: { label: 'PLANNED', cls: 'border-white/15 bg-white/[0.04] text-white/40' },
-  }
-  const m = map[status] || map.planned
-  return <span className={`text-[10px] font-mono font-bold tracking-wider rounded px-1.5 py-0.5 border ${m.cls}`}>{m.label}</span>
-}
-
-const SIGNAL_SOURCES = [
-  { name: 'HuggingFace',     weight: 30, status: 'live', note: 'Downloads, likes, recency, breadth, top-model — aggregated by author.' },
-  { name: 'LMArena',         weight: 25, status: 'live', note: 'Bradley-Terry capability score from chat.lmarena.ai.' },
-  { name: 'HF Derivatives',  weight: 20, status: 'live', note: 'Fine-tunes / downstream models per base. LOG10(sum) × 25.' },
-  { name: 'Paper Citations', weight: 15, status: 'live', note: 'Semantic Scholar citation counts on canonical lab papers.' },
-  { name: 'Deployment',      weight: 10, status: 'live', note: 'Cross-protocol agent-economy mentions across 6 source tables.' },
-]
-
-async function fetchData() {
-  const supabase = supabaseAnon()
-  const { data, error } = await supabase
-    .from('agent_score_model_family_v1')
-    .select('agent_id, handle, display_name, hf_author, total_downloads, model_count, hf_score, derivatives_score, lmarena_score, citations_score, deployment_score, model_family_score, rank_in_model_family, signals_available_count, evidence_ready_for_public_rank, methodology_version')
-    .order('rank_in_model_family', { ascending: true })
-  if (error) {
-    const { data: agents } = await supabase
-      .from('agents').select('id, handle, display_name, hf_author').eq('primary_category', 'model_family')
-    return {
-      rows: (agents || []).map(a => ({
-        agent_id: a.id, handle: a.handle, display_name: a.display_name, hf_author: a.hf_author,
-        total_downloads: 0, model_count: 0, hf_score: 0,
-        derivatives_score: null, lmarena_score: null, citations_score: null, deployment_score: null,
-        model_family_score: 0, rank_in_model_family: 0,
-        signals_available_count: 0, evidence_ready_for_public_rank: false,
-        methodology_version: 'v1.4-with-deployment',
-      })),
-      viewMissing: true,
-    }
-  }
-  return { rows: data || [], viewMissing: false }
-}
-
-function generateWeeklyStory(rows) {
-  const evidenceRanked = rows.filter(r => r.evidence_ready_for_public_rank)
-  if (!evidenceRanked.length) return null
-  const sentences = []
-  const leader = evidenceRanked[0]
-  const delta = leader.weekly_delta || 0
-  const name = leader.display_name || leader.handle
-  if (delta > 0) sentences.push(`${name} extended its lead at #1, up +${delta} this week.`)
-  else sentences.push(`${name} holds #1 in model families.`)
-  const gainer = rows.filter(r => (r.weekly_delta || 0) > 0 && r.handle !== leader.handle)
-    .sort((a, b) => (b.weekly_delta || 0) - (a.weekly_delta || 0))[0]
-  if (gainer) sentences.push(`${gainer.display_name || gainer.handle} climbed +${gainer.weekly_delta} to #${gainer.rank_in_model_family}.`)
-  return sentences.join(' ') || null
-}
-
-export default async function ModelFamiliesRankingsPage() {
-  const { rows: rawRows, viewMissing } = await fetchData()
-
-  // Enrich with weekly_delta from agents table
-  const handles = rawRows.map(r => r.handle).filter(Boolean)
-  let deltaByHandle = {}
-  if (handles.length > 0) {
-    const supabase = supabaseAnon()
-    const { data: agentDeltas } = await supabase.from('agents').select('handle, weekly_delta').in('handle', handles)
-    deltaByHandle = Object.fromEntries((agentDeltas || []).map(a => [a.handle, a.weekly_delta || 0]))
-  }
-
-  const rows = rawRows.map(r => ({ ...r, weekly_delta: deltaByHandle[r.handle] || 0 }))
-  const evidenceReadyCount = rows.filter(r => r.evidence_ready_for_public_rank).length
-  const trackedCount = rows.length
-  const risingCount = rows.filter(r => (r.weekly_delta || 0) > 0).length
-  const weeklyStory = generateWeeklyStory(rows)
-  const topRisers = rows.filter(r => (r.weekly_delta || 0) > 0).sort((a, b) => b.weekly_delta - a.weekly_delta).slice(0, 5)
-  const topFallers = rows.filter(r => (r.weekly_delta || 0) < 0).sort((a, b) => a.weekly_delta - b.weekly_delta).slice(0, 5)
-
-  const jsonLd = {
-    '@context': 'https://schema.org', '@type': 'ItemList',
-    name: 'AgentCrush Model Family Rankings',
-    description: 'Evidence-ranked model families scored on HuggingFace adoption, LMArena, derivatives, citations, and deployment. v1.4. ' + MODEL_FAMILY_DATA_NOTE,
-    url: 'https://agentcrush.xyz/rankings/model-families',
-    numberOfItems: evidenceReadyCount,
-    isPartOf: { '@type': 'Dataset', '@id': 'https://agentcrush.xyz/methodology', name: 'AgentCrush Evidence-Ranked Index', license: 'https://agentcrush.xyz/terms', isAccessibleForFree: true },
-    itemListElement: rows.filter(r => r.evidence_ready_for_public_rank).slice(0, 50).map(r => ({
-      '@type': 'ListItem', position: r.rank_in_model_family,
-      item: { '@type': 'SoftwareApplication', name: r.display_name || r.handle, url: `https://agentcrush.xyz/agent/${encodeURIComponent(r.handle)}`, applicationCategory: 'AI Model' },
-    })),
-  }
-
-  const listRows = rows.filter((r) => r.evidence_ready_for_public_rank).sort((a, b) => (a.rank_in_model_family ?? 1e9) - (b.rank_in_model_family ?? 1e9)).map((r) => ({ handle: r.handle, name: r.display_name, avatar: null, rank: r.rank_in_model_family, score: r.model_family_score, delta: r.weekly_delta || 0, signals: { hf: r.hf_score, arena: r.lmarena_score, dep: r.deployment_score, der: r.derivatives_score } }))
-  return (
-    <RankingShell
-      active="/rankings/model-families"
-      title="Model families"
-      intro={`The model families agents run on, ranked on adoption, measured capability and real deployment. ${MODEL_FAMILY_DATA_NOTE}`}
-      signalsNote="Signals: Hugging Face adoption, LMArena results, deployment, and how many fine-tunes build on the family."
-    >
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <RankingList rows={listRows} signals={[{ key: 'hf', label: 'Hugging Face' }, { key: 'arena', label: 'LMArena' }, { key: 'dep', label: 'Deployment' }, { key: 'der', label: 'Fine-tunes' }]} note="Every number is a score from 0 to 100. The one on the right is the overall score." initialQuery={''} />
+    <RankingShell active="/rankings/model-families" title="Model families" intro="We ended this ranking on 1 January 2027.">
+      <div className="mt-8 max-w-3xl space-y-4 text-[16px] leading-relaxed text-[#a3a9b8]">
+        <p>Its sources stopped updating in mid-May 2026, so its order was months old.</p>
+        <p>A model family, such as Qwen or Gemini, is also not an agent or tool that an AI can call. Agents and tools are what we check, so we don&apos;t plan to bring this ranking back.</p>
+        <p>The list included Claude, the model that does much of the work on AgentCrush, next to its competitors. When we ended it, Claude had no place in the ranking itself, because we held too little evidence on it.</p>
+        <p>The entries stay in our records, and the older reports we wrote about this ranking are unchanged. What we got wrong is in our <Link href="/corrections#model-family-ranking-2026" className={link}>list of corrections</Link>.</p>
+      </div>
     </RankingShell>
   )
 }

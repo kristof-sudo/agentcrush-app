@@ -113,6 +113,7 @@ export default async function MethodologyLaunchFindingsPage() {
         <p className="text-[16px] text-[#a3a9b8] max-w-2xl leading-relaxed">
           On May 16, 2026, AgentCrush shipped four category-specific scoring methodologies. Different agent categories leave different evidence trails, so we measure them differently. This page collects the most striking findings from that launch — the cases where multi-signal scoring produced a different answer than any single source would have given.
         </p>
+        <p className="mt-3 text-[14px] text-[#7a8296]">The model family ranking described here ended on 1 January 2027. <Link href="/rankings/model-families" className="text-[#a3a9b8] underline underline-offset-2">Why it ended</Link></p>
       </div>
 
       {/* Top-line stats */}
@@ -265,7 +266,7 @@ export default async function MethodologyLaunchFindingsPage() {
             Methodology hub →
           </Link>
           <Link href="/rankings/model-families" className="inline-flex items-center px-4 py-2 rounded-lg border border-white/15 hover:bg-white/[0.05] text-[15px] font-medium transition-colors">
-            Model family rankings →
+            Why the model ranking ended →
           </Link>
           <Link href="/developers/mcp" className="inline-flex items-center px-4 py-2 rounded-lg border border-white/15 hover:bg-white/[0.05] text-[15px] font-medium transition-colors">
             MCP API →

@@ -61,23 +61,6 @@ const VIEWS = [
     confidence_tiers: 'Not applicable.',
   },
   {
-    slug: 'model-family',
-    label: 'Model Family v1.4',
-    accent: '#a78bfa',
-    file: '20260516_1200_plumb_deployment_into_model_family_view.sql',
-    view: 'agent_score_model_family_v1',
-    methodology_version: 'v1.4-with-deployment',
-    weights: [
-      ['HuggingFace adoption (downloads/likes/recency/breadth/top-model)', '30%'],
-      ['LMArena (Bradley–Terry capability)', '25%'],
-      ['HF Derivatives (fine-tunes per base)', '20%'],
-      ['Paper citations (Semantic Scholar)', '15%'],
-      ['Cross-protocol deployment (6-table mention sum)', '10%'],
-    ],
-    evidence_rule: '≥3 of 5 signals AND ≥1 capability signal (derivatives, LMArena, citations, or deployment).',
-    confidence_tiers: '5/5 = high, 4/5 = medium, 3/5 = low, <3/5 = provisional.',
-  },
-  {
     slug: 'tokenized',
     label: 'Tokenized v1.1',
     accent: '#39ff14',
