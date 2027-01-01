@@ -164,8 +164,10 @@ async function syncX402() {
   console.log(`[services] x402 bazaar: ${items.length} offers on ${rows.length} hosts`)
 }
 
-// An empty POST to one of these could start something for a stranger if it is not behind the payment.
-const ACTS = /send|order|buy|purchase|pay|book|call|sms|mail|sign-?up|register|create|deploy|launch|post|publish|submit|upload|delete|cancel|transfer|swap|trade|bet|ticket|print|fax|subscribe|provision|bounty|task|job|run|exec/i
+// Asking one of these for its price could start something if it is not behind the payment: an order, a mail, a
+// sign-up. The listing's own description says so where the path doesn't, most often with its first word.
+const ACTS_PATH = /send|order|buy|purchase|pay|book|call|sms|mail|sign-?up|register|create|deploy|launch|post|publish|submit|upload|delete|cancel|transfer|swap|trade|bet|ticket|print|fax|subscribe|provision|bounty|task|job|run|exec|top-?up|extend|renew|refuel|contribut|fund|credit|gig|inbox(es)?$|number$|domains?$|pods?$|repos?$|sessions?$/i
+const ACTS_TEXT = /^\W*(activate|add|book|bridge|buy|call|cancel|contribute|create|delete|deploy|extend|fund|invite|launch|load|make|mint|open|order|place|post|print|provision|publish|purchase|pin|refuel|register|renew|reserve|schedule|send|set|sign|stake|start|submit|subscribe|swap|top|transfer|update|upload)\b|\b(top[ -]?up|prepaid|refuel|buy|purchase|order an?)\b/i
 
 /**
  * MPP directory -> one service per host, with up to three addresses whose price can be asked for: GET before
@@ -184,7 +186,7 @@ export function groupDirectory(list, now) {
       h.endpoints++
       const method = String(e.method).toUpperCase()
       if (!e.payment || String(e.payment.amount) === '0' || !['GET', 'POST'].includes(method)) continue
-      if (/[:{}*[\]<>]/.test(e.path) || (method === 'POST' && ACTS.test(e.path))) continue
+      if (/[:{}*[\]<>]/.test(e.path) || (method === 'POST' && ACTS_PATH.test(e.path)) || ACTS_TEXT.test(e.description || '')) continue
       h.ways.push({ url: s.serviceUrl.replace(/\/+$/, '') + e.path, method, open: e.payment.amount == null })
     }
     hosts.set(address, h)
@@ -192,13 +194,16 @@ export function groupDirectory(list, now) {
   return [...hosts].map(([address, { services, ways, endpoints }]) => {
     const [first] = services
     const host = address.split(':')[0]
-    const brand = services.length > 1 ? clip(first.provider?.name, 200) || host : clip(first.name, 160) || host
     const via = mainDomain(host)
-    const resold = services.length === 1 && first.integration === 'third-party' && !via.replace(/\W/g, '').includes(brand.toLowerCase().replace(/\W/g, ''))
+    const brand = services.length > 1 ? `${host} (${services.length} services)` : clip(first.name, 160) || host
+    // "DeepL" at reseller.com is somebody else's brand, also when the directory names Reseller as its provider.
+    const slug = (t) => String(t || '').toLowerCase().replace(/\W/g, '')
+    const own = [brand, first.provider?.name].map(slug).some((n) => n && slug(via).includes(n) && slug(brand).includes(n))
+    const resold = services.length === 1 && first.integration === 'third-party' && !own
     const best = ways.sort((a, b) => (a.method === 'POST') - (b.method === 'POST') || a.open - b.open).slice(0, 3)
     return {
       service_key: `mpp:${address}`, kind: 'mpp', address, host,
-      name: resold ? `${brand} (through ${via})` : brand,
+      name: resold ? `${brand}, through ${via}` : brand,
       description: services.length > 1 ? clip(`${services.length} services: ${services.map((s) => s.name).join(', ')}`, 500) : clip(first.description, 500),
       website: null, repository: null, transport: null, probe_urls: best.map((w) => w.url),
       stats: { methods: best.map((w) => w.method), offers: endpoints, services: services.length, reported_by: 'MPP directory' },

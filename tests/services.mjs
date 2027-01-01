@@ -47,15 +47,17 @@ assert.deepEqual([{ state: S.working, http_status: 200 }, { state: S.login, http
 {
   const at = (name, serviceUrl, endpoints, more) => ({ name, serviceUrl, status: 'active', integration: 'third-party', endpoints: endpoints.map(([method, path, amount]) => ({ method, path, payment: amount === undefined ? null : amount === 'open' ? { intent: 'session' } : { amount } })), ...more })
   const got = groupDirectory([
-    at('DeepL', 'https://deepl.mpp.reseller.example', [['POST', '/translate', '100'], ['POST', '/send-mail', '5'], ['GET', '/free'], ['GET', '/v/:id', '5'], ['GET', '/usage', 'open'], ['GET', '/zero', '0'], ['GET', '/rate', '7']]),
+    at('DeepL', 'https://deepl.mpp.reseller.example', [['POST', '/translate', '100'], ['POST', '/send-mail', '5'], ['GET', '/free'], ['GET', '/v/:id', '5'], ['GET', '/usage', 'open'], ['GET', '/zero', '0'], ['GET', '/rate', '7']], { provider: { name: 'Reseller' } }),
     at('Shop', 'https://api.shop.example/', [['POST', '/order', '9']]),
     at('One', 'https://many.example/a', [['GET', '/x', '1']], { provider: { name: 'Many' } }), at('Two', 'https://many.example/b', [['GET', '/y', '1']]),
+    at('Shop data', 'https://data.shop.example', [], { provider: { name: 'Shop' }, endpoints: [{ method: 'GET', path: '/card', description: 'Order a prepaid card', payment: { amount: '9' } }, { method: 'GET', path: '/jobs', description: 'Search job posts', payment: { amount: '9' } }] }),
     at('Gone', 'https://gone.example', [], { status: 'deprecated' }), at('Plain', 'http://plain.example', []),
   ], 'now')
   assert.deepEqual(got.map((g) => [g.service_key, g.name, g.probe_urls.map((u) => new URL(u).pathname), g.stats.methods]), [
-    ['mpp:deepl.mpp.reseller.example', 'DeepL (through reseller.example)', ['/rate', '/usage', '/translate'], ['GET', 'GET', 'POST']],
+    ['mpp:deepl.mpp.reseller.example', 'DeepL, through reseller.example', ['/rate', '/usage', '/translate'], ['GET', 'GET', 'POST']],
     ['mpp:api.shop.example', 'Shop', [], []],
-    ['mpp:many.example', 'Many', ['/a/x', '/b/y'], ['GET', 'GET']],
+    ['mpp:many.example', 'many.example (2 services)', ['/a/x', '/b/y'], ['GET', 'GET']],
+    ['mpp:data.shop.example', 'Shop data', ['/jobs'], ['GET']],
   ])
 }
 
