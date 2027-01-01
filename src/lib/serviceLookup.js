@@ -32,6 +32,9 @@ const MEANING = {
   },
 }
 
+/** Without this, "checked: null" on a paid service could look like a fault of the service. */
+export const MPP_NOTE = 'Listed in the public directory of the Machine Payments Protocol (mpp.dev). Many services there name a price only after a complete request, which we do not send. Without a result their state is unknown, not bad.'
+
 export function describeService(s, days = [], names = [], makers = []) {
   const state = s.state ? STATE_NAMES[s.state] : null
   return {
@@ -54,6 +57,7 @@ export function describeService(s, days = [], names = [], makers = []) {
           ...(s.kind === 'mcp' && s.first_listed_at < CHECK_CHANGED.since && s.last_checked_on >= CHECK_CHANGED.since && { check_changed: CHECK_CHANGED }),
         }
       : null,
+    ...(s.kind === 'mpp' && { about: MPP_NOTE }),
     ...(days.length ? { recent_days: days.map((d) => ({ day: d.day, result: STATE_NAMES[d.state], http_status: d.http_status, latency_ms: d.latency_ms, ...(d.state === STATES.unreachable && d.reason ? { reason: REASON_NAMES[d.reason] } : {}), ...(REASON_NOTES[d.reason] && { note: REASON_NOTES[d.reason] }) })) } : {}),
   }
 }

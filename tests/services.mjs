@@ -409,6 +409,7 @@ if (process.env.SERVICES_TEST_DB === '1') {
     assert.equal((await lookupService(db, { url: 'https://mcp.maker.example/mcp' })).services[0].listed.named_in_repositories, undefined, 'no README has named it for four weeks')
     must(await db.from('agents').delete().like('handle', 'maker-test-%'))
     github.close()
+  }
   // the second payment directory: a host that is listed for x402 stays one service
   {
     const list = ['pay', 'new'].map((n) => ({ name: n, status: 'active', integration: 'first-party', serviceUrl: `https://${n}.example`, endpoints: [{ method: 'GET', path: '/a', payment: { amount: '1' } }] }))

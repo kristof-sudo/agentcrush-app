@@ -7,7 +7,6 @@
  *   makers  tool servers that the makers of tracked agents name in their own repositories, see makers.mjs.
  *   x402  Coinbase's x402 Bazaar, grouped by host: one site with 1,800 paid addresses is one service.
  *         Read from the copy the website already fetches, so Bazaar is not asked twice.
- *
  *   mpp   the public directory of the Machine Payments Protocol, grouped by host as well. A host that is
  *         already listed for x402 stays one service and is not listed a second time.
  *
