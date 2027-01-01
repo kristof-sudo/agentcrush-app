@@ -5,7 +5,7 @@ export const CORRECTIONS = [
   {
     id: 'ghost-index-old-rule-2026',
     title: 'The Ghost Index said too many agents were active',
-    from: '2026-06-07',
+    from: null,
     found: '2026-12-26',
     fixed: '2027-01-01',
     wrong:
