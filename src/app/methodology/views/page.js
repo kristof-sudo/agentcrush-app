@@ -53,7 +53,7 @@ const VIEWS = [
     slug: 'evidence',
     label: 'Evidence level and developer score',
     accent: '#39ff14',
-    file: RULES_FILE,
+    file: '20270101_0930_category_ranks_without_archived_copies.sql',
     view: 'agent_score_v2_rank_comparison',
     methodology_version: 'v2.d-measured-only',
     weights: [['GitHub activity', '20'], ['Package usage', '20'], ['Dependency adoption', '15'], ['Docs quality', '10'], ['Hacker News', '10'], ['Retired inputs, the same for everyone', '15']],
@@ -99,7 +99,7 @@ const VIEWS = [
     slug: 'service',
     label: 'Service v1.1',
     accent: '#f0a500',
-    file: '20260516_2210_service_v11_forks_replaces_xp.sql',
+    file: '20270101_0930_category_ranks_without_archived_copies.sql',
     view: 'agent_score_service_v1',
     methodology_version: 'v1.1-service-forks',
     weights: [
