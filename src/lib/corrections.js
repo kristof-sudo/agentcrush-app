@@ -3,6 +3,20 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'ghost-index-old-rule-2026',
+    title: 'The Ghost Index said too many agents were active',
+    from: null,
+    found: '2026-12-26',
+    fixed: '2027-01-01',
+    wrong:
+      'The Ghost Index had its own rule. It also counted agents that carried an "active" label nobody updated, and it did not say how many agents we could not judge. When we corrected the activity status on 26 December, the index kept the old rule until this fix.',
+    affected:
+      'Every Ghost Index value we published, also in our weekly and monthly reports and three articles. One article said the agents had answered a test of their address. There was no such test. For 30 December it said 52% active. The corrected rule gives 38% active, 44% inactive and 18% unknown for that day.',
+    change:
+      'The index is now the share of our daily record that is active, with inactive and unknown next to it. Anyone can recount it from the public rows of that day. The corrected shares start on 27 December 2026.',
+    record: 'The old values are unchanged and marked v1.0. They are not comparable with v2.0.',
+  },
+  {
     id: 'trust-score-contradiction-2026',
     title: 'One of our answers advised against well-known projects without a reason',
     from: null,

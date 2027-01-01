@@ -161,7 +161,7 @@ export default async function DatasetPage() {
             },
             {
               label: 'Ghost Index',
-              value: `${stats.ghostPct}% active today`,
+              value: `${stats.ghostPct}% active, ${stats.ghostUnknownPct}% unknown`,
               note: 'Daily liveness index published free. History included in the API response.',
             },
             {
@@ -265,7 +265,7 @@ export default async function DatasetPage() {
             <p className="text-[13px] font-mono text-[#7a8296] mb-2">Article / blog post</p>
             <p className="text-[15px] text-[#a3a9b8] leading-relaxed italic">
               &ldquo;According to the AgentCrush Ghost Index, {stats.ghostPct}% of the AI agents
-              it tracks showed observable activity in the last 30 days
+              it tracks showed public activity in the last 30 days, and for {stats.ghostUnknownPct}% this was unknown
               (<a href="https://agentcrush.xyz/ghost-index" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2 not-italic">
                 agentcrush.xyz/ghost-index
               </a>, accessed YYYY-MM-DD).&rdquo;

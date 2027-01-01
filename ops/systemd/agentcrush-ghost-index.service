@@ -1,5 +1,5 @@
 [Unit]
-Description=AgentCrush Ghost Index — nightly liveness computation + X post
+Description=AgentCrush Ghost Index: stores the shares of the day
 After=network-online.target
 Wants=network-online.target
 

@@ -93,7 +93,7 @@ export async function buildStatement({ metric, handle }) {
   if (metric === 'ghost_index') {
     const { data: gi } = await supabase
       .from('ghost_index_daily')
-      .select('snapshot_date, liveness_score')
+      .select('snapshot_date, liveness_score, methodology_version, inactive_pct, unknown_pct')
       .order('snapshot_date', { ascending: false })
       .limit(1)
       .maybeSingle()
@@ -106,6 +106,10 @@ export async function buildStatement({ metric, handle }) {
         value: {
           liveness_score: Number(gi.liveness_score),
           as_of: gi.snapshot_date,
+          // v1.0 and v2.0 values are not comparable, so the version is part of what we sign.
+          methodology_version: gi.methodology_version,
+          inactive_pct: gi.inactive_pct == null ? null : Number(gi.inactive_pct),
+          unknown_pct: gi.unknown_pct == null ? null : Number(gi.unknown_pct),
         },
         source: 'https://agentcrush.xyz/api/ghost-index/v1',
       },

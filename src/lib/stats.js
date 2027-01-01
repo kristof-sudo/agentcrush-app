@@ -11,13 +11,13 @@ import { cache } from 'react'
 import { createClient } from './supabase-client.js'
 
 // Used when Supabase is unreachable (build without env, outage).
-// Updated 2026-11-02: live-verified 2026-11-02 — 1,457 indexed / 245 evidence-ranked / 53.9% Ghost Index.
+// Ghost Index shares of 1 January 2027 (v2.0). The other numbers are from 2 November 2026.
 const FALLBACK = {
   indexed: 1457,
   evidenceRanked: 245,
   baseTier: 1212,
-  ghostPct: 53.9,
-  aliveAgents: 785,
+  ghostPct: 38.1,
+  ghostUnknownPct: 18,
 }
 
 function supabase() {
@@ -47,13 +47,13 @@ export const getIndexStats = cache(async function getIndexStats() {
 
     const { data: ghost } = await sb
       .from('ghost_index_daily')
-      .select('liveness_score, alive_agents')
+      .select('liveness_score, methodology_version, unknown_pct')
       .order('snapshot_date', { ascending: false })
       .limit(1)
       .single()
-    if (ghost?.liveness_score != null) {
+    if (ghost?.unknown_pct != null && ghost.methodology_version !== 'v1.0') {
       s.ghostPct = Number(ghost.liveness_score)
-      if (ghost.alive_agents != null) s.aliveAgents = ghost.alive_agents
+      s.ghostUnknownPct = Number(ghost.unknown_pct)
     }
   } catch {
     // fall through with whatever resolved; FALLBACK covers the rest

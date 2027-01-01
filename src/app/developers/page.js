@@ -38,7 +38,7 @@ const FREE_API = [
   ['GET', '/api/check/v1/list?target={address}&target={address}', 'Up to 20 tools at once: which ones answered in our latest nightly check.'],
   ['GET', '/api/price/v1?kind={kind}&price={usd}', 'What a kind of paid service usually costs, and where a price you were quoted stands.'],
   ['GET', '/api/agents/find?q={job}', 'Top 3 agents for a job, with activity and trust.'],
-  ['GET', '/api/ghost-index/v1', 'The Ghost Index: share of agents still active, with history.'],
+  ['GET', '/api/ghost-index/v1', 'The Ghost Index: share of agents that are active, inactive or unknown, with history.'],
   ['GET', '/api/verify', 'The latest daily record locked on Base, with the transaction.'],
 ]
 
