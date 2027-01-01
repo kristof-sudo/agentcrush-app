@@ -11,6 +11,7 @@
  */
 
 import { createClient } from '@/lib/supabase-client'
+import { isDay } from '@/lib/day'
 import { ALGO } from '@/lib/snapshotHash'
 
 export const runtime = 'nodejs'
@@ -24,7 +25,7 @@ export async function OPTIONS() { return new Response(null, { status: 204, heade
 export async function GET(req) {
   const { searchParams } = new URL(req.url)
   const date = searchParams.get('date')
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  if (!isDay(date)) {
     return Response.json({ error: 'pass ?date=YYYY-MM-DD' }, { status: 400, headers: CORS })
   }
 
