@@ -17,6 +17,18 @@ export const CORRECTIONS = [
     record: 'The saved results of earlier nights are unchanged, and so are their fingerprints on Base. Those nights count as they were recorded, so the share of answered nights of these servers can be too low.',
   },
   {
+    id: 'failed-login-log-2026',
+    title: 'Our privacy page gave too short a time for one security log',
+    from: '2026-12-27',
+    found: '2026-12-31',
+    fixed: '2027-01-01',
+    wrong:
+      'The page said that security logs can hold IP addresses for up to about five weeks. The record of failed logins to our server went back to 1 November 2026, which is about two months.',
+    affected: 'The page /privacy.',
+    change: 'This record is now cleared on a weekly schedule, so its old entries will be gone by early February 2027 and then the five weeks apply. The page says so. On 31 December we also deleted the old visitor lines from our system logs and the hashed IP addresses stored with feedback. Backups can still hold the hashes for up to about 13 months.',
+    record: null,
+  },
+  {
     id: 'model-family-ranking-2026',
     title: 'We showed a months-old ranking of AI models as if it were current',
     from: null,

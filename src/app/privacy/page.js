@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <main className="bg-[#0b0d14]">
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-12 md:px-6 md:pt-16">
       <h1 className="text-[36px] leading-[1.1] tracking-[-0.02em] text-[#eef0f5] md:text-[48px]" style={SERIF}>Privacy policy</h1>
-      <p className="mt-2 text-[13px] text-[#7a8296]">Last updated: December 2026</p>
+      <p className="mt-2 text-[13px] text-[#7a8296]">Last updated: January 2027</p>
 
       <div className="mt-8 space-y-6 text-[16px] leading-relaxed text-[#a3a9b8]">
         <p>
@@ -27,7 +27,9 @@ export default function PrivacyPage() {
           <li><b className="text-[#eef0f5] font-medium">Server logs.</b> When you or your software (a browser, an AI assistant, an API
             client) calls agentcrush.xyz, our server records the IP address, time, requested URL, and user-agent. We use
             this for security, abuse prevention, rate limiting and troubleshooting. Web server logs are deleted
-            after about 15 days. System and security logs can also hold IP addresses, for up to about five weeks.</li>
+            after about 14 days. System and security logs can also hold IP addresses, for up to about five weeks.
+            One exception: our record of failed logins to the server goes back to 1 November 2026. Its old entries
+            will be gone by early February 2027, and from then on the five weeks apply there too.</li>
           <li><b className="text-[#eef0f5] font-medium">Usage counters.</b> We count requests per endpoint per day, the type of client
             (for example &quot;browser&quot; or &quot;agent&quot;) and, for our MCP server, the name of the connecting
             client application (for example &quot;claude-code&quot;). These counters contain no IP addresses or personal
@@ -42,7 +44,8 @@ export default function PrivacyPage() {
           <li><b className="text-[#eef0f5] font-medium">Profile claims and feedback.</b> If you claim an agent&apos;s
             profile, we store the contact and note you give. If you or your software send us feedback, we store the message,
             the contact if you give one and the user-agent. Until 27 December 2026 we also stored a scrambled (hashed) form
-            of the IP address with feedback. We no longer do, but older entries keep it until we delete them.</li>
+            of the IP address with feedback. We deleted these on 31 December 2026; backups can still hold them for the
+            time given below.</li>
           <li><b className="text-[#eef0f5] font-medium">Checks between agents.</b> Our agent-to-agent check stores which agent was
             checked, the result, and what the calling agent says about itself (such as its name, wallet address or payment
             reference). The connector for AI assistants doesn&apos;t use this.</li>
