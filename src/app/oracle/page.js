@@ -41,13 +41,13 @@ const TEMPLATES = [
   {
     id: 'agent-liveness',
     question: 'Will [AGENT] still be alive on [DATE]?',
-    rule: `Resolves YES if the AgentCrush attestation for metric "liveness" on agent handle "[HANDLE]" (GET https://agentcrush.xyz/api/oracle/attest?metric=liveness&handle=[HANDLE]), requested between [DATE] 00:00 UTC and [DATE] 23:59 UTC, returns value.liveness = "alive". Resolves NO if it returns "ghost". The attestation is Ed25519-signed (public key: https://agentcrush.xyz/.well-known/agentcrush-oracle.json) and references the daily Proof-of-Index digest anchored on Base. Liveness methodology (30-day public-signal window): https://agentcrush.xyz/methodology`,
-    note: 'The sharpest agent-economy question: most indexed agents go dark. See the current rate on the Ghost Index.',
+    rule: `Resolves YES if the AgentCrush attestation for metric "liveness" on agent handle "[HANDLE]" (GET https://agentcrush.xyz/api/oracle/attest?metric=liveness&handle=[HANDLE]), requested between [DATE] 00:00 UTC and [DATE] 23:59 UTC, returns value.liveness = "alive". Resolves NO if it returns "ghost". If it returns "unknown", we had no current signal, and the market should be void. The attestation is Ed25519-signed (public key: https://agentcrush.xyz/.well-known/agentcrush-oracle.json) and references the daily Proof-of-Index digest anchored on Base. Liveness methodology (30-day public-signal window): https://agentcrush.xyz/methodology`,
+    note: 'The sharpest agent-economy question: see the current share of active, inactive and unknown agents on the Ghost Index.',
   },
   {
     id: 'ghost-index-threshold',
     question: 'Will the AgentCrush Ghost Index cross [N]% before [DATE]?',
-    rule: `Resolves YES if any AgentCrush attestation for metric "ghost_index" (GET https://agentcrush.xyz/api/oracle/attest?metric=ghost_index), requested on any day before [DATE] 23:59 UTC, returns value.liveness_score >= [N]. Daily values are also published free at https://agentcrush.xyz/api/ghost-index/v1 (?history=N for the full series). Each daily snapshot is digest-anchored on Base (Proof-of-Index: https://agentcrush.xyz/api/proof-of-index/v1).`,
+    rule: `Resolves YES if any AgentCrush attestation for metric "ghost_index" (GET https://agentcrush.xyz/api/oracle/attest?metric=ghost_index), requested on any day before [DATE] 23:59 UTC, returns value.methodology_version = "v2.0" and value.liveness_score >= [N]. Daily values are also published free at https://agentcrush.xyz/api/ghost-index/v1 (?history=N for the full series). Each daily snapshot is digest-anchored on Base (Proof-of-Index: https://agentcrush.xyz/api/proof-of-index/v1).`,
     note: 'A macro bet on whether the agent economy is becoming more real or more dead.',
   },
   {

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node tests/view-contracts.mjs",
-    "test:rules": "node tests/verdict.mjs && node tests/evidence.mjs && node tests/agent-relevance.mjs && node tests/activity.mjs && node tests/changes.mjs && node tests/scoring-rules.mjs && node tests/measure-order.mjs && node tests/agent-history.mjs",
+    "test:rules": "node tests/verdict.mjs && node tests/evidence.mjs && node tests/agent-relevance.mjs && node tests/activity.mjs && node tests/ghost-index.mjs && node tests/changes.mjs && node tests/scoring-rules.mjs && node tests/measure-order.mjs && node tests/agent-history.mjs",
     "test:services": "node tests/services.mjs",
     "test:evidence": "node tests/evidence-sources.mjs && node tests/start-tests.mjs",
     "test:plugin": "node tools/build-plugin.mjs --check && node tests/assistant-mcp.mjs",

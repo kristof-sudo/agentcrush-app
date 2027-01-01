@@ -261,9 +261,9 @@ export async function GET() {
           operationId: 'getGhostIndex',
           parameters: [
             { name: 'history', in: 'query', schema: { type: 'integer', maximum: 365, default: 30 } },
-            { name: 'live', in: 'query', schema: { type: 'boolean' }, description: 'Compute real-time instead of last stored snapshot' },
+            { name: 'live', in: 'query', schema: { type: 'boolean' }, description: 'Work it out from the newest daily record instead of the last stored day' },
           ],
-          responses: { '200': { description: 'Liveness score + breakdowns + optional history' } },
+          responses: { '200': { description: 'Share of agents that are active, inactive and unknown, overall and per category, with daily history. liveness_score is the active share. Values of v1.0 and v2.0 are not comparable; active_pct is null before 27 December 2026.' } },
         },
       },
       '/api/check/v1': {

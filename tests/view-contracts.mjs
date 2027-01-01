@@ -47,8 +47,8 @@ const CONTRACTS = {
   },
   agent_score_mcp_server_v1: { mustHaveRows: true, columns: [] },
   agent_score_model_family_v1_with_confidence: { mustHaveRows: true, columns: [] },
-  ghost_index_daily: { mustHaveRows: true, columns: ['snapshot_date', 'liveness_score', 'alive_agents', 'total_agents'] },
-  ghost_index_live: { mustHaveRows: true, columns: [] },
+  ghost_index_daily: { mustHaveRows: true, columns: ['snapshot_date', 'liveness_score', 'methodology_version', 'active_pct', 'inactive_pct', 'unknown_pct'] },
+  // ghost_index_live is missing on purpose: only our server may read it.
   changes_today_v1: { mustHaveRows: false, columns: ['change_type', 'handle', 'display_name', 'primary_category', 'tier', 'detail', 'happened_at'] },
   agent_protocol_compatibility_v1: {
     mustHaveRows: true,

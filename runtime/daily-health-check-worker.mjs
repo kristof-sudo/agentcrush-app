@@ -9,7 +9,7 @@
  *   1. Failed systemd units (agentcrush-*)
  *   2. Brain repo health — clean tree, not behind origin (the stuck-conflict signature)
  *   3. Daily snapshot landed — the archive is the moat; a silent gap is unrecoverable
- *   4. Ghost Index sanity — liveness in a sane band + snapshot fresh (catches 16% regressions)
+ *   4. Ghost Index sanity — active share in a sane band + snapshot fresh
  *   5. x402 paywall alive — flagship gated endpoint answers 402 with a quote (born 2026-07-02:
  *      the CDP key rotation left Vercel without facilitator credentials and every paid
  *      endpoint 500'd for 2+ days; telemetry showed it only as gated_402 dropping to 0)
@@ -75,9 +75,9 @@ try {
   if (!g) issues.push('Ghost Index: no rows found.')
   else {
     const stale = g.snapshot_date < yday
-    const insane = g.liveness_score < 30 || g.liveness_score > 95
+    const insane = g.liveness_score < 25 || g.liveness_score > 60
     if (stale) issues.push(`Ghost Index snapshot stale (${g.snapshot_date}).`)
-    if (insane) issues.push(`Ghost Index liveness looks wrong: ${g.liveness_score}% (expected ~50–65%). Possible regression to old broken figure.`)
+    if (insane) issues.push(`Ghost Index liveness looks wrong: ${g.liveness_score}% (about 38% in January 2027).`)
     if (!stale && !insane) ok.push(`Ghost Index sane (${g.liveness_score}% alive, ${g.snapshot_date})`)
   }
 } catch (e) { issues.push(`Ghost Index check failed: ${e.message}`) }
