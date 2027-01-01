@@ -34,7 +34,6 @@ export function addressesIn(text) {
     if (!/^mcp\.|[.-]mcp\.|^mcp-/.test(u.hostname) && !/\/(mcp|sse)(\/|$)/.test(u.pathname)) continue
     if (/\.\w{2,4}$|\/\.well-known\//.test(u.pathname)) continue // pictures, pages, cards
     if (/YOUR|(^|[/.])[A-Z]+[-_][A-Z_-]+/.test(raw.split('?')[0])) continue // .../YOUR-WORKSPACE-UUID
-    if (/^[a-z]+-[a-z]+-(?=[a-z]*\d)[a-z0-9]{4,}\./.test(u.hostname)) continue // yellow-shadow-21833.run.example: a generated name, mostly a demo
     const s = mcpService(u.href)
     if (s && !/%7B|\$/i.test(s.url)) found.set(s.service_key, s)
   }
