@@ -9,9 +9,10 @@
 import { readInput } from './live-check.js'
 import { normalizeAddress } from './agent-address.js'
 import { describeService } from './serviceLookup.js'
+import { CHECK_CHANGED } from './serviceRecord.js'
 
 export const MAX_TARGETS = 20
-const COLUMNS = 'id, service_key, kind, address, stats, delisted_at, state, state_since, last_checked_on, last_working_on, days_checked, days_working'
+const COLUMNS = 'id, service_key, kind, address, stats, first_listed_at, delisted_at, state, state_since, last_checked_on, last_working_on, days_checked, days_working'
 const GROUP = { working: 'answered', login: 'answered', answers: 'problem', missing: 'problem', error: 'problem', unreachable: 'problem' }
 const CHECK_NOW = 'https://agentcrush.xyz/api/check/v1?target='
 
@@ -62,5 +63,6 @@ export async function checkList(db, targets) {
   const tools = targets.map((t) => resultOf(t, [...byAddress, ...bySite.filter((s) => !byAddress.some((r) => r.id === s.id))]))
   const count = { answered: 0, problem: 0, no_result: 0 }
   for (const t of tools) count[t.status]++
-  return { summary: inWords(count, tools.length), count, tools, not_checked: 'No tool was run and nothing was paid, so whether answers are correct is not known.' }
+  const changed = tools.some((t) => t.covers === 'address' && t.last_day >= CHECK_CHANGED.since)
+  return { summary: inWords(count, tools.length), count, tools, ...(changed && { check_changed: CHECK_CHANGED }), not_checked: 'No tool was run and nothing was paid, so whether answers are correct is not known.' }
 }

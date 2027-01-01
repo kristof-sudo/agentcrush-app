@@ -3,6 +3,20 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'nightly-check-too-strict-2027',
+    title: 'Our nightly check said that some working tool servers did not work',
+    from: null,
+    found: '2026-12-31',
+    fixed: '2027-01-01',
+    wrong:
+      'Some tool servers answer in a way that our nightly check did not accept: behind a redirect inside their own domain, over the newer transport although the registry lists the older one, or only in another version of the protocol. We recorded them as not working. Others asked for a sign-in in words that we did not recognise.',
+    affected:
+      'By our estimate about 3 of every 1,000 tool servers we check, from two trials with 379 servers. It touched /api/services/v1, /api/check/v1, the list check and /api/tools/find/v1.',
+    change:
+      'From the night of 2 January on, the check accepts these answers. All 40 servers that worked before also work under the new rule. Answers that show results from before and after the change name the day it changed.',
+    record: 'The saved results of earlier nights are unchanged, and so are their fingerprints on Base. Those nights count as they were recorded, so the share of answered nights of these servers can be too low.',
+  },
+  {
     id: 'failed-login-log-2026',
     title: 'Our privacy page gave too short a time for one security log',
     from: '2026-12-27',

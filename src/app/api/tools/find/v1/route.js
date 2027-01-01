@@ -9,6 +9,7 @@
 import { createClient } from '@/lib/supabase-client'
 import { normalizeAddress } from '@/lib/agent-address'
 import { apiBadRequest, apiError, apiOk, corsPreflight } from '@/lib/api-response'
+import { CHECK_CHANGED } from '@/lib/serviceRecord'
 import { trackHit } from '@/lib/telemetry'
 import { findToolsCached, MIN_NIGHTS, readJob } from '@/lib/tool-search'
 
@@ -57,7 +58,7 @@ export async function GET(req) {
       job: words.join(' '),
       ...(preview && { preview: `This can rest on fewer than ${MIN_NIGHTS} nights, which proves little. See nights_checked.` }),
       summary: tools.length ? `${more ? 'The first ' : ''}${tools.length} tool${tools.length === 1 ? '' : 's'} listed for this that answered in our nightly check. Check the one you pick again with check_now before you use it.${broad ? ' Very many tools match these words and we compared only a part, so add a word.' : ''}` : 'No tool in our record matches this and answered reliably. Try other words.',
-      tools, more, order: ORDER, not_checked: NOT_CHECKED,
+      tools, more, check_changed: CHECK_CHANGED, order: ORDER, not_checked: NOT_CHECKED,
     }, { endpointUrl: ENDPOINT })
   } catch (e) {
     console.error('[tools/find/v1]', e.message)

@@ -54,6 +54,17 @@ const server = http.createServer((q, s) => {
   if (p === '/page') return send(200, '<h1>welcome</h1>', 'text/html')
   if (p === '/rpc-error') return send(200, '{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"no"}}')
   if (p === '/moved') return send(308, '', 'text/plain', { location: '/json' })
+  if (p === '/moved-301') return send(301, '', 'text/plain', { location: '/moved-301/' })
+  if (p === '/moved-301/') return q.method === 'POST' ? send(200, hello(1)) : send(405, '')
+  if (p === '/moved-home') return send(301, '', 'text/plain', { location: '/json' })
+  if (p === '/old-sse') return q.method === 'POST' ? send(200, hello(1)) : send(405, '')
+  if (p === '/moved-away') return send(301, '', 'text/plain', { location: 'https://other.example/moved-away' })
+  if (p === '/comments-first') { s.writeHead(200, { 'content-type': 'text/event-stream' }); s.write(': ready\n\ndata: {"result":{"protocolVersion":"2025-06-18",'); return setTimeout(() => s.write('"serverInfo":{"name":"x"}},"jsonrpc":"2.0","id":1}\n\n'), 30) }
+  if (p === '/out-of-credit') return send(402, '{"jsonrpc":"2.0","id":1,"error":{"code":-1,"message":"This API key is out of credits"}}')
+  if (p === '/sse-login') return q.method === 'POST' ? send(401, '') : send(404, '')
+  if (p === '/plain-login') return send(400, 'Bearer token is required', 'text/plain')
+  if (p === '/other-version') { let t = ''; return q.on('data', (d) => { t += d }).on('end', () => (t.includes('2025-11-25') ? send(200, hello(1)) : send(400, '{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"Unsupported protocol version","data":{"supported":["2026-07-28","2025-11-25"]}}}'))) }
+  if (p === '/rpc-login') return send(200, '{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"Unauthorized: missing API key"}}')
   if (p === '/trap') return send(307, '', 'text/plain', { location: 'http://169.254.169.254/latest' })
   if (p === '/silent') return
   if (p === '/stalls') { s.writeHead(200, { 'content-type': 'application/json' }); return s.write('{') }
@@ -89,6 +100,11 @@ const pay = async (...paths) => probe({ kind: 'x402', probe_urls: paths.map((p) 
 
 for (const [path, state, transport] of [['/json', S.working], ['/stream', S.working], ['/moved', S.working], ['/sse', S.working, 'sse'], ['/page', S.answers], ['/page', S.answers, 'sse'], ['/rpc-error', S.answers], ['/401', S.login], ['/403', S.login], ['/404', S.missing], ['/410', S.missing], ['/429', S.limited], ['/500', S.error], ['/405', S.answers], ['/402', S.answers]]) {
   assert.equal((await mcp(path, transport)).state, state, `${path} ${transport || ''}`)
+}
+// answers that used to hide behind "answers": each is either recognised or explained
+for (const [path, state, reason, transport] of [['/moved-301', S.working, R.moved], ['/moved-home', S.answers, null], ['/moved', S.working, null], ['/old-sse', S.working, R.transport, 'sse'], ['/page', S.answers, null, 'sse'], ['/rpc-login', S.login, null], ['/402', S.answers, R.payment], ['/402', S.answers, R.payment, 'sse'], ['/out-of-credit', S.answers, R.payment], ['/moved-away', S.answers, R.elsewhere], ['/comments-first', S.working, null], ['/sse-login', S.login, R.transport, 'sse'], ['/plain-login', S.login, null], ['/other-version', S.working, null]]) {
+  const got = await mcp(path, transport)
+  assert.deepEqual([got.state, got.reason], [state, reason], path)
 }
 const { state, reason, http_status } = await mcp('/silent')
 assert.deepEqual([state, reason, http_status], [S.unreachable, R.timeout, null])
@@ -323,3 +339,13 @@ if (process.env.SERVICES_TEST_DB === '1') {
 }
 server.closeAllConnections(); server.close()
 console.log('services: all passed')
+
+// the day the check changed is named only for a server that was listed before it and checked after it
+{
+  const { describeService } = await import('../src/lib/serviceLookup.js')
+  const { CHECK_CHANGED } = await import('../src/lib/serviceRecord.js')
+  const of = (...days) => describeService({ kind: 'mcp', service_key: 'mcp:a.example/mcp', state: 1, first_listed_at: days[0] + 'T00:00:00Z', last_checked_on: days.at(-1) }, days.map((day) => ({ day, state: 1, reason: 11 })))
+  assert.equal(of('2026-12-31', CHECK_CHANGED.since).checked.check_changed, CHECK_CHANGED)
+  assert.equal(of('2026-12-31').checked.check_changed, undefined)
+  assert.match(of(CHECK_CHANGED.since).recent_days[0].note, /newer one/)
+}

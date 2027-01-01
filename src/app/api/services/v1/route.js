@@ -9,6 +9,7 @@
  */
 import { createClient } from '@/lib/supabase-client'
 import { lookupService } from '@/lib/serviceLookup'
+import { CHECK_CHANGED } from '@/lib/serviceRecord'
 import { trackHit } from '@/lib/telemetry'
 
 export const runtime = 'nodejs'
@@ -26,7 +27,7 @@ export async function GET(req) {
     if (!q.get('url') && !q.get('name')) {
       const { data, error } = await db.from('service_runs').select('day, listed, checked, counts').not('finished_at', 'is', null).order('day', { ascending: false }).limit(1)
       if (error) throw new Error(error.message)
-      return json({ last_complete_day: data[0] || null, note: 'listed = named by a public registry. checked = we contacted it that day. Only checked services have a result.', usage: '/api/services/v1?url=https://example.com/mcp' })
+      return json({ last_complete_day: data[0] || null, check_changed: CHECK_CHANGED, note: 'listed = named by a public registry. checked = we contacted it that day. Only checked services have a result.', usage: '/api/services/v1?url=https://example.com/mcp' })
     }
     const r = await lookupService(db, { url: q.get('url'), name: q.get('name') })
     if (r.error) return json({ error: r.error }, 400)
