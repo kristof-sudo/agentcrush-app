@@ -17,6 +17,12 @@ export const metadata = {
 // Hand-curated issues with editorial summaries.
 const CURATED = [
   {
+    week: 'state-2026-12',
+    label: 'State of the Index — December 2026',
+    summary: 'Ghost Index stayed in a 50.9%–52.0% band all month and closed at 51.8% (November closed at 52.1%). Scoring rules changed on 27–28 December, so tier and board changes are not like-for-like with November; limitations are stated on the page.',
+    href: '/weekly/state-2026-12',
+  },
+  {
     week: 'state-2026-11',
     label: 'State of the Index — November 2026',
     summary: 'Ghost Index closed at 52.1%, down 1.7 points across November (53.8% → 52.1%) — second consecutive negative month. Evidence-ranked tier grew from 242 to 261 (+19 promotions). Service board: top three held for third consecutive month; a2a-samples returned to #4, solace-agent-mesh new at #5. 267,255 daily snapshots archived.',
