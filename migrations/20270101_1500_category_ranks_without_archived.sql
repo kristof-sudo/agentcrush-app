@@ -601,8 +601,6 @@ WITH latest_snap AS (
     AND a.status = 'active' AND a.tier IS DISTINCT FROM 'archived'
   ORDER BY (round(rk.score_total::numeric, 1)) DESC NULLS LAST;
 
-REFRESH MATERIALIZED VIEW agent_score_v2_top50_public_candidate_mv;
-
 DO $$
 BEGIN
   IF EXISTS (
@@ -610,10 +608,9 @@ BEGIN
      WHERE (a.status IS DISTINCT FROM 'active' OR a.tier = 'archived')
        AND (a.id IN (SELECT agent_id FROM agent_score_service_v1)
          OR a.id IN (SELECT agent_id FROM agent_score_tokenized_v1)
-         OR a.handle IN (SELECT handle FROM agent_score_v2_top50_public_candidate)
          OR a.handle IN (SELECT handle FROM agent_score_mcp_server_v1))
   ) THEN
-    RAISE EXCEPTION 'a category ranking still holds an archived entry';
+    RAISE EXCEPTION 'the service, token or tool server ranking still holds an archived entry';
   END IF;
 END $$;
 
@@ -625,6 +622,20 @@ NOTIFY pgrst, 'reload schema';
 
 COMMIT;
 
+-- Outside the transaction: it takes about ten seconds, and readers shouldn't wait for it. Until it is done, the developer
+-- ranking shows the old places.
+REFRESH MATERIALIZED VIEW CONCURRENTLY agent_score_v2_top50_public_candidate_mv;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM agent_score_v2_top50_public_candidate v JOIN agents a ON a.handle = v.handle
+     WHERE a.status IS DISTINCT FROM 'active' OR a.tier = 'archived'
+  ) THEN
+    RAISE EXCEPTION 'the developer ranking still holds an archived entry';
+  END IF;
+END $$;
+
 -- ── Way back ────────────────────────────────────────────────────────────────
 -- Run the four view statements of the three files named above as CREATE OR REPLACE VIEW, without their DROP lines, then
---   REFRESH MATERIALIZED VIEW agent_score_v2_top50_public_candidate_mv;
+--   REFRESH MATERIALIZED VIEW CONCURRENTLY agent_score_v2_top50_public_candidate_mv;
