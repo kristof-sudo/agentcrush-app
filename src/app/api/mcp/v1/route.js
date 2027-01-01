@@ -22,7 +22,7 @@
 
 import { createClient } from '@/lib/supabase-client'
 import { findAgents } from '@/lib/agent-find'
-import { MIN_TREND_DAYS, trendOf } from '@/lib/agentHistory'
+import { MIN_TREND_DAYS, dayBeforeWindow, trendOf } from '@/lib/agentHistory'
 import { currentEntry, currentEntryNote, findByAddress } from '@/lib/agent-address'
 import { trackHit, trackOutcome } from '@/lib/telemetry'
 import { classifyToolResult } from '@/lib/mcp-outcome'
@@ -308,7 +308,7 @@ const TOOLS = [
         days_requested:   { type: 'integer' },
         snapshot_count:   { type: 'integer' },
         tracked_since:    { type: 'string', description: 'First day in the returned window (YYYY-MM-DD).' },
-        alive_days_pct:   { type: ['number', 'null'], description: 'Share of days with an activity reading on which the agent was active (0-100). Null when no day has a reading.' },
+        alive_days_pct:   { type: ['number', 'null'], description: 'Share of days with an activity reading on which the agent was active (0-100). Null with fewer than 7 such days.' },
         history:          { type: 'array', items: { type: 'object' }, description: 'Daily rows: date, rank, score_total, alive. Legacy rows (oldest days, from the earlier snapshot table) add source:"legacy", anchored:false and have alive:null.' },
         coverage_note:    { type: 'string', description: 'Present when legacy rows are included: what those rows can and cannot show, and the known gap in the record.' },
         verify:           { type: 'string', description: 'How to get an on-chain proof for a day.' },
@@ -813,13 +813,12 @@ async function tool_get_agent_history(args) {
   // Daily snapshots (agent_snapshots) are the record that is fingerprinted and anchored on Base every day.
   // (The rankings table only keeps the latest computation, which made history look like 1 day.)
   // agent_snapshots is not anon-readable (RLS): read-only select with the service client, fixed columns only.
-  const since = new Date()
-  since.setDate(since.getDate() - days)
+  const dayBefore = dayBeforeWindow(days)
   const { data: rows } = await snapshotDb()
     .from('agent_snapshots')
     .select('snapshot_date, rank, score, is_alive, activity_rule, activity_rebuilt')
     .eq('agent_id', agent.id)
-    .gte('snapshot_date', since.toISOString().slice(0, 10))
+    .gt('snapshot_date', dayBefore)
     .order('snapshot_date', { ascending: true })
     .limit(1000)
 
@@ -832,14 +831,13 @@ async function tool_get_agent_history(args) {
 
   // G-23 (a): days before agent_snapshots began live in the legacy table agent_daily_snapshots.
   // It has no liveness column and was never fingerprinted, so those rows say alive:null, anchored:false.
-  const sinceDate = since.toISOString().slice(0, 10)
   let legacy = []
-  if (sinceDate < MODERN_SNAPSHOTS_START) {
+  if (dayBefore < MODERN_SNAPSHOTS_START) {
     const { data: lrows } = await snapshotDb()
       .from('agent_daily_snapshots')
       .select('snapshot_date, global_rank, score_total')
       .eq('agent_id', agent.id)
-      .gte('snapshot_date', sinceDate)
+      .gt('snapshot_date', dayBefore)
       .lt('snapshot_date', MODERN_SNAPSHOTS_START)
       .order('snapshot_date', { ascending: true })
       .limit(1000)
@@ -862,7 +860,7 @@ async function tool_get_agent_history(args) {
     days_requested: days,
     snapshot_count: history.length,
     tracked_since: history[0]?.date ?? null,
-    alive_days_pct: activity.pct,
+    alive_days_pct: activity.observed >= MIN_TREND_DAYS ? activity.pct : null,
     history,
     verify: `Days from ${MODERN_SNAPSHOTS_START} on are part of that day's Merkle root; proof for one day: https://agentcrush.xyz/api/verify/agent/${agent.handle}?date=YYYY-MM-DD (days without a stored anchor have no proof).`,
     ...(current || legacy.length || activity.rebuilt || series.length < modern.length
@@ -1096,11 +1094,10 @@ async function trackRecord(handle) {
     const sdb = snapshotDb()
     const { data: agent } = await db().from('agents').select('id').ilike('handle', handle).maybeSingle()
     if (!agent) return null
-    const since = new Date(Date.now() - TRACK_RECORD_DAYS * 86400000).toISOString().slice(0, 10)
     const { data: rows } = await sdb.from('agent_snapshots')
       .select('snapshot_date, rank, is_alive, activity_rule, activity_rebuilt')
       .eq('agent_id', agent.id)
-      .gt('snapshot_date', since)
+      .gt('snapshot_date', dayBeforeWindow(TRACK_RECORD_DAYS))
       .order('snapshot_date', { ascending: true })
     if (!rows?.length) return { window_days: TRACK_RECORD_DAYS, days_recorded: 0, note: 'No daily snapshots of this agent in this window.' }
     const ranks = comparableRows(rows).map((r) => r.rank).filter((r) => Number.isFinite(r))

@@ -33,13 +33,15 @@ export function summarizeHistory(rows) {
   }
 }
 
+/** The day before a window of `days` UTC days that ends today. Read with .gt(): .gte() would return one day too many. */
+export const dayBeforeWindow = (days, now = Date.now()) => new Date(now - days * 86400000).toISOString().slice(0, 10)
+
 /** The daily snapshots of one agent. The rankings table can't answer this: it holds only the latest row. */
 export async function readSnapshots(agentId, days) {
-  const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10)
   return snapshotDb()
     .from('agent_snapshots')
     .select('snapshot_date, rank, score')
     .eq('agent_id', agentId)
-    .gt('snapshot_date', since)
+    .gt('snapshot_date', dayBeforeWindow(days))
     .order('snapshot_date', { ascending: true })
 }
