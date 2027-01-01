@@ -3,7 +3,6 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
-<<<<<<< HEAD
     id: 'archived-in-category-rankings-2027',
     title: 'Archived copies held places in two category rankings',
     from: null,
@@ -14,7 +13,8 @@ export const CORRECTIONS = [
     affected: 'The places in the service and developer rankings, on the website, in our free answers and in our MCP connector, and the number of agents with enough evidence that we gave for these two categories. The overall rank, evidence levels and verdicts did not use these places.',
     change: 'All category rankings now leave archived entries out. Formulas and weights are the same.',
     record: 'We save only the overall rank for each day, so no saved record changes.',
-=======
+  },
+  {
     id: 'public-dataset-description-2026',
     title: 'The description of our public dataset did not match its data',
     from: null,
@@ -26,7 +26,6 @@ export const CORRECTIONS = [
     change:
       'The description now lists the real fields, and a test compares it with the files before every change. Activity follows the same rule as the website, with active, inactive and unknown. Archived copies are left out, and what we don’t know is empty.',
     record: 'Earlier exports stay in the history of the dataset, unchanged.',
->>>>>>> origin/main
   },
   {
     id: 'history-one-day-too-many-2026',
