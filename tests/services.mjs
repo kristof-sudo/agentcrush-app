@@ -337,16 +337,17 @@ if (process.env.SERVICES_TEST_DB === '1') {
   assert((await db.from('service_daily').delete().eq('day', '2026-01-01')).error)
   console.log('services: full job passed')
 }
-server.closeAllConnections(); server.close()
-console.log('services: all passed')
-
 // the live check on our website says the same as the nightly one, so one answer can't contradict itself
 {
   const { probe: live } = await import('../src/lib/live-check.js')
   for (const path of ['/json', '/stream', '/moved', '/moved-301', '/comments-first', '/other-version', '/new-only', '/rpc-login', '/404', '/410', '/429', '/500']) {
-    assert.equal((await live(base + path, { ...opts, allowUrl: () => true })).result, STATE_NAMES[(await mcp(path)).state], path)
+    const now = (await live(base + path, { ...opts, allowUrl: () => true })).result
+    assert.equal(now, STATE_NAMES[(await mcp(path)).state], path)
+    assert.notEqual(now, 'unreachable', `${path}: the test server has to be running`)
   }
 }
+server.closeAllConnections(); server.close()
+console.log('services: all passed')
 
 // the day the check changed is named only for a server that was listed before it and checked after it
 {

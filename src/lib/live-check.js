@@ -135,12 +135,13 @@ export function readQuote(r) {
 const seen = (type, state, r, extra) => ({ type, result: STATE_NAMES[state], http_status: r.status ?? null, response_ms: r.ms, ...(state === STATES.unreachable && { reason: REASON_NAMES[r.reason ?? REASONS.timeout] }), ...extra })
 
 export function probe(url, opts = {}, ms = BUDGET_MS) {
-  return inTime(probeUntil(url, opts, Date.now() + ms), ms, seen('unknown', STATES.unreachable, { ms, reason: REASONS.timeout }))
+  // The last request ends a little before the limit, so that what was already seen is not lost to it.
+  return inTime(probeUntil(url, opts, Date.now() + ms - 200), ms, seen('unknown', STATES.unreachable, { ms, reason: REASONS.timeout }))
 }
 
 async function probeUntil(url, opts, deadline) {
   const o = { allowUrl: ordinaryHttps, ...opts }
-  const left = () => Math.max(deadline - Date.now(), 200)
+  const left = () => Math.max(deadline - Date.now(), 100)
   const greet = (protocolVersion) => call(url, { id: 1, method: 'initialize', params: { protocolVersion, capabilities: {}, clientInfo: { name: 'agentcrush-check', version: '1.0.0' } } }, {}, { ...o, timeoutMs: Math.min(left(), 3000) })
   let first = await greet(PROTOCOL_VERSION)
   const other = mayBeStateless(first) && namedVersion(first, PROTOCOL_VERSION)
