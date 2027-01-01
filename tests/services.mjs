@@ -36,7 +36,7 @@ assert.deepEqual(offers[0].stats.methods, [null, 'POST', null])
 assert.deepEqual([offers[0].stats.offers, offers[0].stats.peak_payers_30d, offers[0].stats.calls_30d], [4, 9, 44])
 
 // ── tool servers that makers name in their own repositories ──
-assert.deepEqual(addressesIn(`[add](https://mcp.maker.example/mcp/?key=<your-key>), \`https://api.maker.example/v1/sse\`, **https://mcp.maker.example/mcp**
+assert.deepEqual(addressesIn(`[add](https://mcp.maker.example/mcp/?key=YOUR_API_KEY), \`https://api.maker.example/v1/sse\`, **https://mcp.maker.example/mcp**
   https://{team}.maker.example/mcp https://maker.example/mcp/$ID https://maker.example/mcp/YOUR-WORKSPACE-ID https://calm-river-4x2ab.maker.example/mcp https://maker.example/mcp/logo.png https://mcp.maker.example/.well-known/mcp https://maker.example/pricing`).map((s) => s.url), ['https://mcp.maker.example/mcp', 'https://api.maker.example/v1/sse'])
 {
   const own = ownDomains(new Map([['maker-ai', ['https://pypi.example/p/maker']], ['other', ['https://www.othersite.example/en', 'https://pypi.example/p/o']], ['third', ['pypi.example']]]))
