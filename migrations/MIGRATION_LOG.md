@@ -21,7 +21,8 @@ Older historical DB changes existed before this process was formalized and may n
 ## 2027-01-01: the Ghost Index reads the daily record
 - `20270101_1400_ghost_index_from_record.sql`: `ghost_index_live` now gives the active, inactive and unknown shares of the
   newest daily record instead of its own rule, and `ghost_index_daily` stores them in three new columns, filled from
-  27 December. Published values of past days are not touched. **STATUS: NOT APPLIED.**
+  27 December. Published values of past days are not touched. **STATUS: APPLIED 2027-01-01 09:59 UTC, after a backup of the
+  table and the view. All older columns are unchanged.**
 
 ## 2026-12-31: changes of tools and paid services
 - `20261228_0900_service_changes.sql`: table `service_prices` (one row per change of price or wallet), and the columns

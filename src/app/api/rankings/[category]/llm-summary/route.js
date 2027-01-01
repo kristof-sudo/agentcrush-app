@@ -9,7 +9,7 @@
  *   ?limit=50  (1-100, default 50)
  */
 
-import { MODEL_FAMILY_DATA_AS_OF, MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
+import { MODEL_FAMILY_RANKING_ENDED } from '@/lib/modelFamilyData'
 import { createClient } from '@/lib/supabase-client'
 import { datedMarketRows, newestReading } from '@/lib/market-figures'
 
@@ -25,18 +25,9 @@ function db() {
 
 import { apiOk, apiError, apiNotFound, corsPreflight } from '@/lib/api-response'
 
-const VALID = ['model_family', 'tokenized', 'service', 'developer']
+const VALID = ['tokenized', 'service', 'developer']
 
 const CATEGORY_META = {
-  model_family: {
-    name: 'Model Family',
-    version: 'v1.4-with-deployment',
-    view: 'agent_score_model_family_v1',
-    rank_col: 'rank_in_model_family',
-    score_col: 'model_family_score',
-    page: '/rankings/model-families',
-    select: 'agent_id, handle, display_name, model_family_score, rank_in_model_family, hf_score, lmarena_score, derivatives_score, citations_score, deployment_score, signals_available_count, evidence_ready_for_public_rank, total_derivatives, total_citations, total_deployments, lmarena_top_arena_score',
-  },
   tokenized: {
     name: 'Tokenized Agent',
     version: 'v1.1-tokenized-tvl',
@@ -67,7 +58,7 @@ const CATEGORY_META = {
 }
 
 // Real figures, as opposed to our scores from 0 to 100.
-const RAW = new Set(['market_cap_usd', 'liquidity_usd', 'volume_24h_usd', 'tvl_usd', 'holders', 'top10_holder_pct', 'price_change_pct_24h', 'figures_read_at', 'a2a_stars', 'a2a_forks', 'av_interactions', 'virtuals_ticker', 'lmarena_top_arena_score', 'github_full_name', 'coverage_tier', 'active_weight_total'])
+const RAW = new Set(['market_cap_usd', 'liquidity_usd', 'volume_24h_usd', 'tvl_usd', 'holders', 'top10_holder_pct', 'price_change_pct_24h', 'figures_read_at', 'a2a_stars', 'a2a_forks', 'av_interactions', 'virtuals_ticker', 'github_full_name', 'coverage_tier', 'active_weight_total'])
 
 function clamp(val, def, min, max) {
   const n = Number(val)
@@ -82,13 +73,19 @@ export async function GET(req, { params }) {
   const category = typeof raw === 'string' ? raw.toLowerCase() : ''
   const endpointUrl = `https://agentcrush.xyz/api/rankings/${encodeURIComponent(category || raw || '')}/llm-summary`
 
+  if (category === 'model_family') {
+    return apiOk({ type: 'category_ranking_llm_summary', category, ...MODEL_FAMILY_RANKING_ENDED, count: 0, ranking: [] }, {
+      sourceUrl: 'https://agentcrush.xyz/rankings/model-families', endpointUrl, lastUpdated: MODEL_FAMILY_RANKING_ENDED.ended_on,
+    })
+  }
+
   if (!VALID.includes(category)) {
     return apiNotFound({
       resource: 'Category',
       requested: category || raw,
       validValues: VALID,
       docsUrl: 'https://agentcrush.xyz/methodology',
-      exampleRequest: 'https://agentcrush.xyz/api/rankings/model_family/llm-summary',
+      exampleRequest: 'https://agentcrush.xyz/api/rankings/developer/llm-summary',
       sourceUrl: 'https://agentcrush.xyz/methodology',
       endpointUrl,
     })
@@ -141,12 +138,11 @@ export async function GET(req, { params }) {
       units: { composite_score: '0 to 100', sub_scores: '0 to 100', ...(category === 'tokenized' ? { raw: 'US dollars where the name ends in _usd, percent where it has _pct. figures_read_at is when we read them from Virtuals Protocol.' } : {}) },
       ranking,
       limitations: [
-        ...(category === 'model_family' ? [MODEL_FAMILY_DATA_NOTE] : []),
         'Per-category methodology. Scores in different categories are not directly comparable.',
         'Signal coverage varies per agent.',
         'Methodology version may evolve. Scores valid for the methodology version shown.',
       ],
-      last_updated: category === 'model_family' ? MODEL_FAMILY_DATA_AS_OF : (category === 'tokenized' && newestReading(rows)) || new Date().toISOString(),
+      last_updated: (category === 'tokenized' && newestReading(rows)) || new Date().toISOString(),
       source_urls: [
         `https://agentcrush.xyz${meta.page}`,
         `https://agentcrush.xyz/methodology#${category}`,

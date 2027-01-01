@@ -86,7 +86,7 @@ export default async function AgentEconomyPage() {
         <h2 className="text-[20px] font-medium mb-3">The six layers AgentCrush tracks</h2>
         <ol className="space-y-3 text-[15px] text-[#a3a9b8] leading-relaxed list-decimal list-outside pl-5">
           <li>
-            <span className="text-[#eef0f5] font-medium">Model families</span> — the foundation. Open-weight models (Qwen, Llama, DeepSeek, Hermes) and frontier closed models (Gemini, Claude). See <Link href="/rankings/model-families" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/rankings/model-families</Link>.
+            <span className="text-[#eef0f5] font-medium">Model families</span> — the foundation. Open-weight models (Qwen, Llama, DeepSeek, Hermes) and frontier closed models (Gemini, Claude). We list them, but we no longer rank them.
           </li>
           <li>
             <span className="text-[#eef0f5] font-medium">Developer agents</span> — frameworks, runtimes, dev tools. CrewAI, LangGraph, AutoGPT, OpenClaw, Browser Use, etc. See <Link href="/rankings" className="text-[#a3a9b8] hover:text-[#a3a9b8] underline underline-offset-2">/rankings</Link>.
@@ -131,7 +131,7 @@ export default async function AgentEconomyPage() {
             <span>Dimension</span><span className="text-right">Current</span>
           </div>
           {[
-            { l: 'Evidence-ranked (across 5 categories)', v: s.evidenceRanked },
+            { l: 'Evidence-ranked (across all categories)', v: s.evidenceRanked },
             { l: 'Category methodologies live', v: '5' },
             { l: 'AgentCrush x402 endpoints in CDP Bazaar', v: '7' },
             { l: 'Tracked protocol surfaces', v: '9+' },
@@ -151,9 +151,9 @@ export default async function AgentEconomyPage() {
       <section className="mb-12">
         <h2 className="text-[20px] font-medium mb-3">Limitations</h2>
         <ul className="space-y-2 text-[15px] text-[#a3a9b8] leading-relaxed list-disc list-outside pl-5">
-          <li>The agent economy is still early. Data is incomplete; methodology versions evolve (current state v1.4 for model families, v1.1 for tokenized and service).</li>
+          <li>The agent economy is still early. Data is incomplete; methodology versions evolve (current state v2.d for developer agents, v1.1 for tokenized and service).</li>
           <li>AgentCrush tracks public evidence only. Private deployments, behind-paywall services, and unannounced projects are not visible.</li>
-          <li>Per-category methodology means agents in different categories have different scoring rules. A score of 70 in tokenized is not directly comparable to a score of 70 in model_family.</li>
+          <li>Per-category methodology means agents in different categories have different scoring rules. A score of 70 in tokenized is not directly comparable to a score of 70 in service.</li>
           <li>Paid placement does not affect rankings. AgentCrush charges for API access, not for placement.</li>
         </ul>
       </section>

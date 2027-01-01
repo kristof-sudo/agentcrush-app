@@ -15,6 +15,6 @@ assert.deepEqual([103844877.58, 780.4, 0, null].map(shortUsd), ['$103.8M', '$780
 
 // every ranking says what its columns are
 const pages = execSync("grep -rl '<RankingList' src/app", { encoding: 'utf8' }).trim().split('\n')
-assert.ok(pages.length >= 5)
+assert.ok(pages.length >= 4) // five until the model family ranking ended
 for (const file of pages) assert.match(readFileSync(file, 'utf8'), /<RankingList[\s\S]*?\snote=/, `${file}: say what the columns are, with units and date`)
 console.log('market figures: ok')

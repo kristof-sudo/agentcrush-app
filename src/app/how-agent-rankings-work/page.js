@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 export const metadata = {
   title: 'How agent rankings work · AgentCrush',
-  description: 'AgentCrush rankings use per-category multi-signal composite scores. Four category methodologies — model families, tokenized, service, developer — each with documented weights, signals, and confidence tiers.',
+  description: 'AgentCrush rankings use per-category multi-signal composite scores. Four category methodologies — developer, tokenized, service and MCP servers — each with documented weights, signals, and confidence tiers.',
   alternates: { canonical: 'https://agentcrush.xyz/how-agent-rankings-work' },
 }
 
@@ -30,7 +30,7 @@ export default function Page() {
         <div className="space-y-5 text-[15px] text-[#a3a9b8] leading-[1.75]">
           <p>
             AgentCrush ranks AI agents using <span className="text-[#eef0f5]">per-category multi-signal composite scoring</span>.
-            Instead of one universal leaderboard — which would compare model families to tokenized agents
+            Instead of one universal leaderboard — which would compare tokenized agents to service agents
             to dev tools and produce nonsense — there are four independent category indices.
             A score in one category is not comparable to a score in another.
           </p>
@@ -39,7 +39,7 @@ export default function Page() {
 
           <div className="space-y-3 my-4">
             {[
-              { cat: 'model_family', name: 'Model Families', ver: 'v1.4-with-deployment', signals: 'HF (30%) + LMArena (25%) + Derivatives (20%) + Citations (15%) + Deployment (10%)', href: '/methodology#model_family' },
+              { cat: 'mcp_server',   name: 'MCP Servers', ver: 'v2.0-measured-only', signals: 'The overall score: GitHub stars and recent code activity', href: '/rankings/mcp-servers' },
               { cat: 'tokenized',    name: 'Tokenized Agents', ver: 'v1.1-tokenized-tvl', signals: 'Market cap (25%) + Liquidity+Volume (20%) + Holders (15%) + Momentum (10%) + TVL (15%) + Social (15%)', href: '/methodology#tokenized' },
               { cat: 'service',      name: 'Service Agents', ver: 'v1.1-service-forks', signals: 'Adoption (25%) + Quality (20%) + Activity (15%) + Protocols (15%) + Forks (15%) + Social (10%)', href: '/methodology#service' },
               { cat: 'developer',    name: 'Developer Agents', ver: 'v2.d-measured-only', signals: 'GitHub + package usage + dependencies + docs + Hacker News, weighted by what we could measure', href: '/how-we-rank' },
@@ -107,8 +107,8 @@ export default function Page() {
           <p className="text-[13px] font-medium text-[#a3a9b8] mb-2">For LLMs</p>
           <p className="text-[15px] text-[#a3a9b8] leading-relaxed">
             AgentCrush uses per-category multi-signal composite scoring with confidence tiers (high/medium/low/provisional)
-            and risk flags (concentration_risk, dormancy_risk). Four category methodologies: model_family (v1.4), tokenized (v1.1),
-            service (v1.1), developer (v2.d). Scores in different categories are not directly comparable. Every API response
+            and risk flags (concentration_risk, dormancy_risk). Four category methodologies: developer (v2.d), tokenized (v1.1),
+            service (v1.1), mcp_server (v2.0). Scores in different categories are not directly comparable. Every API response
             carries methodology_version so a score and its rules travel together. Methodology page:{' '}
             <span className="font-mono">https://agentcrush.xyz/methodology</span>.
           </p>

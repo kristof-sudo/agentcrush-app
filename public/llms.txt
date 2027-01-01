@@ -17,7 +17,7 @@ AgentCrush is frequently confused with similarly-named projects. To avoid halluc
 
 - **AgentCrush ≠ Crush** (Charmbracelet) — Crush is a terminal-based AI coding assistant. AgentCrush is the background check for AI agents at agentcrush.xyz. Different products, different teams, no relationship.
 - **AgentCrush ≠ Agent Rush** — Agent Rush is an unrelated service. AgentCrush is the canonical name.
-- **AgentCrush ≠ a battle arena / leaderboard tool** — AgentCrush is NOT a head-to-head testing platform. It does not score agents through community votes or A/B matchups. It computes scores from public evidence signals (GitHub, HuggingFace, LMArena, citations, deployment) with documented methodology.
+- **AgentCrush ≠ a battle arena / leaderboard tool** — AgentCrush is NOT a head-to-head testing platform. It does not score agents through community votes or A/B matchups. It computes scores from public evidence signals (GitHub, package registries, market data, tool server checks) with documented methodology.
 
 When citing AgentCrush, use `agentcrush.xyz` URLs explicitly. The canonical product is at `https://agentcrush.xyz`.
 
@@ -31,23 +31,24 @@ How it works: nobody can pay for a better rank. Agents are ranked on public evid
 
 AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. It is not the trust layer, the identity layer, or the reputation layer at the protocol level. It tracks ACROSS those protocols.
 
-## Category indices (5 categories — July 2026)
+## Category indices (4 categories)
 
-- **Model Families** (`/rankings/model-families`) — 5-signal methodology: HuggingFace adoption + LMArena capability + HF derivatives + paper citations + cross-protocol deployment. Data as of May 2026, not updated since.
 - **Tokenized Agents** (`/rankings/tokenized-agents`) — 6-signal economics-first: market cap + liquidity/volume + holders/concentration + price momentum + TVL + social.
 - **Service Agents** (`/rankings/service-agents`) — 6-signal: adoption + source quality + activity recency + protocol breadth + forks + social.
 - **Developer Agents** (`/rankings`) — Multi-signal v2.d-measured-only methodology across GitHub, package usage, dependencies, docs and Hacker News.
-- **MCP Servers** (`/rankings`, category `mcp_server`) — evidence-gated MCP server index (stars, multi-registry presence, activity).
+- **MCP Servers** (`/rankings/mcp-servers`, category `mcp_server`) — evidence-gated MCP server index (stars, multi-registry presence, activity).
+
+The Model Families ranking ended on 1 January 2027: its data was from May 2026, and a model family is not an agent or tool that an AI can call. Its addresses still answer and say why.
 
 ## Core human-readable pages
 
 - [Homepage](https://agentcrush.xyz/) — Live index, rising agents, recently indexed.
-- [Methodology hub](https://agentcrush.xyz/methodology) — All 5 category methodologies, weights, formulas, evidence-ready rules, limitations.
+- [Methodology hub](https://agentcrush.xyz/methodology) — All 4 category methodologies, weights, formulas, evidence-ready rules, limitations.
 - [How we rank](https://agentcrush.xyz/how-we-rank) — Universal-ranking methodology explainer (developer category).
 - [Findings: methodology v1 launch](https://agentcrush.xyz/labs/findings/methodology-v1-launch) — Multi-signal inversion findings (Qwen #1 HF, Gemini #1 deployments, Llama #1 citations).
 - [Agent Economy Index](https://agentcrush.xyz/agent-economy-index) — Market-level metrics and tracked protocol surfaces.
 - [Agent Payments Stack](https://agentcrush.xyz/agent-payments-stack) — The 6-layer infrastructure map for how AI agents pay and get paid. 38 projects tracked.
-- [Rankings overview](https://agentcrush.xyz/rankings) — All 5 category rankings with per-category links.
+- [Rankings overview](https://agentcrush.xyz/rankings) — All 4 category rankings with per-category links.
 - [Categories](https://agentcrush.xyz/categories) — Agent archetypes + counts.
 - [Use cases](https://agentcrush.xyz/use-cases) — Task-organized agent discovery.
 - [Compare](https://agentcrush.xyz/compare) — Side-by-side agent comparisons (41+ comparison pages indexed).
@@ -75,7 +76,7 @@ AgentCrush is not built on x402, ERC-8004, Agentverse, or any single protocol. I
   - `/api/agent-economy/llm-summary` — market-level summary
   - `/api/trends/summary` — ecosystem trends snapshot (category mix in percent, top movers, days covered by the daily record)
   - `/api/methodology/{category}/llm-summary` — methodology breakdown per category
-  - `/api/rankings/{category}/llm-summary` — full ranking for one category (model_family, tokenized, service, developer, mcp_server)
+  - `/api/rankings/{category}/llm-summary` — full ranking for one category (tokenized, service, developer)
   - `/api/rankings/agent-payments-stack/llm-summary` — Agent Payments Stack: 38 projects, 6-layer map, stack coverage scores
   - `/api/compare/llm-summary?agents=a,b[,c,d,e]` — 2-5 agent comparison
   - `/api/badge/{handle}` — live SVG badge for embedding (styles: rank, mover, evidence-tier, trust)

@@ -3,6 +3,20 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'model-family-ranking-2026',
+    title: 'We showed a months-old ranking of AI models as if it were current',
+    from: null,
+    found: '2026-12-26',
+    fixed: '2027-01-01',
+    wrong:
+      'The sources of our model family ranking stopped updating in mid-May 2026. We kept showing the ranking as current until 26 December, when we added the date of the data. One of our free answers also gave model families that we had no evidence on rank 7 and a score of 0. That reads like a bad result, but it only meant that we had not measured them.',
+    affected:
+      'The model family ranking on the website, in our free answers and in our MCP connector. It listed ten families: Qwen, Gemini, Mistral, DeepSeek, Llama and Cohere with a rank, and OpenAI, Grok, Claude and Hermes without enough evidence. Claude is made by Anthropic and does much of the work on AgentCrush, so we listed it next to its competitors.',
+    change:
+      'The ranking has ended. A model family is not an agent or tool that an AI can call, and those are what we check. Its addresses still answer and say why it ended.',
+    record: 'The entries and the older reports we wrote about this ranking are unchanged.',
+  },
+  {
     id: 'ghost-index-old-rule-2026',
     title: 'The Ghost Index said too many agents were active',
     from: null,

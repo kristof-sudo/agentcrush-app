@@ -10,7 +10,6 @@ export const revalidate = 86400
 const STATIC_PAGES = [
   { path: '/',              priority: 1.0, changeFrequency: 'daily'  },
   { path: '/rankings',     priority: 0.9, changeFrequency: 'daily'  },
-  { path: '/rankings/model-families',  priority: 0.8, changeFrequency: 'daily'  },
   { path: '/rankings/tokenized-agents', priority: 0.8, changeFrequency: 'daily'  },
   { path: '/rankings/service-agents',   priority: 0.8, changeFrequency: 'daily'  },
   { path: '/explore',      priority: 0.8, changeFrequency: 'daily'  },

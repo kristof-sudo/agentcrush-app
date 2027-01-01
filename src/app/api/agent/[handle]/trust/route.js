@@ -97,7 +97,6 @@ export async function GET(req, { params }) {
     // Confidence tier (try all category views — agent may belong to multiple)
     let bestConfidence = null
     const checkViews = [
-      { view: 'agent_score_model_family_v1_with_confidence', cat: 'model_family' },
       { view: 'agent_score_tokenized_v1_with_confidence',    cat: 'tokenized' },
       { view: 'agent_score_service_v1_with_confidence',      cat: 'service' },
       { view: 'agent_score_developer_v2c_with_confidence',   cat: 'developer' },

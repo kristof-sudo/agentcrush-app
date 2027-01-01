@@ -33,7 +33,7 @@
     },
     {
       "id": "get_category_ranking",
-      "description": "Top-N ranking within one of four categories (model_family, tokenized, service, developer) plus Agent Payments Stack.",
+      "description": "Top-N ranking within one category (tokenized, service, developer) plus Agent Payments Stack.",
       "entry_points": [
         "https://agentcrush.xyz/api/rankings/{category}/llm-summary",
         "https://agentcrush.xyz/api/rankings/agent-payments-stack/llm-summary",

@@ -38,7 +38,6 @@ export async function GET() {
     // (same approach as src/lib/stats.js; per-category sums inflate the total by ~30%)
     const { count: erDirect }   = await supabase.from('agents').select('id', { count: 'exact', head: true }).eq('status', 'active').eq('tier', 'evidence_ranked')
 
-    const { count: mfER }  = await supabase.from('agent_score_model_family_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
     const { count: tkER }  = await supabase.from('agent_score_tokenized_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
     const { count: svcER }  = await supabase.from('agent_score_service_v1').select('agent_id', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
     const { count: devER }  = await supabase.from('agent_score_v2_top50_public_candidate').select('handle', { count: 'exact', head: true }).eq('evidence_ready_for_public_rank', true)
@@ -50,24 +49,16 @@ export async function GET() {
       url: SOURCE_URL,
       summary:
         'AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record? ' +
-        'It tracks agents across HuggingFace, LMArena, ' +
-        'GitHub, paper citations, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), ' +
+        'It tracks agents across ' +
+        'GitHub, package registries, on-chain registries (ERC-8004), tokenized agent protocols (Virtuals), ' +
         'service registries (Agentverse + A2A), and machine-payable endpoints (x402 / CDP Bazaar). ' +
-        `${evidenceRankedTotal} agents are evidence-ranked across 5 category methodologies as of the most recent run.`,
+        `${evidenceRankedTotal} agents are evidence-ranked across 4 category methodologies as of the most recent run.`,
       metrics: {
         evidence_ranked_total: evidenceRankedTotal,
         x402_endpoints_in_bazaar: 7,
-        tracked_protocol_surfaces: 9,
+        tracked_protocol_surfaces: 6,
       },
       categories: [
-        {
-          slug: 'model_family',
-          name: 'Model Families',
-          methodology_version: 'v1.4-with-deployment',
-          evidence_ranked: mfER || 0,
-          ranking_url: 'https://agentcrush.xyz/rankings/model-families',
-          methodology_url: 'https://agentcrush.xyz/methodology#model_family',
-        },
         {
           slug: 'tokenized',
           name: 'Tokenized Agents',
@@ -94,10 +85,7 @@ export async function GET() {
         },
       ],
       tracked_surfaces: [
-        'HuggingFace (model adoption signals)',
-        'LMArena (Bradley-Terry capability scores)',
         'GitHub (developer agent activity)',
-        'Semantic Scholar (paper citations)',
         'ERC-8004 multi-chain registry (Base + Ethereum)',
         'Virtuals Protocol (tokenized agents)',
         'Agentverse / Fetch.ai (service registry)',

@@ -84,7 +84,6 @@ export default function CitePage() {
           </div>
           {[
             { label: 'Ghost Index (daily liveness)', url: '/api/ghost-index/v1' },
-            { label: 'Model family ranking (v1.4)',  url: '/api/model-families/v1' },
             { label: 'Per-agent trust evaluation',   url: '/api/trust/evaluate?handle=<handle>' },
             { label: 'Per-agent LLM summary',         url: '/api/agent/<handle>/llm-summary' },
             { label: 'Ecosystem trends summary',     url: '/api/trends/summary' },

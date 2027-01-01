@@ -1,4 +1,3 @@
-import { MODEL_FAMILY_DATA_NOTE } from '@/lib/modelFamilyData'
 import Link from 'next/link'
 import { supabaseAnon } from '@/lib/supabase'
 import { getMovementReason, formatRelativeTime } from '@/lib/why-moving'
@@ -6,12 +5,12 @@ import { getMovementReason, formatRelativeTime } from '@/lib/why-moving'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-  title: 'AI Agent Rankings — 5 Category Rankings · AgentCrush',
-  description: 'Developer, model family, tokenized, service and MCP server rankings, all ranked on measured evidence. AgentCrush is the background check for AI agents.',
+  title: 'AI Agent Rankings — 4 Category Rankings · AgentCrush',
+  description: 'Developer, tokenized, service and MCP server rankings, all ranked on measured evidence. AgentCrush is the background check for AI agents.',
   alternates: { canonical: 'https://agentcrush.xyz/rankings' },
   openGraph: {
     title: 'AI Agent Rankings · AgentCrush',
-    description: '5 category rankings: Developer · Model Families · Tokenized · Service · MCP Servers. Evidence-ranked, open methodology.',
+    description: '4 category rankings: Developer · Tokenized · Service · MCP Servers. Evidence-ranked, open methodology.',
     url: 'https://agentcrush.xyz/rankings',
     siteName: 'AgentCrush',
     images: [{ url: 'https://agentcrush.xyz/og/rankings.png', width: 1200, height: 630 }],
@@ -20,7 +19,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'AI Agent Rankings · AgentCrush',
-    description: '5 category rankings: Developer · Model Families · Tokenized · Service · MCP Servers.',
+    description: '4 category rankings: Developer · Tokenized · Service · MCP Servers.',
     images: ['https://agentcrush.xyz/og/rankings.png'],
   },
 }
@@ -53,23 +52,6 @@ const CATEGORIES = [
     scoreKey: 'score_v2_c_public_candidate',
     rankKey:  'rank_v2_c_public',
     description: 'Open-source agents and frameworks, ranked on GitHub activity, package downloads and how many projects depend on them.',
-  },
-  {
-    id: 'model-families',
-    label: 'Model families',
-    href: '/rankings/model-families',
-    methodology: 'v1.4-with-deployment',
-    color: '#a78bfa',
-    colorDim: 'rgba(167,139,250,0.08)',
-    colorBorder: 'rgba(167,139,250,0.25)',
-    signals: [
-      { key: 'hf_score',          label: 'HuggingFace', color: '#a78bfa' },
-      { key: 'lmarena_score',     label: 'LMArena',     color: '#00d4ff' },
-      { key: 'deployment_score',  label: 'Deployment',  color: '#e91e80' },
-    ],
-    scoreKey: 'model_family_score',
-    rankKey:  'rank_in_model_family',
-    description: `The model families agents run on, ranked on Hugging Face adoption, LMArena results and deployment. ${MODEL_FAMILY_DATA_NOTE}`,
   },
   {
     id: 'tokenized',
@@ -164,11 +146,9 @@ export default async function RankingsHub() {
   // Fetch top 5 evidence-ranked from each category view + counts
   const [
     { data: devRows },
-    { data: mfRows },
     { data: tokRows },
     { data: svcRows },
     { count: devCount },
-    { count: mfCount },
     { count: tokCount },
     { count: svcCount },
     { data: biggestMovers },
@@ -177,12 +157,6 @@ export default async function RankingsHub() {
       .select('handle, display_name, rank_v2_c_public, score_v2_c_public_candidate, github_score, package_usage_score, dependency_score')
       .eq('evidence_ready_for_public_rank', true)
       .order('rank_v2_c_public', { ascending: true })
-      .limit(5),
-
-    supabase.from('agent_score_model_family_v1')
-      .select('agent_id, handle, display_name, model_family_score, rank_in_model_family, hf_score, lmarena_score, deployment_score')
-      .eq('evidence_ready_for_public_rank', true)
-      .order('rank_in_model_family', { ascending: true })
       .limit(5),
 
     supabase.from('agent_score_tokenized_v1')
@@ -201,10 +175,6 @@ export default async function RankingsHub() {
       .select('handle', { count: 'exact', head: true })
       .eq('evidence_ready_for_public_rank', true),
 
-    supabase.from('agent_score_model_family_v1')
-      .select('agent_id', { count: 'exact', head: true })
-      .eq('evidence_ready_for_public_rank', true),
-
     supabase.from('agent_score_tokenized_v1')
       .select('agent_id', { count: 'exact', head: true })
       .eq('evidence_ready_for_public_rank', true),
@@ -220,10 +190,9 @@ export default async function RankingsHub() {
       .limit(8),
   ])
 
-  // Enrich the 4 category view rows with avatar/delta from agents table
+  // Enrich the category view rows with avatar/delta from agents table
   const allHandles = [
     ...(devRows || []).map(r => r.handle),
-    ...(mfRows || []).map(r => r.handle),
     ...(tokRows || []).map(r => r.handle),
     ...(svcRows || []).map(r => r.handle),
   ].filter(Boolean)
@@ -247,15 +216,13 @@ export default async function RankingsHub() {
   }
 
   const devEnriched  = enrichRows(devRows,  'score_v2_c_public_candidate', 'rank_v2_c_public')
-  const mfEnriched   = enrichRows(mfRows,   'model_family_score', 'rank_in_model_family')
   const tokEnriched  = enrichRows(tokRows,  'tokenized_score', 'rank_in_tokenized')
   const svcEnriched  = enrichRows(svcRows,  'service_score', 'rank_in_service')
 
   const categoryData = [
     { cat: CATEGORIES[0], rows: devEnriched },
-    { cat: CATEGORIES[1], rows: mfEnriched },
-    { cat: CATEGORIES[2], rows: tokEnriched },
-    { cat: CATEGORIES[3], rows: svcEnriched },
+    { cat: CATEGORIES[1], rows: tokEnriched },
+    { cat: CATEGORIES[2], rows: svcEnriched },
   ]
 
 
