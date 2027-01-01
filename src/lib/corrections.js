@@ -3,6 +3,19 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'public-dataset-description-2026',
+    title: 'The description of our public dataset did not match its data',
+    from: null,
+    found: '2026-12-24',
+    fixed: '2027-01-01',
+    wrong:
+      'The page of our dataset on Hugging Face named four fields that its files don’t have, called the score a value from 0 to 100 although it goes far above that, and called the overall rank a rank within the category. The files themselves passed on an old label that said active for agents we had not checked, gave archived copies the rank 90000, and since 27 December showed a weekly change of 0 that only meant it was not computed.',
+    affected: 'The dataset AgentCrush/agents-index on Hugging Face and the examples on its page.',
+    change:
+      'The description now lists the real fields, and a test compares it with the files before every change. Activity follows the same rule as the website, with active, inactive and unknown. Archived copies are left out, and what we don’t know is empty.',
+    record: 'Earlier exports stay in the history of the dataset, unchanged.',
+  },
+  {
     id: 'history-one-day-too-many-2026',
     title: 'Our history answer covered one day more than asked',
     from: '2026-12-10',
