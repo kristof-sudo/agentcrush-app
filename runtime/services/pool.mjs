@@ -2,7 +2,7 @@ import net from 'node:net'
 import { registeredDomain } from '../../src/lib/live-check.js'
 
 /** Here every subdomain can belong to somebody else, so each one counts on its own. */
-const SHARED = new Set('workers.dev pages.dev vercel.app netlify.app onrender.com railway.app fly.dev run.app supabase.co apify.actor deno.dev replit.app herokuapp.com azurewebsites.net azurecontainerapps.io amazonaws.com on.aws hf.space modal.run github.io trycloudflare.com ngrok.app ngrok-free.app ngrok-free.dev lhr.life sslip.io duckdns.org ts.net'.split(' '))
+const SHARED = new Set('workers.dev pages.dev vercel.app netlify.app onrender.com railway.app fly.dev run.app supabase.co apify.actor deno.dev replit.app herokuapp.com azurewebsites.net azurecontainerapps.io amazonaws.com on.aws hf.space modal.run github.io trycloudflare.com ngrok.app ngrok-free.app ngrok-free.dev lhr.life sslip.io duckdns.org ts.net mcp-use.com'.split(' '))
 
 /**
  * Whom a call reaches: one provider with 2,000 subdomains gets the same pace as one with a single host.

@@ -14,6 +14,7 @@ import { isPublicIp, request, setServers } from '../runtime/services/http.mjs'
 import { probe } from '../runtime/services/probes.mjs'
 import { providerOf, runPolitely } from '../runtime/services/pool.mjs'
 import { groupOffers, servicesOf } from '../runtime/services/sync.mjs'
+import { addressesIn, isToolServer, ownDomains, syncMakers } from '../runtime/services/makers.mjs'
 import { methodOf } from '../src/lib/x402demand.js'
 
 // ── identity ──
@@ -33,6 +34,15 @@ assert.equal(offers.length, 1)
 assert.deepEqual(offers[0].probe_urls, ['https://pay.example/9', 'https://pay.example/7', 'https://pay.example/5'])
 assert.deepEqual(offers[0].stats.methods, [null, 'POST', null])
 assert.deepEqual([offers[0].stats.offers, offers[0].stats.peak_payers_30d, offers[0].stats.calls_30d], [4, 9, 44])
+
+// ── tool servers that makers name in their own repositories ──
+assert.deepEqual(addressesIn(`[add](https://mcp.maker.example/mcp/?key=YOUR_API_KEY), \`https://api.maker.example/v1/sse\`, **https://mcp.maker.example/mcp**
+  https://{team}.maker.example/mcp https://maker.example/mcp/$ID https://maker.example/mcp/YOUR-WORKSPACE-ID https://maker.example/mcp/logo.png https://mcp.maker.example/.well-known/mcp https://maker.example/pricing`).map((s) => s.url), ['https://mcp.maker.example/mcp', 'https://api.maker.example/v1/sse'])
+{
+  const own = ownDomains(new Map([['maker-ai', ['https://pypi.example/p/maker', 'https://mcp-use.com']], ['other', ['https://www.othersite.example/en', 'https://pypi.example/p/o']], ['third', ['pypi.example']]]))
+  assert.deepEqual([['maker-ai', 'mcp.maker.example'], ['other', 'mcp.othersite.example'], ['other', 'mcp.maker.example'], ['other', 'pypi.example'], ['maker-ai', 'calm-river-4x2ab.run.mcp-use.com'], ['stripe-labs', 'mcp.stripe.com']].map(([o, h]) => own(o, h)), [true, true, false, false, false, false])
+}
+assert.deepEqual([{ state: S.working, http_status: 200 }, { state: S.login, http_status: 401 }, { state: S.login, http_status: 403 }, { state: S.answers, http_status: 200 }].map(isToolServer), [true, true, false, false])
 
 // ── never call our own network ──
 for (const ip of ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.20.0.1', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '64:ff9b::7f00:1', '2002:7f00:1::']) assert.equal(isPublicIp(ip), false, ip)
@@ -318,6 +328,53 @@ if (process.env.SERVICES_TEST_DB === '1') {
     await sync('--full')
     assert.deepEqual(await now(), ['four/w four.example/mcp', 'one/x both.example/mcp', 'two/y both.example/mcp'])
     registry.close()
+  }
+  // the makers' own repositories: only a tracked maker, its own domain and a real tool server; kept when the registry is read in full
+  {
+    must(await db.from('agents').delete().like('handle', 'maker-test-%'))
+    must(await db.from('agents').insert([['a', 'https://github.com/Maker-AI/sdk'], ['b', 'https://github.com/gone/x']].map(([h, github_url]) => ({ handle: `maker-test-${h}`, name: h, status: 'active', github_url }))))
+    const repo = (name, more) => ({ name, full_name: `Maker-AI/${name}`, default_branch: 'main', description: 'Search', homepage: '', fork: false, archived: false, private: false, ...more })
+    let readme = 'https://mcp.maker.example/mcp?key=<k> https://docs.maker.example/mcp https://mcp.stranger.example/mcp https://both.example/mcp', broken = false
+    const github = http.createServer((q, s) => {
+      const path = q.url.split('?')[0]
+      if (broken) { s.statusCode = 403; return s.end() }
+      if (path === '/users/maker-ai/repos') return s.end(JSON.stringify([repo('sdk'), repo('maker-mcp', { homepage: 'https://both.example' }), repo('mcpfs'), repo('mcp-fork', { fork: true }), repo('website')]))
+      if (path === '/Maker-AI/maker-mcp/main/README.md') return s.end(readme)
+      if (path === '/Maker-AI/mcpfs/main/README.md') return s.end('https://help.both.example/mcp')
+      s.statusCode = 404; s.end()
+    })
+    await new Promise((ok) => github.listen(0, '127.0.0.1', ok))
+    const here = `http://127.0.0.1:${github.address().port}`
+    const asked = []
+    const go = (more) => syncMakers(db, { write: true, api: here, raw: here, gapMs: 1, log: () => {}, check: async (s) => { asked.push(s.probe_urls[0]); return s.probe_urls[0].includes('docs.') ? { state: S.answers, http_status: 405 } : { state: S.login, http_status: 401 } }, ...more })
+    const row = async () => must(await db.from('service_registry').select('name, repository, delisted_at').eq('service_key', 'mcp:mcp.maker.example/mcp'))[0]
+    await go({ write: false, force: true })
+    assert.equal(await row(), undefined, 'a dry run saves nothing')
+    asked.length = 0
+    await go()
+    assert.deepEqual(asked.sort(), ['https://docs.maker.example/mcp', 'https://help.both.example/mcp', 'https://mcp.maker.example/mcp'], 'no stranger, and nothing that is already on the list')
+    assert.deepEqual(await row(), { name: 'maker-mcp', repository: 'github.com/maker-ai/maker-mcp', delisted_at: null })
+    assert.deepEqual(must(await db.from('service_registry').select('name, description, repository').eq('host', 'help.both.example')), [{ name: 'help.both.example/mcp', description: null, repository: null }], 'a repository that only mentions it')
+    assert.equal(await go(), null, 'once a week')
+    const seen = (await lookupService(db, { url: 'https://mcp.maker.example/mcp' })).services[0].listed
+    assert.deepEqual([seen.official_names, seen.named_in_repositories, /Not in the official registry/.test(seen.note)], [[], ['github.com/maker-ai/maker-mcp'], true])
+    const both = (await lookupService(db, { url: 'https://both.example/mcp' })).services[0].listed
+    assert.deepEqual([both.official_names, both.named_in_repositories, both.note], [['one/x', 'two/y'], ['github.com/maker-ai/maker-mcp'], undefined])
+    assert.equal((await lookupService(db, { name: 'github.com/maker-ai/maker-mcp' })).services.length, 0, 'not an official name')
+    const { keepNamed } = await import('../runtime/services/makers.mjs')
+    must(await db.from('service_registry').update({ last_listed_at: '2026-01-01' }).eq('service_key', 'mcp:mcp.maker.example/mcp'))
+    await keepNamed(db, new Date().toISOString())
+    assert(Date.parse(must(await db.from('service_registry').select('last_listed_at').eq('service_key', 'mcp:mcp.maker.example/mcp'))[0].last_listed_at) > Date.now() - 60000)
+    broken = true
+    await assert.rejects(go({ force: true }), /could not be read: nothing changed/)
+    broken = false; readme = Array.from({ length: 31 }, (_, i) => `https://maker.example/mcp/${i}`).join(' ')
+    must(await db.from('service_listings').update({ last_listed_at: '2026-01-01' }).eq('source', 'maker-repository'))
+    asked.length = 0
+    await go({ force: true })
+    assert.equal(asked.length, 0, 'a catalogue is not asked')
+    assert.equal((await lookupService(db, { url: 'https://mcp.maker.example/mcp' })).services[0].listed.named_in_repositories, undefined, 'no README has named it for four weeks')
+    must(await db.from('agents').delete().like('handle', 'maker-test-%'))
+    github.close()
   }
   // prices: one row per change; an accepted empty POST is remembered
   {

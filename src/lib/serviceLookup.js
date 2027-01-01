@@ -27,7 +27,7 @@ const MEANING = {
   },
 }
 
-export function describeService(s, days = [], names = []) {
+export function describeService(s, days = [], names = [], makers = []) {
   const state = s.state ? STATE_NAMES[s.state] : null
   return {
     type: s.kind === 'mcp' ? 'mcp_server' : 'x402_service',
@@ -36,7 +36,7 @@ export function describeService(s, days = [], names = []) {
     connection: s.service_key.slice(s.kind.length + 1),
     website: s.website,
     repository: s.repository,
-    listed: { now: !s.delisted_at, first_seen_by_us: s.first_listed_at, official_names: names, ...(s.kind === 'x402' && s.stats ? { reported_by_x402_bazaar: { offers: s.stats.offers, calls_30d: s.stats.calls_30d, peak_payers_30d: s.stats.peak_payers_30d } } : {}) },
+    listed: { now: !s.delisted_at, first_seen_by_us: s.first_listed_at, official_names: names, ...(makers.length && { named_in_repositories: makers, note: names.length ? undefined : 'Not in the official registry. This address is named in a public code repository whose owner has a homepage or a name that fits the domain. That is no proof that the owner runs the server.' }), ...(s.kind === 'x402' && s.stats ? { reported_by_x402_bazaar: { offers: s.stats.offers, calls_30d: s.stats.calls_30d, peak_payers_30d: s.stats.peak_payers_30d } } : {}) },
     checked: s.last_checked_on
       ? {
           last_day: s.last_checked_on,
@@ -62,7 +62,7 @@ export async function lookupService(db, { url, name }) {
   }
   let rows = [], matched_by = null
   if (name) {
-    const { data, error } = await db.from('service_listings').select('service_key').eq('native_id', String(name).slice(0, 300)).is('gone_at', null).limit(MAX + 1)
+    const { data, error } = await db.from('service_listings').select('service_key').eq('native_id', String(name).slice(0, 300)).neq('source', 'maker-repository').is('gone_at', null).limit(MAX + 1)
     if (error) throw new Error(error.message)
     if (data.length) {
       const r = await db.from('service_registry').select(COLUMNS).in('service_key', data.map((d) => d.service_key)).order('id')
@@ -83,8 +83,8 @@ export async function lookupService(db, { url, name }) {
 
   const [days, names] = await Promise.all([
     rows.length === 1 ? db.from('service_daily').select('day, state, http_status, latency_ms, reason').eq('service_id', rows[0].id).order('day', { ascending: false }).limit(30) : { data: [] },
-    db.from('service_listings').select('service_key, native_id').is('gone_at', null).in('service_key', rows.map((r) => r.service_key)).limit(100),
+    db.from('service_listings').select('source, service_key, native_id').is('gone_at', null).in('service_key', rows.map((r) => r.service_key)).limit(100),
   ])
   if (days.error || names.error) throw new Error((days.error || names.error).message)
-  return { matched_by, more, services: rows.map((r) => describeService(r, days.data, names.data.filter((n) => n.service_key === r.service_key).map((n) => n.native_id))) }
+  return { matched_by, more, services: rows.map((r) => describeService(r, days.data, ...[false, true].map((maker) => names.data.filter((n) => n.service_key === r.service_key && (n.source === 'maker-repository') === maker).map((n) => n.native_id)))) }
 }
