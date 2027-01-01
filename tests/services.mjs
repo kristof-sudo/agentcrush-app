@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto'
 import { createSocket } from 'node:dgram'
 import os from 'node:os'
 import http from 'node:http'
-import { mcpService, serviceDayRoot, STATES as S, REASONS as R } from '../src/lib/serviceRecord.js'
+import { mcpService, serviceDayRoot, STATES as S, REASONS as R, STATE_NAMES } from '../src/lib/serviceRecord.js'
 import { isPublicIp, request, setServers } from '../runtime/services/http.mjs'
 import { probe } from '../runtime/services/probes.mjs'
 import { providerOf, runPolitely } from '../runtime/services/pool.mjs'
@@ -339,6 +339,14 @@ if (process.env.SERVICES_TEST_DB === '1') {
 }
 server.closeAllConnections(); server.close()
 console.log('services: all passed')
+
+// the live check on our website says the same as the nightly one, so one answer can't contradict itself
+{
+  const { probe: live } = await import('../src/lib/live-check.js')
+  for (const path of ['/json', '/stream', '/moved', '/moved-301', '/comments-first', '/other-version', '/new-only', '/rpc-login', '/404', '/410', '/429', '/500']) {
+    assert.equal((await live(base + path, { ...opts, allowUrl: () => true })).result, STATE_NAMES[(await mcp(path)).state], path)
+  }
+}
 
 // the day the check changed is named only for a server that was listed before it and checked after it
 {
