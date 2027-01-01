@@ -9,6 +9,15 @@ Older historical DB changes existed before this process was formalized and may n
 
 ## Entries
 
+## 2027-01-01: rank moves only with a changed score
+- `20270101_1000_moves_by_own_score.sql`: `changes_today_v1` lists a rank move only if the agent's own score moved in the
+  same direction. **STATUS: APPLIED 2027-01-01 10:21 UTC.**
+
+## 2026-12-31: one row added by hand
+- `scoring_rule_changes` got the row `2026-12-30`, `copies-added-1` at 14:25 UTC: the 12 copies that our job added on
+  29 December moved many agents down in the record of 30 December. Way back:
+  `DELETE FROM scoring_rule_changes WHERE rule = 'copies-added-1';`
+
 ## 2027-01-01: the Ghost Index reads the daily record
 - `20270101_1400_ghost_index_from_record.sql`: `ghost_index_live` now gives the active, inactive and unknown shares of the
   newest daily record instead of its own rule, and `ghost_index_daily` stores them in three new columns, filled from
