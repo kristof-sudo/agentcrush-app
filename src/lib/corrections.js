@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'archived-in-category-rankings-2027',
+    title: 'Archived copies held places in two category rankings',
+    from: null,
+    found: '2027-01-01',
+    fixed: null,
+    wrong:
+      'When a project is on our list twice, we archive one of the entries. The overall rank leaves archived entries out, but the service and developer rankings still counted them. On 1 January, 18 of the top 50 places in the service ranking were archived copies of 3 projects, and 5 of the top 50 in the developer ranking were archived entries. Agents below them stood too low.',
+    affected: 'The places in the service and developer rankings, on the website, in our free answers and in our MCP connector, and the number of agents with enough evidence that we gave for these two categories. The overall rank, evidence levels and verdicts did not use these places.',
+    change: 'All category rankings now leave archived entries out. Formulas and weights are the same.',
+    record: 'We save only the overall rank for each day, so no saved record changes.',
+  },
+  {
     id: 'history-one-day-too-many-2026',
     title: 'Our history answer covered one day more than asked',
     from: '2026-12-10',

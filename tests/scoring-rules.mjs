@@ -8,6 +8,7 @@ import {
 
 const root = new URL('..', import.meta.url).pathname
 const sql = readFileSync(join(root, 'migrations/20261227_0100_same_scoring_rules.sql'), 'utf8')
+const categorySql = readFileSync(join(root, 'migrations/20270101_1500_category_ranks_without_archived.sql'), 'utf8')
 const has = (text) => assert.ok(sql.includes(text), `not in the migration: ${text}`)
 
 // numbers and date
@@ -19,6 +20,25 @@ has(`github_pushed_at IS NULL THEN ${OVERALL_RULE.unknown}`)
 const columns = { github: 'github_available OR a.github_stars_live IS NOT NULL', package_usage: 'package_usage_available', dependency: 'dependency_available', docs_quality: 'docs_quality_available', hn: 'hn_available' }
 for (const [key, weight] of Object.entries(EVIDENCE_SOURCES)) has(`WHEN p.${columns[key]} THEN ${weight.toFixed(2)}`)
 has(`) >= ${EVIDENCE_MIN.toFixed(2)}`)
+// the category views in force have the same formulas as the files they replace; only archived entries are left out
+const view = (text, name) => {
+  const start = text.search(new RegExp(`CREATE (OR REPLACE )?VIEW (public\\.)?${name} AS`))
+  assert.ok(start >= 0, `${name} not found`)
+  return text.slice(text.indexOf(' AS', start), text.indexOf(';', start))
+}
+const plain = (text) => text.replace(/\s+AND (a\.)?status = 'active' AND (a\.)?tier IS DISTINCT FROM 'archived'/, '')
+  .replace(/\s+WHERE a\.status = 'active' AND a\.tier IS DISTINCT FROM 'archived'/, '')
+  .replace(/WHERE \((primary_category = .*)\)$/m, 'WHERE $1')
+for (const [name, file] of Object.entries({
+  agent_score_service_v1: '20260516_2210_service_v11_forks_replaces_xp.sql',
+  agent_score_tokenized_v1: '20260516_2200_tokenized_v11_tvl_replaces_xp.sql',
+  agent_score_v2_rank_comparison: '20261227_0100_same_scoring_rules.sql',
+  agent_score_mcp_server_v1: '20261227_0100_same_scoring_rules.sql',
+})) {
+  const now = view(categorySql, name)
+  assert.ok(now.includes("tier IS DISTINCT FROM 'archived'"), `${name} ranks archived entries`)
+  assert.equal(plain(now), view(readFileSync(join(root, 'migrations', file), 'utf8'), name), `${name} changed more than the filter`)
+}
 for (const weight of Object.values(EVIDENCE_SOURCES)) assert.ok(RULES_TEXT.evidence.includes(weight.toFixed(2)))
 for (const points of ['active30', 'active90', 'unknown']) assert.ok(RULES_TEXT.rank.includes(OVERALL_RULE[points].toLocaleString('en-US')))
 
