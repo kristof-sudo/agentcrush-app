@@ -3,7 +3,7 @@
  * Listed and checked are kept apart in every answer: a listing proves nothing about a service.
  */
 import { normalizeAddress } from './agent-address.js'
-import { STATES, STATE_NAMES, REASON_NAMES } from './serviceRecord.js'
+import { STATES, STATE_NAMES, REASON_NAMES, REASON_NOTES } from './serviceRecord.js'
 
 const COLUMNS = 'id, service_key, kind, address, name, description, website, repository, transport, stats, first_listed_at, delisted_at, state, state_since, last_checked_on, last_working_on, days_checked, days_working'
 const MAX = 10
@@ -48,7 +48,7 @@ export function describeService(s, days = [], names = []) {
           days_working: s.days_working,
         }
       : null,
-    ...(days.length ? { recent_days: days.map((d) => ({ day: d.day, result: STATE_NAMES[d.state], http_status: d.http_status, latency_ms: d.latency_ms, ...(d.state === STATES.unreachable && d.reason ? { reason: REASON_NAMES[d.reason] } : {}) })) } : {}),
+    ...(days.length ? { recent_days: days.map((d) => ({ day: d.day, result: STATE_NAMES[d.state], http_status: d.http_status, latency_ms: d.latency_ms, ...(d.state === STATES.unreachable && d.reason ? { reason: REASON_NAMES[d.reason] } : {}), ...(REASON_NOTES[d.reason] && { note: REASON_NOTES[d.reason] }) })) } : {}),
   }
 }
 

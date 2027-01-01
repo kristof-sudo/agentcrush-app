@@ -17,7 +17,13 @@ export const STATES = {
   limited: 7,      // told us to slow down (429): says nothing about whether it works
 }
 export const STATE_NAMES = Object.fromEntries(Object.entries(STATES).map(([k, v]) => [v, k]))
-export const REASONS = { dns: 1, tls: 2, refused: 3, timeout: 4, reset: 5, other: 6, blocked: 7, no_ipv6: 8 } // 8 is about us, not about the service: never recorded
+export const REASONS = { dns: 1, tls: 2, refused: 3, timeout: 4, reset: 5, other: 6, blocked: 7, no_ipv6: 8, moved: 9, payment: 10, transport: 11 } // 8 is about us, not about the service: never recorded
+/** 9 to 11 explain an answer that did arrive, in words for the public lookup. */
+export const REASON_NOTES = {
+  [REASONS.moved]: 'The listed address redirects to another one, in a way that many clients do not follow with a POST. The result is from the new address.',
+  [REASONS.payment]: 'It asks for a payment before the handshake. We do not pay, so we cannot see further.',
+  [REASONS.transport]: 'It is listed with the older SSE transport and answers only to the newer one (streamable HTTP).',
+}
 export const REASON_NAMES = Object.fromEntries(Object.entries(REASONS).map(([k, v]) => [v, k]))
 
 export const SERVICE_ALGO = 'sha256-merkle-services-v1'

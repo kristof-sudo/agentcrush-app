@@ -43,16 +43,29 @@ function messages(r) {
 const isHandshake = (m) => m?.id === 1 && typeof m?.result?.protocolVersion === 'string' && typeof m.result.serverInfo === 'object'
 export const isDiscovery = (m) => m?.id === 1 && Array.isArray(m?.result?.supportedVersions)
 
+/** Some servers refuse a stranger with a normal answer (200 or 400) whose error text asks for a sign-in. */
+const SIGN_IN = /\bunauthori[sz]ed\b|\bunauthenticated\b|\bauthentication\b|\bauthorization\b|\bnot authenticated\b|\bapi[ _-]?key\b|\b(access|bearer|auth) token\b|\b(sign|log)[ -]?in\b/i
+const asksToSignIn = (m) => m?.error && SIGN_IN.test(typeof m.error === 'string' ? m.error : `${m.error.message}`)
+
 export async function probeMcp(service, opts) {
   const url = service.probe_urls[0]
   if (service.transport === 'sse') {
     const r = await request(url, { headers: { accept: 'text/event-stream' }, until: (t) => /event:\s*endpoint/.test(t), ...opts })
     const ok = r.status === 200 && /text\/event-stream/i.test(r.headers['content-type'] || '') && /event:\s*endpoint/.test(r.body)
-    return reading(ok ? STATES.working : stateOf(r), r)
+    const old = reading(ok ? STATES.working : stateOf(r), r)
+    if (![STATES.answers, STATES.missing, STATES.error].includes(old.state)) return old
+    // Many servers moved to the newer transport without changing their entry in the registry.
+    const now = await probeMcp({ ...service, transport: 'streamable-http' }, opts)
+    return now.state === STATES.working ? { ...now, reason: REASONS.transport } : old
   }
   const ask = async (how, isAnswer) => {
-    const r = await request(url, { method: 'POST', ...how, until: (t) => /"result"|"error"/.test(t) && /\n\r?\n/.test(t), ...opts })
-    return reading(r.status >= 200 && r.status < 300 && messages(r).some(isAnswer) ? STATES.working : stateOf(r), r)
+    const r = await request(url, { method: 'POST', ...how, until: (t) => /"result"|"error"/.test(t) && /\n\r?\n/.test(t), samePost: true, ...opts })
+    const said = r.status === undefined ? [] : messages(r)
+    const got = reading(r.status >= 200 && r.status < 300 && said.some(isAnswer) ? STATES.working : stateOf(r), r)
+    if (got.state === STATES.answers && said.some(asksToSignIn)) got.state = STATES.login
+    if (r.status === 402) got.reason = REASONS.payment
+    else if (r.moved && got.state !== STATES.unreachable) got.reason = REASONS.moved
+    return got
   }
   const first = await ask(HELLO, isHandshake)
   if (![STATES.answers, STATES.missing, STATES.error].includes(first.state)) return first

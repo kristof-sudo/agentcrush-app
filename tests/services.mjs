@@ -54,6 +54,11 @@ const server = http.createServer((q, s) => {
   if (p === '/page') return send(200, '<h1>welcome</h1>', 'text/html')
   if (p === '/rpc-error') return send(200, '{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"no"}}')
   if (p === '/moved') return send(308, '', 'text/plain', { location: '/json' })
+  if (p === '/moved-301') return send(301, '', 'text/plain', { location: '/moved-301/' })
+  if (p === '/moved-301/') return q.method === 'POST' ? send(200, hello(1)) : send(405, '')
+  if (p === '/moved-home') return send(301, '', 'text/plain', { location: '/json' })
+  if (p === '/old-sse') return q.method === 'POST' ? send(200, hello(1)) : send(405, '')
+  if (p === '/rpc-login') return send(200, '{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"Unauthorized: missing API key"}}')
   if (p === '/trap') return send(307, '', 'text/plain', { location: 'http://169.254.169.254/latest' })
   if (p === '/silent') return
   if (p === '/stalls') { s.writeHead(200, { 'content-type': 'application/json' }); return s.write('{') }
@@ -89,6 +94,11 @@ const pay = async (...paths) => probe({ kind: 'x402', probe_urls: paths.map((p) 
 
 for (const [path, state, transport] of [['/json', S.working], ['/stream', S.working], ['/moved', S.working], ['/sse', S.working, 'sse'], ['/page', S.answers], ['/page', S.answers, 'sse'], ['/rpc-error', S.answers], ['/401', S.login], ['/403', S.login], ['/404', S.missing], ['/410', S.missing], ['/429', S.limited], ['/500', S.error], ['/405', S.answers], ['/402', S.answers]]) {
   assert.equal((await mcp(path, transport)).state, state, `${path} ${transport || ''}`)
+}
+// answers that used to hide behind "answers": each is either recognised or explained
+for (const [path, state, reason, transport] of [['/moved-301', S.working, R.moved], ['/moved-home', S.answers, null], ['/moved', S.working, null], ['/old-sse', S.working, R.transport, 'sse'], ['/page', S.answers, null, 'sse'], ['/rpc-login', S.login, null], ['/402', S.answers, R.payment]]) {
+  const got = await mcp(path, transport)
+  assert.deepEqual([got.state, got.reason], [state, reason], path)
 }
 const { state, reason, http_status } = await mcp('/silent')
 assert.deepEqual([state, reason, http_status], [S.unreachable, R.timeout, null])
