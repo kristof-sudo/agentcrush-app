@@ -25,6 +25,11 @@ export const REASON_NOTES = {
   [REASONS.elsewhere]: 'The listed address redirects to another domain. We cannot tell whether that is the same service, so we did not follow it.',
   [REASONS.transport]: 'It is listed with the older SSE transport and answers only to the newer one (streamable HTTP).',
 }
+/** Set the day to the first night that runs with this rule. Results before and after it are not fully comparable. */
+export const CHECK_CHANGED = {
+  since: '2027-01-02',
+  note: 'From 2 January 2027 the nightly check of tool servers also accepts the newer transport behind an older listing, a redirect inside the same domain and a protocol version that the server names, and it recognises more sign-in answers. A server that started to work on that day may have worked before. Saved results of earlier days are unchanged.',
+}
 export const REASON_NAMES = Object.fromEntries(Object.entries(REASONS).map(([k, v]) => [v, k]))
 
 export const SERVICE_ALGO = 'sha256-merkle-services-v1'
