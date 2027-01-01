@@ -16,7 +16,7 @@
 
 import { request } from '../../runtime/services/http.mjs'
 import { REASON_NAMES, REASONS, STATE_NAMES, STATES } from './serviceRecord.js'
-import { DISCOVER, isDiscovery, stateOf } from '../../runtime/services/probes.mjs'
+import { DISCOVER, isDiscovery, namedVersion, signInInWords, stateOf } from '../../runtime/services/probes.mjs'
 import { normalizeAddress } from './agent-address.js'
 import { packageOf, packagesIn, releaseReports } from './release-reports.js'
 import { startTestOf } from './start-tests.js'
@@ -83,6 +83,7 @@ function untilAnswer(id) {
 const call = (url, message, headers, opts) => request(url, {
   ...opts,
   method: 'POST',
+  samePost: true, // nothing we send starts anything
   body: JSON.stringify({ jsonrpc: '2.0', ...message }),
   headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers },
   until: untilAnswer(message.id),
@@ -134,13 +135,17 @@ export function readQuote(r) {
 const seen = (type, state, r, extra) => ({ type, result: STATE_NAMES[state], http_status: r.status ?? null, response_ms: r.ms, ...(state === STATES.unreachable && { reason: REASON_NAMES[r.reason ?? REASONS.timeout] }), ...extra })
 
 export function probe(url, opts = {}, ms = BUDGET_MS) {
-  return inTime(probeUntil(url, opts, Date.now() + ms), ms, seen('unknown', STATES.unreachable, { ms, reason: REASONS.timeout }))
+  // The last request ends a little before the limit, so that what was already seen is not lost to it.
+  return inTime(probeUntil(url, opts, Date.now() + ms - 200), ms, seen('unknown', STATES.unreachable, { ms, reason: REASONS.timeout }))
 }
 
 async function probeUntil(url, opts, deadline) {
   const o = { allowUrl: ordinaryHttps, ...opts }
-  const left = () => Math.max(deadline - Date.now(), 200)
-  const first = await call(url, { id: 1, method: 'initialize', params: { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: 'agentcrush-check', version: '1.0.0' } } }, {}, { ...o, timeoutMs: Math.min(left(), 3000) })
+  const left = () => Math.max(deadline - Date.now(), 100)
+  const greet = (protocolVersion) => call(url, { id: 1, method: 'initialize', params: { protocolVersion, capabilities: {}, clientInfo: { name: 'agentcrush-check', version: '1.0.0' } } }, {}, { ...o, timeoutMs: Math.min(left(), 3000) })
+  let first = await greet(PROTOCOL_VERSION)
+  const other = mayBeStateless(first) && namedVersion(first, PROTOCOL_VERSION)
+  if (other) first = await greet(other)
   if (first.status !== undefined) {
     const hello = readRpc(first.body, 1)?.result
     if (typeof hello?.protocolVersion === 'string') {
@@ -157,6 +162,8 @@ async function probeUntil(url, opts, deadline) {
     }
     // Tool servers behind a sign-in say so in this header. A website that refuses a POST doesn't.
     if (first.status === 401 && /bearer/i.test(first.headers['www-authenticate'] || '')) return seen('tool_server', STATES.login, first)
+    // Nobody told us that this is a tool server, so its answer has to have the protocol's own form.
+    if (readRpc(first.body, 1)?.error && signInInWords(first)) return seen('tool_server', STATES.login, first)
   }
   const quoted = first.status === 402 ? first : null
   // A name that does not exist, a refused connection or an address we may not contact won't change with a GET.

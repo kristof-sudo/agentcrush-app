@@ -10,7 +10,7 @@ import { request } from './http.mjs'
 const CLIENT = { name: 'agentcrush-check', version: '1.0.0' }
 const JSON_OR_STREAM = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }
 const VERSION = '2025-06-18'
-const OTHER_VERSIONS = ['2025-11-25', '2025-03-26', '2024-11-05'] // the other versions with this handshake, newest first
+const VERSIONS = ['2025-11-25', VERSION, '2025-03-26', '2024-11-05'] // the versions with this handshake, newest first
 const hello = (protocolVersion) => ({
   headers: JSON_OR_STREAM,
   body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion, capabilities: {}, clientInfo: CLIENT } }),
@@ -49,10 +49,13 @@ export const isDiscovery = (m) => m?.id === 1 && Array.isArray(m?.result?.suppor
 const SIGN_IN = /\bunauthori[sz]ed\b|\bunauthenticated\b|\bauthentication\b|\bauthorization\b|\bnot authenticated\b|\bapi[ _-]?key\b|\b(access|bearer|auth) token\b|\b(sign|log)[ -]?in\b/i
 const asksToSignIn = (m) => m?.error && SIGN_IN.test(typeof m.error === 'string' ? m.error : `${m.error.message}`)
 const plainSignIn = (r) => r.status === 400 && /^text\/plain/i.test(r.headers['content-type'] || '') && r.body.length < 300 && SIGN_IN.test(r.body)
-/** A server that refuses our version and names one of the others. */
-const namedVersion = (said) => {
+/** True for an answer that is no error in HTTP, but asks for a sign-in in words. The live check uses this too. */
+export const signInInWords = (r) => r.status !== undefined && r.status !== 402 && stateOf(r) === STATES.answers && (messages(r).some(asksToSignIn) || plainSignIn(r))
+/** The version to try next when a server refuses the one we sent and names another. The live check uses this too. */
+export const namedVersion = (r, sent) => {
+  const said = r.status === undefined ? [] : messages(r)
   const text = JSON.stringify(said.filter((m) => m?.error).map((m) => m.error))
-  return /version/i.test(text) ? OTHER_VERSIONS.find((v) => text.includes(v)) : undefined
+  return /version/i.test(text) ? VERSIONS.find((v) => v !== sent && text.includes(v)) : undefined
 }
 
 export async function probeMcp(service, opts) {
@@ -73,8 +76,8 @@ export async function probeMcp(service, opts) {
     const said = r.status === undefined ? [] : messages(r)
     const got = reading(r.status >= 200 && r.status < 300 && said.some(isAnswer) ? STATES.working : stateOf(r), r)
     if (r.status === 402) got.reason = REASONS.payment
-    else if (got.state === STATES.answers && (said.some(asksToSignIn) || plainSignIn(r))) got.state = STATES.login
-    other = namedVersion(said)
+    else if (signInInWords(r)) got.state = STATES.login
+    other = namedVersion(r, VERSION)
     if (r.elsewhere) got.reason = REASONS.elsewhere
     if (r.moved && got.state !== STATES.unreachable) got.reason = REASONS.moved
     return got
