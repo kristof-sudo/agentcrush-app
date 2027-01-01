@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { changesByType, reportedOnly } from '../src/lib/changes.js'
+import { isDay } from '../src/lib/day.js'
 
 let asked
 const db = createClient('http://db.test', 'x', { global: { fetch: async (url) => { asked = new URL(url); return new Response('[]') } } })
@@ -33,4 +34,7 @@ const readers = execSync("grep -rl \"from('changes_today_v1')\" src runtime", { 
 assert.ok(readers.length >= 5)
 for (const file of readers) assert.match(readFileSync(file, 'utf8'), /(reportedOnly\((db\(\)|supabase|client|sb)|changesByType\(\(\) => supabase|const query = \(\) => (supabase|client))\s*\.from\('changes_today_v1'\)/, file)
 for (const file of readers) if (/const query = /.test(readFileSync(file, 'utf8'))) assert.match(readFileSync(file, 'utf8'), /changesByType\(query/, file)
+// a day asked for by date must exist, otherwise the database error reached the caller as a 500
+for (const day of ['2026-12-31', '2028-02-29']) assert.ok(isDay(day), day)
+for (const day of ['YYYY-MM-DD', '2026-13-45', '2026-02-30', '0000-01-01', '2026-1-1', '', null]) assert.ok(!isDay(day), String(day))
 console.log('changes: ok')
