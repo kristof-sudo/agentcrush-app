@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'history-one-day-too-many-2026',
+    title: 'Our history answer covered one day more than asked',
+    from: '2026-12-10',
+    found: '2027-01-01',
+    fixed: '2027-01-01',
+    wrong:
+      'The tool get_agent_history returned one day too many: 7 days for a request of 6, 31 for a request of 30. Our rule is that we give a share of active days only with at least 7 days behind it. Because of the extra day, a request for 6 days could show one. On our full MCP server the history answer gave this share even for a single day.',
+    affected: 'The tool get_agent_history on our MCP servers. The agent pages, the comparisons, the search and the verdicts counted the days correctly.',
+    change: 'A request for a number of days now returns that many days at most, today included, and both servers leave the share empty below 7 days.',
+    record: 'The saved daily records are unchanged. Only the number of days in the answer was wrong.',
+  },
+  {
     id: 'nightly-check-too-strict-2027',
     title: 'Our nightly check said that some working tool servers did not work',
     from: null,

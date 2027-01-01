@@ -72,6 +72,7 @@ function matches(row, col, expr) {
   if (op === 'eq') return String(v) === val
   if (op === 'neq') return String(v) !== val
   if (op === 'ilike') return like(v, val.replace(/^"(.*)"$/, '$1'))
+  if (op === 'gt') return String(v) > val
   if (op === 'gte') return String(v) >= val
   if (op === 'lt') return String(v) < val
   return true

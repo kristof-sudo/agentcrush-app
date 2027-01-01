@@ -214,6 +214,14 @@ try {
     assert.deepEqual([check.activity_days_observed, check.active_days_pct], [null, null])
     for (const r of [one, seven, check]) assert.ok(!('days_observed' in r), 'the length of our record is not published')
   })
+  await test('N days of history are N days, and six days are too few for a share', async () => {
+    for (const days of [1, 6, 7]) {
+      const core = (await call('get_agent_history', { handle: known, days }, '/api/mcp/v1')).structuredContent
+      const mine = (await call('get_agent_history', { handle: known, days })).structuredContent
+      assert.ok(core.history.length <= days && mine.daily.length <= days, `${days} days gave ${core.history.length} and ${mine.daily.length} rows`)
+      if (days < 7) assert.deepEqual([core.alive_days_pct, mine.active_days_pct], [null, null])
+    }
+  })
   await test('history is capped at 30 rows', async () => {
     assert.ok((await call('get_agent_history', { handle: known, days: 60 })).structuredContent.daily.length <= 30)
   })

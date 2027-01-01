@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { summarizeHistory, trendOf } from '../src/lib/agentHistory.js'
+import { dayBeforeWindow, summarizeHistory, trendOf } from '../src/lib/agentHistory.js'
 
 const day = (date, rank, score) => ({ snapshot_date: date, rank, score })
 const december = Array.from({ length: 10 }, (_, i) => day(`2026-12-${17 + i}`, 1, 9000))
@@ -24,4 +24,11 @@ assert.equal(trendOf(100, 90, 7), 'falling')
 assert.equal(trendOf(100, 102, 7), 'flat')
 assert.equal(trendOf(100, 200, 6), null)
 assert.equal(trendOf(0, 200, 30), null)
+
+// a window of N days holds N daily records, today included, at any hour (on 1 January 6 days gave 7)
+for (const now of ['2027-01-01T00:00:00Z', '2027-01-01T12:23:00Z', '2027-01-01T23:59:59Z']) for (const n of [1, 6, 7, 30]) {
+  const days = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2027, 0, 1 - i)).toISOString().slice(0, 10))
+  const inWindow = days.filter((d) => d > dayBeforeWindow(n, Date.parse(now)))
+  assert.deepEqual([inWindow.length, inWindow[0]], [n, '2027-01-01'])
+}
 console.log('agent history: ok')
