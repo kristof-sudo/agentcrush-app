@@ -16,7 +16,7 @@
  */
 
 export const PUBLIC_LICENSE = 'CC-BY-4.0 — attribute "AgentCrush (https://agentcrush.xyz)"'
-export const PUBLIC_TERMS_URL = 'https://agentcrush.xyz/terms-for-agents'
+export const PUBLIC_TERMS_URL = 'https://agentcrush.xyz/terms'
 export const PUBLIC_CONTACT = 'https://agentcrush.xyz/about'
 
 export const CORS_HEADERS = {

@@ -77,7 +77,7 @@ ${bold('LIBRARY')}
   import { getAgent, getTrust, getTrends } from 'agentcrush'
 
   ${dim('Full API docs: agentcrush.xyz/methodology')}
-  ${dim('Data license: CC-BY-4.0 — agentcrush.xyz/terms-for-agents')}
+  ${dim('Data license: CC-BY-4.0 — agentcrush.xyz/terms')}
 `);
 }
 

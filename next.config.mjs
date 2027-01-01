@@ -13,6 +13,8 @@ const nextConfig = {
       { source: '/for-agents', destination: '/developers#for-agents', permanent: true },
       { source: '/api-docs', destination: '/developers#api', permanent: true },
       { source: '/docs', destination: '/developers', permanent: false },
+      // Named as our terms in every API answer until January 2027, and in the published command line tool.
+      { source: '/terms-for-agents', destination: '/terms', permanent: true },
       { source: '/labs', destination: '/developers', permanent: false },
       { source: '/leaderboard', destination: '/rankings', permanent: true },
       { source: '/llm-summary', destination: '/methodology', permanent: true },
