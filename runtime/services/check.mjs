@@ -126,7 +126,7 @@ export async function runCheck(db, { write, day, kind, hosts, limit = Infinity, 
     must(await db.from('service_runs').update({ ...run, counts: total, checked: Object.values(total).reduce((a, b) => a + b, 0), finished_at: aborted ? null : new Date().toISOString() }).eq('day', day))
   }
   if (tookPost.size) {
-    if (write) must(await db.from('service_registry').update({ no_post_since: day }).eq('kind', 'x402').in('host', [...tookPost]))
+    if (write) must(await db.from('service_registry').update({ no_post_since: day }).in('kind', ['x402', 'mpp']).in('host', [...tookPost]))
     log(`[check] accepted an empty POST without a price, no more POSTs to: ${[...tookPost].join(', ')}`)
   }
   if (newPrices) log(`[check] ${newPrices} new or changed prices`)

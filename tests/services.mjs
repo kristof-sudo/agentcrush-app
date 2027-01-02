@@ -439,6 +439,9 @@ if (process.env.SERVICES_TEST_DB === '1') {
     await run('2026-01-05', { kind: 'x402' })
     assert.equal((await db.from('service_prices').select('*').eq('url', `${base}/402`)).data[0].accepts[0].amount, '1000')
     assert.deepEqual(must(await db.from('service_registry').select('address, no_post_since').not('no_post_since', 'is', null)), [{ address: 'x/page', no_post_since: '2026-01-05' }])
+    must(await db.from('service_registry').insert({ service_key: 'mpp:m/page', kind: 'mpp', address: 'm/page', host: 'm/page', probe_urls: [base + '/page'], stats: { methods: ['POST'] } }))
+    await run('2026-01-06', { kind: 'mpp' })
+    assert.equal(must(await db.from('service_registry').select('no_post_since').eq('address', 'm/page'))[0].no_post_since, '2026-01-06', 'remembered for the second directory as well')
   }
   // the record is append-only for the job itself
   assert((await db.from('service_daily').update({ state: 1 }).eq('day', '2026-01-01')).error)
