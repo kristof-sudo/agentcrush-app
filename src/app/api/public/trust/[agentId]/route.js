@@ -3,7 +3,7 @@
  *
  * Schema-compatible with draft-sharif-agent-payment-trust-00's public trust
  * query API, so tools built against the emerging standard can query AgentCrush
- * drop-in. Returns AgentCrush's EXTERNAL market-intelligence trust signal —
+ * drop-in. Returns AgentCrush's EXTERNAL trust signal —
  * advisory, not a Trust-Authority authorization (see `disclaimer`).
  *
  * agentId = AgentCrush handle.

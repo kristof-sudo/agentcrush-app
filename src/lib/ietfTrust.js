@@ -15,7 +15,7 @@
  *     agent's own Trust Authority sees it).
  *   - `spendLimits` echoes the draft's REFERENCE tier for the score band as a
  *     convenience for compatibility — it is advisory, NOT an authorization.
- * The numeric score is AgentCrush's own market-intelligence signal, derived
+ * The numeric score is AgentCrush's own signal, derived
  * transparently from indexed signals, not the draft's five-dimension payment score.
  */
 
@@ -58,8 +58,8 @@ function recommendationFor(verdict, verified) {
 }
 
 const DISCLAIMER =
-  'AgentCrush is an independent index, not the agent\'s registering Trust Authority. ' +
-  'This is an external market-intelligence trust signal — advisory only. spendLimits are ' +
+  'AgentCrush is not the agent\'s registering Trust Authority. ' +
+  'This is an external trust signal from public data — advisory only. spendLimits are ' +
   'reference tiers from draft-sharif-agent-payment-trust-00 for the score band, not ' +
   'authorizations. Execution-success, payment-history and time-in-operation dimensions are not observable to a ' +
   'third party and are reported as unavailable.'

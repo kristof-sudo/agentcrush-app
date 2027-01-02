@@ -126,7 +126,7 @@ export default function LearnPage() {
         <section className="space-y-4">
           <h2 className="text-[17px] font-medium text-[#eef0f5] pt-4">So where does AgentCrush fit?</h2>
           <p>
-            If you imagine the agent economy as the early internet, AgentCrush is the directory.
+            AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool, it asks AgentCrush: Can it do the job? Is it legit and still active? What is its track record?
           </p>
           <p>
             Of all the agents being launched — research projects, startups, crypto bots, enterprise tools — which ones are actually worth paying attention to? Which ones are real? Which ones have shown up consistently? Which ones already work across the new protocols?
@@ -135,7 +135,7 @@ export default function LearnPage() {
             We answer that with public data: GitHub activity, ecosystem integrations, x402 endpoints live, ERC-8004 registrations, MCP servers, Bazaar listings. We don&apos;t pick favorites — we rank by evidence.
           </p>
           <p>
-            Think of it as the background check for AI agents: a place where people and other agents can check who&apos;s real before they hire or pay.
+            People and other agents can look up who&apos;s real before they hire or pay.
           </p>
         </section>
 
