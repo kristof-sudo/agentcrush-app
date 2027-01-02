@@ -18,7 +18,7 @@ import { request } from '../../runtime/services/http.mjs'
 import { REASON_NAMES, REASONS, STATE_NAMES, STATES } from './serviceRecord.js'
 import { challengeOf, DISCOVER, isDiscovery, namedVersion, signInInWords, stateOf } from '../../runtime/services/probes.mjs'
 import { normalizeAddress } from './agent-address.js'
-import { packageOf, packagesIn, releaseReports } from './release-reports.js'
+import { MAX_PACKAGES, packageOf, packagesIn, releaseReports } from './release-reports.js'
 import { startTestOf } from './start-tests.js'
 
 const REGISTRY = 'https://registry.modelcontextprotocol.io/v0/servers'
@@ -458,6 +458,25 @@ export async function liveCheck(raw, { caller = 'unknown', lookup } = {}, opts =
 
 /** The packages an entry of the official registry names. The registry checked that each package names the entry too. */
 const packagesOf = (server) => (Array.isArray(server?.packages) ? server.packages : []).map((p) => packageOf(p?.registryType, p?.identifier, p?.version)).filter(Boolean)
+
+/**
+ * Is the version that this registry entry lists today reported as malicious? true as soon as one of its packages is,
+ * false only when every package it names was looked up and none is. Otherwise null: no package, too many, of a kind
+ * we can't look up, not read in time, or the report doesn't say which versions.
+ */
+export async function listedReleaseReported(registryName, opts = {}) {
+  const look = async () => {
+    const entry = (await searchRegistry(registryName, opts))?.find((s) => s.server.name.toLowerCase() === registryName.toLowerCase())
+    const packages = packagesOf(entry?.server).slice(0, MAX_PACKAGES)
+    const reported = await Promise.all(packages.map(async (p) => {
+      const reports = await releaseReports([p], { ...opts, timeoutMs: 1500 })
+      return reports && (reports.length ? reports[0].current_version_reported : false)
+    }))
+    if (reported.includes(true)) return true
+    return reported.length && reported.length === entry.server.packages.length && !reported.includes(null) ? false : null
+  }
+  return inTime(look().catch(() => null), 3000, null)
+}
 
 async function check({ registryName, url, name, npm, packages }, opts, lookup) {
   const asked = startTestOf(npm)

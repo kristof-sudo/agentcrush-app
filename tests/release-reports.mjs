@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { liveCheck } from '../src/lib/live-check.js'
+import { listedReleaseReported, liveCheck } from '../src/lib/live-check.js'
 import { describe, packageOf, packagesIn, readReports, releaseReports } from '../src/lib/release-reports.js'
 
 // ── which package is meant ──
@@ -43,6 +43,13 @@ assert.match(say([report('MAL-2026-6', 'tool', { versions: ['1', '2', '3', '4', 
 
 // ── through the live check ──
 let down = false
+const pkg = (identifier, version = '1.0.0', registryType = 'npm') => ({ registryType, identifier, version })
+const fine = pkg('hit-tool', '0.18.2', 'pypi') // has a report, but not about this version
+const entries = Object.entries({
+  clean: [pkg('a-b')], fixed: [fine], three: [pkg('a-b'), pkg('a-c'), fine], four: [pkg('a-b'), pkg('a-c'), pkg('a-d'), pkg('a-e')],
+  unread: [fine, pkg('unreadable-tool')], image: [pkg('a-b'), pkg('docker.io/x/y', '1', 'oci')], twice: [pkg('hit-tool', '0.18.1', 'pypi'), fine],
+  both: [pkg('unreadable-tool'), pkg('hit-tool', '0.18.1', 'pypi')], none: [],
+}).map(([name, packages]) => ({ server: { name: `io.github.many/${name}`, packages }, _meta: {} }))
 const asked = []
 const server = http.createServer((q, s) => {
   let body = ''
@@ -52,11 +59,11 @@ const server = http.createServer((q, s) => {
     if (q.url === '/osv') {
       const { package: p } = JSON.parse(body)
       asked.push(`${p.ecosystem}:${p.name}`)
-      if (down) return send(503, {})
+      if (down || p.name === 'unreadable-tool') return send(503, {})
       return send(200, p.name === 'hit-tool' && p.ecosystem === 'PyPI' ? { vulns: [{ id: 'MAL-2026-9', published: '2026-12-10T00:00:00Z', affected: [{ package: { ecosystem: 'PyPI', name: 'hit-tool' }, versions: ['0.18.1'] }] }] } : {})
     }
     if (q.url === '/pypi/pypi/hit-tool/json') return send(200, { info: { version: '0.18.2' } })
-    if (q.url.startsWith('/registry')) return send(200, { servers: [{ server: { name: 'io.github.maker/hitter', packages: [{ registryType: 'pypi', identifier: 'hit_tool', version: '0.18.1' }] }, _meta: {} }] })
+    if (q.url.startsWith('/registry')) return send(200, { servers: [...entries, { server: { name: 'io.github.maker/hitter', packages: [{ registryType: 'pypi', identifier: 'hit_tool', version: '0.18.1' }] }, _meta: {} }] })
     send(404, {})
   })
 })
@@ -72,10 +79,15 @@ for (const entry of ['io.github.maker/hitter', 'Hitter']) {
   assert.match(r.summary, /The version in the official MCP registry, 0\.18\.1, is one of them\./)
 }
 assert.deepEqual((await liveCheck('clean-tool', {}, opts)).release_reports, [])
+assert.deepEqual([await listedReleaseReported('io.github.maker/hitter', opts), await listedReleaseReported('io.github.maker/other', opts)], [true, null])
+for (const [name, expected] of Object.entries({ clean: false, fixed: false, three: false, four: null, unread: null, image: null, twice: true, both: true, none: null })) {
+  assert.equal(await listedReleaseReported(`io.github.many/${name}`, opts), expected, name)
+}
 asked.length = 0
 assert.equal((await liveCheck('Notion', {}, opts)).release_reports, null)
 assert.deepEqual(asked, [], 'a brand name is not looked up as a package')
 down = true
+assert.equal(await listedReleaseReported('io.github.maker/hitter', opts), null)
 const unread = await liveCheck('late-tool', {}, opts)
 assert.deepEqual([unread.release_reports, /malicious/.test(unread.summary)], [null, false], 'not read is not "none"')
 assert.equal(await releaseReports([packageOf('npm', 'a-b')], opts), null)
