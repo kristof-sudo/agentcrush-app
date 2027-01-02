@@ -18,32 +18,14 @@
  */
 
 import { after } from 'next/server'
+import { callerClass } from './caller-class.js'
 
-const AGENT_UA_HINTS = [
-  'python', 'requests', 'httpx', 'aiohttp', 'axios', 'node', 'undici', 'got/',
-  'curl', 'wget', 'go-http', 'okhttp', 'java/', 'ruby', 'php',
-  'claude', 'gpt', 'openai', 'anthropic', 'langchain', 'llamaindex', 'autogen',
-  'crewai', 'agent', 'bot', 'mcp', 'x402',
-]
-
+/** 'internal' for our own tests and monitors, else a rough kind of caller. */
 export function classifyUA(req) {
   try {
-    const ua = (req.headers.get('user-agent') || '').toLowerCase()
-    if (!ua) return 'unknown'
-    if (AGENT_UA_HINTS.some((h) => ua.includes(h))) return 'agent'
-    if (ua.includes('mozilla')) return 'browser'
-    return 'unknown'
+    return callerClass(req.headers.get('user-agent'))
   } catch {
     return 'unknown'
-  }
-}
-
-/** Our own probes/tests (User-Agent starts with "AgentCrush-") — never external adoption. */
-export function isInternalRequest(req) {
-  try {
-    return (req.headers.get('user-agent') || '').toLowerCase().startsWith('agentcrush-')
-  } catch {
-    return false
   }
 }
 
@@ -124,7 +106,7 @@ export function trackKeyUsage(keyPrefix, endpoint) {
  */
 export function trackOutcome(endpoint, req, outcome) {
   try {
-    const task = send(endpoint, isInternalRequest(req) ? 'internal' : classifyUA(req), outcome)
+    const task = send(endpoint, classifyUA(req), outcome)
     try {
       after(task)
     } catch {

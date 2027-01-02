@@ -47,7 +47,11 @@ if (error) {
 // same calls a second time, by result. Keep it out of the call totals so they keep their meaning.
 const OUTCOME_PREFIX = '/api/mcp/v1/outcome#';
 const allRows = data || [];
-const rows = allRows.filter((r) => !String(r.endpoint || '').startsWith(OUTCOME_PREFIX));
+const calls = allRows.filter((r) => !String(r.endpoint || '').startsWith(OUTCOME_PREFIX));
+// Our own tests and monitors are no use by others: 'internal' by User-Agent, or ':self' in an MCP name (the
+// only mark before 2 January 2027). They are counted apart and stay out of every total and endpoint below.
+const isOwn = (r) => r.ua_class === 'internal' || String(r.endpoint || '').endsWith(':self');
+const rows = calls.filter((r) => !isOwn(r));
 const outcomeRows = allRows.filter((r) => String(r.endpoint || '').startsWith(OUTCOME_PREFIX));
 const sum = (pred) => rows.filter(pred).reduce((n, r) => n + r.count, 0);
 
@@ -58,6 +62,7 @@ const totals = {
   gated_402: sum((r) => r.outcome === 'gated_402'),
   paid_pass: sum((r) => r.outcome === 'paid_pass'),
   pro_pass: sum((r) => r.outcome === 'pro_pass'),
+  own_calls: calls.filter(isOwn).reduce((n, r) => n + r.count, 0),
 };
 totals.paid_conversion_pct = totals.gated_402 > 0
   ? Math.round((totals.paid_pass / totals.gated_402) * 1000) / 10

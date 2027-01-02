@@ -3,6 +3,18 @@
 // `fixed` stays null until the fix is live.
 export const CORRECTIONS = [
   {
+    id: 'own-calls-in-price-quotes-2026',
+    title: 'A count of price requests could include our own checks',
+    from: '2026-06-12',
+    found: '2027-01-02',
+    fixed: '2027-01-02',
+    wrong:
+      'In June 2026 we wrote that machines had asked for our prices 1,376 times in half a day, and named only outside machines as the likely callers. Our counter did not separate the calls of our own tests and monitors, so some of the 1,376 can be ours. We can’t work out how many.',
+    affected: 'The article "Crawlers vs wallets" and its summary in the blog list. No rank, score or verdict uses this count.',
+    change: 'The article now says so next to the number. Calls from our own tests and monitors that carry our name are now counted apart. Our published packages still count as outside use, because other people run them.',
+    record: 'The saved daily counts up to 2 January 2027 are unchanged and can include our own calls.',
+  },
+  {
     id: 'archived-in-category-rankings-2027',
     title: 'Archived copies held places in two category rankings',
     from: null,
