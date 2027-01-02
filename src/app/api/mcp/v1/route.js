@@ -677,11 +677,16 @@ async function tool_search_agents(args) {
   const { data, error } = await q
   if (error) return { error: 'Search unavailable', agents: [] }
 
+  const count = data?.length ?? 0
   return {
     query,
     filters,
-    count: data?.length ?? 0,
+    count,
     agents: (data || []).map(searchResult),
+    // This search matches names and handles only, so a job ("code review") finds nothing here. Say where to ask instead.
+    ...(count === 0 && {
+      hint: `No agent name or handle contains "${query}". To find agents that can do a job, call find_agents with q: "${query}".`,
+    }),
   }
 }
 
