@@ -42,7 +42,12 @@ const table = (data) => {
     eq: (c, v) => { tests.push((r) => r[c] === v); return q }, is: (c, v) => { tests.push((r) => r[c] === v); return q },
     in: (c, v) => { tests.push((r) => v.includes(r[c])); return q }, gte: (c, v) => { tests.push((r) => r[c] >= v); return q },
     or: (text) => {
-      const any = text.split(',').map((t) => { const [, c, v] = t.match(/^(\w+)\.imatch\.(\\m[\p{L}\p{N}]+(?:\\M)?)$/u); return (r) => new RegExp(v.replace(/\\m|\\M/g, '\\b'), 'i').test(r[c] || '') })
+      const any = text.split(',').map((t) => {
+        // The database reads \\ as \ only between quotes, and needs the quotes when there are brackets.
+        const [, c, plain, quoted] = t.match(/^(\w+)\.imatch\.(?:(\\m[\p{L}\p{N}]+(?:\\M)?)|"(\\\\m\((?:[\p{L}\p{N}|]|\\\\M)+\))")$/u)
+        const v = plain || quoted.replaceAll('\\\\', '\\')
+        return (r) => new RegExp(v.replace(/\\m|\\M/g, '\\b'), 'i').test(r[c] || '')
+      })
       tests.push((r) => any.some((t) => t(r))); return q
     },
     then: (ok) => ok({ data: data.filter((r) => tests.every((t) => t(r)))
@@ -72,11 +77,14 @@ assert.deepEqual((await findTools(dbWith(MIN_NIGHTS), ['invoice', 'reminder'])).
 const addresses = async (job) => (await findTools(dbWith(MIN_NIGHTS), readJob(job))).tools.map((t) => t.address.slice(8))
 const agent = (github_url, tagline, more) => agents.push({ id: agents.length + 1, display_name: 'x', tagline, bio: null, github_url, website_url: null, status: 'active', tier: 'indexed', ...more })
 const list = (address, native_id, source = 'mcp-registry') => listings.push({ service_key: `mcp:${address}`, native_id, source, gone_at: null })
-rows.push(tool('a.translate.example/mcp', { name: 'Translate' }), tool('login.translator.example/mcp', { name: 'Translate', state: STATES.login, days_working: 0, first_listed_at: '2020-01-01' }), tool('maker.example/mcp', { name: 'Translate any file quickly', state: STATES.login, days_working: 0 }))
+rows.push(tool('a.translate.example/mcp', { name: 'Translate' }), tool('login.translator.example/mcp', { name: 'Translate', state: STATES.login, days_working: 0, first_listed_at: '2020-01-01' }), tool('maker.example/mcp', { name: 'Translate', state: STATES.login, days_working: 0 }))
 list('maker.example/mcp', 'example.maker/mcp')
-assert.deepEqual(await addresses('translate'), ['a.translate.example/mcp', 'login.translator.example/mcp', 'maker.example/mcp'])
+assert.deepEqual(await addresses('translate'), ['a.translate.example/mcp', 'maker.example/mcp', 'login.translator.example/mcp'])
 agent('https://github.com/maker/app', 'Something else', { website_url: 'https://www.maker.example/start' })
 assert.deepEqual(await addresses('translate'), ['maker.example/mcp', 'a.translate.example/mcp', 'login.translator.example/mcp'])
+rows.find((r) => r.host === 'maker.example').name = 'Translate any file'
+assert.equal((await addresses('translate')).at(-1), 'maker.example/mcp', 'a maker does not push in a tool whose name fits less')
+rows.find((r) => r.host === 'maker.example').name = 'Translate'
 agent('https://github.com/b/app', '', { website_url: 'https://maker.example' }); agent('https://github.com/c/app', '', { website_url: 'https://maker.example' })
 assert.equal((await addresses('translate'))[0], 'a.translate.example/mcp', 'a website that many makers give is a platform')
 
@@ -132,4 +140,14 @@ for (let i = 0; i < 20; i++) if (await findToolsCached(counted, [`w${i}`], {}, '
 assert.equal(refused, 7)
 await assert.rejects(findToolsCached({ from: () => { throw new Error('down') } }, ['fails'], {}, 'c'), /down/)
 assert.deepEqual((await findToolsCached(counted, ['fails'], {}, 'c')).tools, [], 'a failure is not remembered')
+
+// ── after half an hour the old answer is given at once while a new one is made, after a day it isn't ──
+const clock = Date.now
+const later = async (hours) => { Date.now = () => clock() + hours * 3600_000; const before = reads; const a = await findToolsCached(counted, ['weekly'], {}, 'd'); await new Promise((ok) => setTimeout(ok, 5)); return [a.tools.length, reads > before] }
+assert.deepEqual(await later(0), [0, true])
+rows.push(tool('weekly.example/mcp', { name: 'Weekly' }))
+assert.deepEqual([await later(0.4), await later(1), await later(1.1)], [[0, false], [0, true], [1, false]])
+rows.push(tool('weekly2.example/mcp', { name: 'Weekly' }))
+assert.deepEqual(await later(30), [2, true])
+Date.now = clock
 console.log('tool search: all checks passed')

@@ -5,9 +5,9 @@
  *   1. how many of the asked words are in the tool's name
  *   2. publishers whose own name is one of the words, so that GitHub's tool comes before others called "GitHub".
  *      It proves nothing: anyone can own a domain with a known name in it.
- *   3. makers of whom we track an agent: the publisher proved control of the agent's website domain or GitHub
+ *   3. how much of the name the words are
+ *   4. makers of whom we track an agent: the publisher proved control of the agent's website domain or GitHub
  *      account, or the agent's maker names the tool in a repository of its own (see runtime/services/makers.mjs)
- *   4. how much of the name the words are
  *   5. how many of the words are in the description
  *   6. tools that need no sign-in
  *   7. the share of nights on which it answered
@@ -39,6 +39,7 @@ const PAGE = 1000 // the most the database returns at once
 const MAX_PAGES = 5
 const COMPARED = 1000 // the best fitting by their text, for which we look up who published them
 const FRESH_MS = 30 * 60_000 // the record changes once a night
+const KEPT_MS = 24 * 3600_000 // an older answer is given at once while a new one is made
 const PER_MINUTE = 15
 const AT_ONCE = 2
 const COLUMNS = 'id, service_key, kind, address, host, name, description, state, state_since, first_listed_at, last_checked_on, days_checked, days_working'
@@ -159,16 +160,20 @@ export async function findTools(db, words, { exclude = null, minNights = MIN_NIG
   const base = () => db.from('service_registry').select(COLUMNS)
     .eq('kind', 'mcp').is('delisted_at', null).in('state', [STATES.working, STATES.login]).eq('last_checked_on', runs[0].day).gte('days_checked', minNights)
   // Terms hold only letters and digits, see readJob(), so nothing in them has a meaning in the filter syntax.
-  const search = (columns) => pagesOf(() => terms.reduce((q, group) => q.or(columns.flatMap((c) => group.map((t) => `${c}.imatch.\\m${t.replace('$', '\\M')}`)).join(',')), base()).order('days_working', { ascending: false }).order('id'))
-  const [byName, byText, makers, named] = await Promise.all([
-    search(['name']), search(['name', 'description']), readMakers(pagesOf, db),
+  // A group is one pattern, not one per word: measured on 80,000 rows, that takes a third of the time.
+  const inSql = (group) => (group.length === 1 ? `\\m${group[0].replace('$', '\\M')}` : `"\\\\m(${group.map((t) => t.replace('$', '\\\\M')).join('|')})"`)
+  const search = (columns) => pagesOf(() => terms.reduce((q, group) => q.or(columns.map((c) => `${c}.imatch.${inSql(group)}`).join(',')), base()).order('days_working', { ascending: false }).order('id'))
+  const [byText, makers, named] = await Promise.all([
+    search(['name', 'description']), readMakers(pagesOf, db),
     pagesOf(() => db.from('service_listings').select('service_key, native_id').eq('source', IN_REPOSITORY).is('gone_at', null).order('native_id').order('service_key')),
   ])
+  // With more matches than we read, those in the name must not be among the missing ones.
+  const byName = byText.cut ? await search(['name']) : { rows: [], cut: false }
   const makerKeys = new Set(named.rows.filter((l) => !category || makers.does(ownerOf(l.native_id), groups)).map((l) => l.service_key))
   const byMaker = category ? await byKeys([...makerKeys], (keys) => base().in('service_key', keys)) : []
 
   // An address with a query is left out: what it opens depends on the query, which can hold anything.
-  const broad = byName.cut || byText.cut
+  const broad = byText.cut
   const wordsAsked = (name) => name.filter((w) => (category ? groups.some((fits) => fits(w)) : words.includes(w))) // whole words: "notionscheduler" is not "notion"
   const found = [...new Map([...byName.rows, ...byText.rows, ...byMaker].map((r) => [r.id, r])).values()]
     .filter((r) => ADDRESS.test(r.address) && !r.service_key.includes('?') && r.address !== exclude && nightsAnswered(r) / r.days_checked >= MIN_SHARE)
@@ -194,7 +199,7 @@ export async function findTools(db, words, { exclude = null, minNights = MIN_NIG
       }
     })
     .sort((a, b) => (category && (b.maker - a.maker || b.ownText - a.ownText || a.e.needs_sign_in - b.e.needs_sign_in))
-      || b.inName - a.inName || b.named - a.named || b.maker - a.maker || b.exact - a.exact || b.inText - a.inText
+      || b.inName - a.inName || b.named - a.named || b.exact - a.exact || b.maker - a.maker || b.inText - a.inText
       || a.e.needs_sign_in - b.e.needs_sign_in
       || b.e.nights_answered / b.e.nights_checked - a.e.nights_answered / a.e.nights_checked
       || b.e.runs_on_publisher_domain - a.e.runs_on_publisher_domain
@@ -227,14 +232,21 @@ function mayAsk(caller) {
 export async function findToolsCached(db, words, options = {}, caller = 'unknown') {
   const question = JSON.stringify([categoryOf(words) || [...words].sort(), options.exclude || null, options.minNights || MIN_NIGHTS])
   let known = cache.get(question)
-  if (known && Date.now() - known.at > FRESH_MS) known = null
-  if (!known) {
-    if (running >= AT_ONCE || !mayAsk(caller)) return null
+  const age = known ? Date.now() - known.at : Infinity
+  const make = () => {
     running++
-    known = { at: Date.now(), answer: findTools(db, words, options).finally(() => { running-- }) }
+    return findTools(db, words, options).finally(() => { running-- })
+  }
+  if (age > KEPT_MS) {
+    if (running >= AT_ONCE || !mayAsk(caller)) return null
+    known = { at: Date.now(), answer: make() }
+    cache.delete(question)
     cache.set(question, known)
     if (cache.size > 500) cache.delete(cache.keys().next().value)
     known.answer.catch(() => cache.delete(question))
+  } else if (age > FRESH_MS && !known.renewing && running < AT_ONCE) {
+    known.renewing = true
+    make().then((answer) => { cache.set(question, { at: Date.now(), answer: Promise.resolve(answer) }) }, () => { known.renewing = false })
   }
   return known.answer
 }
