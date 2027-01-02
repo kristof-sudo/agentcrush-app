@@ -150,4 +150,6 @@ assert.deepEqual([await later(0.4), await later(1), await later(1.1)], [[0, fals
 rows.push(tool('weekly2.example/mcp', { name: 'Weekly' }))
 assert.deepEqual(await later(30), [2, true])
 Date.now = clock
+assert.equal((await findToolsCached(dbWith(13), ['opening'], {}, 'e')).ready, false)
+assert.equal((await findToolsCached(dbWith(14), ['opening'], {}, 'e')).ready, true, 'the day it opens, nobody gets the old refusal')
 console.log('tool search: all checks passed')
