@@ -294,6 +294,23 @@ export async function GET() {
           },
         },
       },
+      '/api/tools/find/v1': {
+        get: {
+          tags: ['discovery'],
+          summary: 'Tool servers for a job that answered night after night (free)',
+          description: 'Up to 5 tool servers (MCP) listed for a job that answered in our nightly check, one per host and publisher. We do not run the tools, so this is not a ranking by quality: the field order explains the order, and nobody can pay for a place. Check the one you pick with its check_now link before you use it.',
+          operationId: 'findTools',
+          parameters: [
+            { name: 'job', in: 'query', required: true, schema: { type: 'string', maxLength: 200 }, description: 'What the tool should do, in one to five words besides fillers such as "a tool to".', example: 'search the web' },
+            { name: 'not', in: 'query', schema: { type: 'string', maxLength: 500 }, description: 'The https:// address of the tool you want to replace. It is left out.' },
+          ],
+          responses: {
+            '200': { description: 'tools, with address, needs_sign_in, nights_answered of nights_checked, publisher and check_now. category is set when the job is web reading and search. maker_of_tracked_agent: we also track an agent of this maker. named_in_repository: a public code repository names the address, which does not prove that its owner runs the tool. listed_release_reported: false = no version listed in its registry entry was reported as malicious, null = no package, or not looked up. An empty list means that nothing in our record matches, not that no such tool exists.' },
+            '400': { description: 'job is missing or too long, or not is no address' },
+            '503': { description: 'Busy, our record could not be read, or there are not enough nights in our record yet. The code field says which. This says nothing about the tools.' },
+          },
+        },
+      },
       '/api/price/v1': {
         get: {
           tags: ['discovery'],

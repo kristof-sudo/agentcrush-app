@@ -243,7 +243,8 @@ export async function findToolsCached(db, words, options = {}, caller = 'unknown
     cache.delete(question)
     cache.set(question, known)
     if (cache.size > 500) cache.delete(cache.keys().next().value)
-    known.answer.catch(() => cache.delete(question))
+    // "Not enough nights yet" can change with the next night, so it isn't kept.
+    known.answer.then((a) => { if (!a.ready) cache.delete(question) }, () => cache.delete(question))
   } else if (age > FRESH_MS && !known.renewing && running < AT_ONCE) {
     known.renewing = true
     make().then((answer) => { cache.set(question, { at: Date.now(), answer: Promise.resolve(answer) }) }, () => { known.renewing = false })
