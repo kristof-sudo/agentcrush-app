@@ -18,7 +18,10 @@ export const dynamic = 'force-dynamic'
 
 const PATH = '/api/tools/find/v1'
 const ENDPOINT = `https://agentcrush.xyz${PATH}`
-const ORDER = 'Words in the name first, then publishers with that name, then how much of the name the words are, then words in the description, then the share of nights it answered, then publishers who proved control of the domain it runs on, then the longest listed. One per host and publisher. A publisher with a known name is not proof that it is the original. Nobody can pay for a place, and this is not a ranking by quality.'
+const REST = 'One per host and publisher. A publisher with a known name is not proof that it is the original. named_in_repository means that a public code repository names this address; that is no proof that its owner runs the tool. Nobody can pay for a place, stars and installs do not count, and this is not a ranking by quality.'
+const LATER = 'then how much of the name the words are, then words in the description, then tools without a sign-in, then the share of nights it answered, then publishers who proved control of the domain it runs on, then the longest listed.'
+const ORDER = `Words in the name first, then publishers with that name, then makers of whom we track an agent, ${LATER} ${REST}`
+const CATEGORY_ORDER = `Makers of whom we track an agent first, then tools whose own text names the job, then tools without a sign-in, then words in the name, ${LATER.replace(" then tools without a sign-in,", "")} ${REST}`
 const NOT_CHECKED = 'Whether it does the job well, whether its answers are correct, and whether it is safe with private data. We never ran these tools.'
 
 export async function OPTIONS() { return corsPreflight() }
@@ -53,12 +56,13 @@ export async function GET(req) {
       return apiError({ status: 503, code: 'not_enough_nights', message: `We only answer this once our nightly check has ${MIN_NIGHTS} complete nights, and it has ${found.nights} so far. To check a tool you already know, use /api/check/v1.`, endpointUrl: ENDPOINT })
     }
     trackHit(PATH, req, 'free_200')
-    const { tools, more, broad } = found
+    const { tools, more, broad, category } = found
     return apiOk({
       job: words.join(' '),
+      ...(category && { category }),
       ...(preview && { preview: `This can rest on fewer than ${MIN_NIGHTS} nights, which proves little. See nights_checked.` }),
       summary: tools.length ? `${more ? 'The first ' : ''}${tools.length} tool${tools.length === 1 ? '' : 's'} listed for this that answered in our nightly check. Check the one you pick again with check_now before you use it.${broad ? ' Very many tools match these words and we compared only a part, so add a word.' : ''}` : 'No tool in our record matches this and answered reliably. Try other words.',
-      tools, more, check_changed: CHECK_CHANGED, order: ORDER, not_checked: NOT_CHECKED,
+      tools, more, check_changed: CHECK_CHANGED, order: category ? CATEGORY_ORDER : ORDER, not_checked: NOT_CHECKED,
     }, { endpointUrl: ENDPOINT })
   } catch (e) {
     console.error('[tools/find/v1]', e.message)
