@@ -88,6 +88,11 @@ export default function CrawlersVsWallets() {
           payments: <span className="text-[#eef0f5] font-medium">zero</span>.
         </p>
 
+        <p className="text-[13px]">
+          Note of 2 January 2027: this counter did not separate our own calls, so the 1,376 can include checks we
+          ran ourselves. We can&apos;t say how many. See <Link href="/corrections" className="underline">corrections</Link>.
+        </p>
+
         <p>
           Most companies would not publish that second number. We think it&apos;s the most interesting
           thing we&apos;ve measured all month.

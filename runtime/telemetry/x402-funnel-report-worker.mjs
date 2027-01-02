@@ -110,6 +110,7 @@ const sb = createClient(SB_URL, SB_KEY);
 const [telRes, proRes] = await Promise.all([
   sb.from('api_telemetry_daily')
     .select('day, endpoint, outcome, count')
+    .neq('ua_class', 'internal')
     .gte('day', startDay)
     .lte('day', reportDay),
   sb.from('api_keys')

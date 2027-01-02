@@ -36,8 +36,8 @@ const WK_START = dayStr(Date.now() - 7 * 864e5)
 const sum = (rows, pred) => (rows || []).filter(pred).reduce((s, r) => s + (r.count || 0), 0)
 
 const run = async () => {
-  const { data: prev } = await db.from('api_telemetry_daily').select('endpoint, ua_class, outcome, count').eq('day', PREV)
-  const { data: wk } = await db.from('api_telemetry_daily').select('outcome, count').gte('day', WK_START)
+  const { data: prev } = await db.from('api_telemetry_daily').select('endpoint, ua_class, outcome, count').eq('day', PREV).neq('ua_class', 'internal')
+  const { data: wk } = await db.from('api_telemetry_daily').select('outcome, count').gte('day', WK_START).neq('ua_class', 'internal')
 
   const quotes = sum(prev, r => r.outcome === 'gated_402')
   const paid = sum(prev, r => r.outcome === 'paid_pass')

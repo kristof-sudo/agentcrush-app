@@ -85,7 +85,7 @@ try {
 // 5. x402 paywall alive — an unauthenticated hit on a flagship paid endpoint must
 // return 402 + a payment quote. 500 = facilitator/credential breakage; 200 = gate off.
 try {
-  const res = await fetch('https://agentcrush.xyz/api/agent/crewai/trust-summary', { redirect: 'manual' })
+  const res = await fetch('https://agentcrush.xyz/api/agent/crewai/trust-summary', { redirect: 'manual', headers: { 'user-agent': 'agentcrush-health/1' } })
   if (res.status === 402) {
     // x402 v2 carries the quote base64-encoded in the payment-required header; the body is {}.
     const quote = res.headers.get('payment-required') || ''
