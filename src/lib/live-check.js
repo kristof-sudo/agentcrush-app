@@ -456,6 +456,20 @@ export async function liveCheck(raw, { caller = 'unknown', lookup } = {}, opts =
 /** The packages an entry of the official registry names. The registry checked that each package names the entry too. */
 const packagesOf = (server) => (Array.isArray(server?.packages) ? server.packages : []).map((p) => packageOf(p?.registryType, p?.identifier, p?.version)).filter(Boolean)
 
+/**
+ * Is the version that this registry entry lists today reported as malicious? true or false, and null when the entry
+ * names no package, it could not be read in time, or the report doesn't say which versions.
+ */
+export async function listedReleaseReported(registryName, opts = {}) {
+  const look = async () => {
+    const entry = (await searchRegistry(registryName, opts))?.find((s) => s.server.name.toLowerCase() === registryName.toLowerCase())
+    const reports = await releaseReports(packagesOf(entry?.server), { ...opts, timeoutMs: 1500 })
+    const reported = reports?.map((r) => r.current_version_reported)
+    return reported?.includes(true) || (!reported || reported.includes(null) ? null : false)
+  }
+  return inTime(look().catch(() => null), 3000, null)
+}
+
 async function check({ registryName, url, name, npm, packages }, opts, lookup) {
   const asked = startTestOf(npm)
   const started = asked ? ` ${asked.summary}` : ''

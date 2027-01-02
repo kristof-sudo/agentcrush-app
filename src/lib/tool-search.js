@@ -15,6 +15,8 @@
  *   9. longest listed in the official registry
  * One result per host and per publisher, so that nobody can fill the list with copies.
  *
+ * A tool is left out when the package version in its registry entry was reported as malicious.
+ *
  * Web reading and search is the first category: "scrape a website" and "crawl web pages" ask for the same tools,
  * and the best known ones often describe themselves in other words. See categoryOf(). In a category the order
  * starts with the makers we track, then tools whose own text names the job, then those without a sign-in; the rest is as above. Stars and
@@ -32,6 +34,7 @@ export const MIN_NIGHTS = 14
 /** One missed night in ten can be our own connection. */
 const MIN_SHARE = 0.9
 const SHOWN = 5
+const SPARE = 3 // looked up as well, to fill the places of tools that are left out
 const PAGE = 1000 // the most the database returns at once
 const MAX_PAGES = 5
 const COMPARED = 1000 // the best fitting by their text, for which we look up who published them
@@ -129,10 +132,11 @@ async function readMakers(pagesOf, db) {
  * @param words   from readJob()
  * @param options.exclude  a normalized address to leave out: the tool that is being replaced
  * @param options.minNights fewer than MIN_NIGHTS only for a preview that says so
+ * @param options.releaseReported  listedReleaseReported() from live-check.js
  * @returns {{ ready: boolean, nights?: number, tools?: object[], more?: boolean, broad?: boolean, category?: string }}  broad = more matches than we could compare
  *  throws when our record can't be read
  */
-export async function findTools(db, words, { exclude = null, minNights = MIN_NIGHTS } = {}) {
+export async function findTools(db, words, { exclude = null, minNights = MIN_NIGHTS, releaseReported = async () => null } = {}) {
   const read = async (query) => { const { data, error } = await query; if (error) throw new Error(error.message); return data }
   const pagesOf = async (query, max = MAX_PAGES) => {
     const rows = []
@@ -196,12 +200,14 @@ export async function findTools(db, words, { exclude = null, minNights = MIN_NIG
       || b.e.runs_on_publisher_domain - a.e.runs_on_publisher_domain
       || a.since - b.since || a.r.id - b.r.id)
   const samePublisher = (a, b) => a.publishers.some((p) => b.publishers.some((o) => p.type === o.type && related(p.id.toLowerCase(), o.id.toLowerCase())))
-  const tools = []
+  const places = []
   for (const t of ranked) {
-    if (!tools.some((o) => o.r.host === t.r.host || samePublisher(o, t))) tools.push(t)
-    if (tools.length > SHOWN) break
+    if (!places.some((o) => o.r.host === t.r.host || samePublisher(o, t))) places.push(t)
+    if (places.length > SHOWN + SPARE) break
   }
-  return { ready: true, tools: tools.slice(0, SHOWN).map((t) => ({ ...t.e, maker_of_tracked_agent: t.maker })), more: tools.length > SHOWN, broad, ...(category && { category: WEB_CATEGORY }) }
+  const reported = await Promise.all(places.map((t) => (t.e.registry_name ? releaseReported(t.e.registry_name) : null)))
+  const tools = places.map((t, i) => ({ ...t.e, maker_of_tracked_agent: t.maker, listed_release_reported: reported[i] })).filter((t) => t.listed_release_reported !== true)
+  return { ready: true, tools: tools.slice(0, SHOWN), more: tools.length > SHOWN, broad, ...(category && { category: WEB_CATEGORY }) }
 }
 
 // Each new question reads every name and description, so answers are kept and new questions are limited.

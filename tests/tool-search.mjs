@@ -104,6 +104,14 @@ assert.deepEqual(web.tools.map((t) => [t.address.slice(8), t.maker_of_tracked_ag
 assert.deepEqual(await addresses('scrape a website'), ['firm.example/mcp', 'quiet.example/mcp'], '"ready" is not "read"')
 assert.ok(!JSON.stringify(web).includes('0xabc'))
 
+// ── a tool whose listed package version was reported as malicious is left out, the next one moves up ──
+list('stranger.example/mcp', 'example.stranger/mcp')
+rows.push(tool('next.example/mcp', { name: 'Web search', first_listed_at: '2027-01-01T00:00:00Z' }))
+const withReports = async (answer) => (await findTools(dbWith(MIN_NIGHTS), readJob('search the web'), { releaseReported: async (name) => { assert.equal(name, 'example.stranger/mcp'); return answer } })).tools.slice(2).map((t) => [t.address.slice(8), t.listed_release_reported])
+assert.deepEqual(await withReports(true), [['next.example/mcp', null]])
+assert.deepEqual(await withReports(null), [['stranger.example/mcp', null], ['next.example/mcp', null]], 'not read counts against nobody')
+assert.deepEqual((await withReports(false))[0], ['stranger.example/mcp', false])
+
 // ── a very common word: everything up to the limit is compared, and we say so when that is not all ──
 rows.push(...Array.from({ length: 1500 }, (_, i) => tool(`n${i}.example/mcp`, { name: `Common no${i}` })), tool('last.example/mcp', { name: 'Common' }))
 const common = await findTools(dbWith(MIN_NIGHTS), ['common'])

@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { liveCheck } from '../src/lib/live-check.js'
+import { listedReleaseReported, liveCheck } from '../src/lib/live-check.js'
 import { describe, packageOf, packagesIn, readReports, releaseReports } from '../src/lib/release-reports.js'
 
 // ── which package is meant ──
@@ -72,10 +72,12 @@ for (const entry of ['io.github.maker/hitter', 'Hitter']) {
   assert.match(r.summary, /The version in the official MCP registry, 0\.18\.1, is one of them\./)
 }
 assert.deepEqual((await liveCheck('clean-tool', {}, opts)).release_reports, [])
+assert.deepEqual([await listedReleaseReported('io.github.maker/hitter', opts), await listedReleaseReported('io.github.maker/other', opts)], [true, null])
 asked.length = 0
 assert.equal((await liveCheck('Notion', {}, opts)).release_reports, null)
 assert.deepEqual(asked, [], 'a brand name is not looked up as a package')
 down = true
+assert.equal(await listedReleaseReported('io.github.maker/hitter', opts), null)
 const unread = await liveCheck('late-tool', {}, opts)
 assert.deepEqual([unread.release_reports, /malicious/.test(unread.summary)], [null, false], 'not read is not "none"')
 assert.equal(await releaseReports([packageOf('npm', 'a-b')], opts), null)
