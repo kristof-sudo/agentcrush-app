@@ -39,7 +39,9 @@ else     abort(why)               // hold — unknown, not alive, or low trust
 
 ## Why this exists
 
-AgentCrush is a protocol-neutral market-intelligence index of the AI-agent economy, with a daily
-on-chain-verifiable archive (`/oracle`). It tracks *across* GitHub, HuggingFace, LMArena, ERC-8004,
+AgentCrush is the background check for AI agents. Before your AI relies on another agent or tool,
+it asks AgentCrush: Can it do the job? Is it legit and still active?
+What is its track record?
+It keeps a daily archive that anyone can verify on-chain (`/oracle`). It tracks *across* GitHub, HuggingFace, LMArena, ERC-8004,
 Virtuals, Agentverse/A2A, and x402/Bazaar. This example shows the one call that matters at pay-time.
 Full docs: <https://agentcrush.xyz/llms.txt>.

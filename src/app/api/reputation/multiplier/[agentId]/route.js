@@ -10,7 +10,7 @@
  *   multiplier 0.50  → high risk, demand a steep discount or don't transact
  *   risk_premium_pct = (1 - multiplier) * 100
  *
- * Derived from the same external market-intelligence trust signal as
+ * Derived from the same external trust signal as
  * /api/public/trust (see ietfTrust). ADVISORY — not financial advice, and not
  * the counterparty's own payment-authority score.
  *
@@ -79,7 +79,7 @@ export async function GET(req, { params }) {
         price_multiplier: multiplier,
         risk_premium_pct: Math.round((1 - multiplier) * 100),
         recommendation,
-        basis: 'AgentCrush external market-intelligence trust signal — advisory, not financial advice. ' +
+        basis: 'AgentCrush external trust signal — advisory, not financial advice. ' +
           'Apply price_multiplier to a transaction value when pricing/routing with this counterparty.',
         profile_url: body.source?.profile_url,
         methodology_url: body.source?.methodology_url,

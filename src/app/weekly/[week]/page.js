@@ -160,31 +160,8 @@ async function gather(weekId, parsed) {
     .order('weekly_delta', { ascending: true })
     .limit(5)
 
-  // Revenue stats — service-role required; degrade gracefully to 0 if unavailable
-  let x402Calls = 0
-  let proSubscribers = 0
-  try {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-    if (serviceKey) {
-      const sdb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, serviceKey)
-      const { data: paid } = await sdb
-        .from('api_telemetry_daily')
-        .select('count')
-        .eq('outcome', 'paid_pass')
-        .gte('day', start)
-        .lte('day', end)
-      if (paid) x402Calls = paid.reduce((s, r) => s + (r.count || 0), 0)
-      const { count: proCount } = await sdb
-        .from('api_keys')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'active')
-        .eq('plan', 'pro')
-      proSubscribers = proCount || 0
-    }
-  } catch { /* tables not yet applied or service key absent — show 0 */ }
-
   const ecosystem = await readEcosystemSummary(weekId)
-  return { top, evidenceRanked: erTotal || 0, topUp: topUp || [], topDown: topDown || [], ecosystem, x402Calls, proSubscribers }
+  return { top, evidenceRanked: erTotal || 0, topUp: topUp || [], topDown: topDown || [], ecosystem }
 }
 
 export default async function WeeklyDynamicPage({ params }) {
