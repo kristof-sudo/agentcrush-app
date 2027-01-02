@@ -335,7 +335,7 @@ export async function GET() {
         get: {
           tags: ['trust'],
           summary: 'Public trust query - IETF-compatible external signal (free)',
-          description: 'Trust record schema-compatible with draft-sharif-agent-payment-trust-00 (trust.score, level, recommendation, spendLimits). AgentCrush external market-intelligence signal - advisory, not a Trust-Authority authorization. Batch: POST /api/public/trust/batch.',
+          description: 'Trust record schema-compatible with draft-sharif-agent-payment-trust-00 (trust.score, level, recommendation, spendLimits). AgentCrush external signal - advisory, not a Trust-Authority authorization. Batch: POST /api/public/trust/batch.',
           operationId: 'getPublicTrust',
           parameters: [{ name: 'agentId', in: 'path', required: true, schema: { type: 'string' }, description: 'AgentCrush handle' }],
           responses: { '200': { description: 'IETF-shaped trust record' }, '404': { description: 'Not indexed' } },

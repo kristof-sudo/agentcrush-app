@@ -3,7 +3,7 @@
  *
  * Body: { "agentIds": ["handle_a", "handle_b", ...] }  (max 50)
  * Mirrors draft-sharif-agent-payment-trust-00's batch endpoint. Returns the
- * same external market-intelligence trust records as the single endpoint.
+ * same external trust records as the single endpoint.
  *
  * FREE. No cache (POST).
  */
