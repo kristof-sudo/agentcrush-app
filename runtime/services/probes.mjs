@@ -3,6 +3,7 @@
  *   mcp   the protocol's own handshake ("initialize"), or "server/discover", which replaced it in the
  *         version of 2026-07-28. Runs no tool.
  *   x402  asks for the price of an offer. Nothing is paid.
+ *   mpp   the same question for the Machine Payments Protocol, which answers in a WWW-Authenticate header.
  */
 import { REASONS, STATES } from '../../src/lib/serviceRecord.js'
 import { request } from './http.mjs'
@@ -102,6 +103,41 @@ export function quoteOf(r) {
   return valid(r.body) || valid(Buffer.from(r.headers['payment-required'] || '', 'base64').toString('utf8')) // v2 sends it in a header
 }
 
+/**
+ * Every "Payment" challenge in a WWW-Authenticate header, as plain objects. One header can hold several, and a
+ * description may contain commas and the word payment, so it is read piece by piece instead of split.
+ */
+export function paymentChallenges(header) {
+  const piece = /\s*,?\s*(?:([\w-]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^\s,"]*))|([\w-]+)(?=\s|,|$))/y
+  const found = []
+  let open = null
+  for (const text = String(header || '').slice(0, 16384); piece.lastIndex < text.length;) {
+    const m = piece.exec(text)
+    if (!m) break
+    if (m[4]) { open = /^payment$/i.test(m[4]) ? {} : null; if (open) found.push(open) }
+    else if (open) open[m[1].toLowerCase()] ??= m[2] === undefined ? m[3] : m[2].replace(/\\(.)/g, '$1')
+  }
+  return found
+}
+
+/**
+ * The valid offers in an MPP answer, in the shape of an x402 offer, or null. A payment by card names no
+ * recipient, so a missing one does not make an offer invalid.
+ */
+export function challengeOf(r) {
+  if (r.status !== 402) return null
+  const offers = paymentChallenges(r.headers['www-authenticate']).flatMap((c) => {
+    if (!c.id || !c.realm || !c.method || !c.intent || !c.request) return []
+    try {
+      const q = JSON.parse(Buffer.from(c.request, 'base64url').toString('utf8'))
+      if (q?.amount == null || !q.currency) return []
+      const chain = q.methodDetails?.chainId
+      return [{ network: chain == null ? c.method : `${c.method}:${chain}`, asset: q.currency, amount: q.amount, payTo: q.recipient ?? null }]
+    } catch { return [] }
+  })
+  return offers.length ? offers : null
+}
+
 const ASK = {
   GET: { headers: { accept: 'application/json' } },
   POST: { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', accept: 'application/json' } },
@@ -119,19 +155,24 @@ const termsOf = (accepts) => [...new Set(accepts.map((a) => JSON.stringify(Objec
  * `took_post` marks a service that accepted the POST without naming a price, so it may have started something.
  * check.mjs remembers that in no_post_since, and it gets no more POSTs.
  * `price` is what the service asked for: { url, accepts }.
+ * For an MPP service a request that is refused as incomplete (400, 422) also counts as unknown: many of them look
+ * at the request before they name a price.
  */
-export async function probeX402(service, opts) {
+export async function probePaid(service, opts) {
+  const mpp = service.kind === 'mpp'
+  if (!service.probe_urls.length) return null
   const rank = [STATES.working, STATES.login, STATES.answers, STATES.limited, STATES.error, STATES.missing, STATES.unreachable]
   let best = null, unknown = false, mayPost = !service.no_post_since, took_post = false
   for (const [i, url] of service.probe_urls.slice(0, 3).entries()) {
     const listed = service.stats?.methods?.[i]
     for (const how of [ASK.GET, ASK.POST]) {
       const r = await request(url, { ...how, ...opts })
-      const offers = quoteOf(r)
+      const offers = mpp ? challengeOf(r) : quoteOf(r)
       const got = reading(offers ? STATES.working : stateOf(r), r)
       if (!best || rank.indexOf(got.state) < rank.indexOf(best.state)) best = got
       // One host: if it cannot be reached at all, or already answered well, more calls tell us nothing.
       if ([STATES.working, STATES.unreachable, STATES.limited].includes(got.state)) return { ...best, took_post, ...(offers && { price: { url, accepts: termsOf(offers) } }) }
+      unknown ||= mpp && [400, 422].includes(r.status)
       if (how === ASK.POST) {
         if (r.status >= 200 && r.status < 300) { took_post = true; mayPost = false }
       } else if (listed === 'GET') break
@@ -145,4 +186,4 @@ export async function probeX402(service, opts) {
   return unknown && !took_post && best.state !== STATES.login ? null : { ...best, took_post }
 }
 
-export const probe = (service, opts) => (service.kind === 'mcp' ? probeMcp : probeX402)(service, opts)
+export const probe = (service, opts) => (service.kind === 'mcp' ? probeMcp : probePaid)(service, opts)

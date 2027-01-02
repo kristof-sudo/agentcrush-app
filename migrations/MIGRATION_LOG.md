@@ -12,7 +12,7 @@ Older historical DB changes existed before this process was formalized and may n
 ## 2027-01-01: category rankings without archived entries
 - `20270101_1500_category_ranks_without_archived.sql`: the four category views rank only entries that are active and not archived. Formulas
   and weights are the same. The kept entry of solace-agent-mesh gets the service category of its archived copies.
-  **STATUS: NOT APPLIED.**
+  **STATUS: applied on 1 January 2027, 14:34 UTC.**
 
 ## 2027-01-01: rank moves only with a changed score
 - `20270101_1000_moves_by_own_score.sql`: `changes_today_v1` lists a rank move only if the agent's own score moved in the
@@ -328,3 +328,4 @@ Older historical DB changes existed before this process was formalized and may n
 
 ### 2027-01-01
 - `20261231_1100_api_role_rights.sql` applied at 09:00 UTC. Reading unchanged for the public roles, writing closed. The grants from before are saved on the server; restoring them is the way back.
+- `20270102_1400_second_payment_directory.sql`: NOT APPLIED YET. Lets the nightly check also hold services from the directory of the Machine Payments Protocol (third kind, `mpp`). No row and no right changes.

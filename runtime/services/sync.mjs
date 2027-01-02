@@ -7,18 +7,22 @@
  *   makers  tool servers that the makers of tracked agents name in their own repositories, see makers.mjs.
  *   x402  Coinbase's x402 Bazaar, grouped by host: one site with 1,800 paid addresses is one service.
  *         Read from the copy the website already fetches, so Bazaar is not asked twice.
+ *   mpp   the public directory of the Machine Payments Protocol, grouped by host as well. A host that is
+ *         already listed for x402 stays one service and is not listed a second time.
  *
- *   node runtime/services/sync.mjs --dry-run|--write [--source mcp|makers|x402] [--full]
+ *   node runtime/services/sync.mjs --dry-run|--write [--source mcp|makers|x402|mpp] [--full]
  */
 import { readFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { mcpService } from '../../src/lib/serviceRecord.js'
 import { normalizeAddress } from '../../src/lib/agent-address.js'
+import { mainDomain } from '../../src/lib/usual-price.js'
 import { connect, must, mode, arg } from './db.mjs'
 import { keepNamed, syncMakers } from './makers.mjs'
 
 const REGISTRY = process.env.MCP_REGISTRY_URL || 'https://registry.modelcontextprotocol.io/v0/servers'
+const MPP = process.env.MPP_DIRECTORY_URL || 'https://mpp.dev/api/services'
 const META = 'io.modelcontextprotocol.registry/official'
 const DAY = 86400000
 let db = null // stays null in a dry run
@@ -159,11 +163,73 @@ async function syncX402() {
   console.log(`[services] x402 bazaar: ${items.length} offers on ${rows.length} hosts`)
 }
 
+// Asking one of these for its price could start something if it is not behind the payment: an order, a mail, a
+// sign-up. The listing's own description says so where the path doesn't, most often with its first word.
+const ACTS_PATH = /send|order|buy|purchase|pay|book|call|sms|mail|sign-?up|register|create|deploy|launch|post|publish|submit|upload|delete|cancel|transfer|swap|trade|bet|ticket|print|fax|subscribe|provision|bounty|task|job|run|exec|top-?up|extend|renew|refuel|contribut|fund|credit|gig|inbox(es)?$|number$|domains?$|pods?$|repos?$|sessions?$/i
+const ACTS_TEXT = /^\W*(activate|add|book|bridge|buy|call|cancel|contribute|create|delete|deploy|extend|fund|invite|launch|load|make|mint|open|order|place|post|print|provision|publish|purchase|pin|refuel|register|renew|reserve|schedule|send|set|sign|stake|start|submit|subscribe|swap|top|transfer|update|upload)\b|\b(top[ -]?up|prepaid|refuel|buy|purchase|order an?)\b/i
+
+/**
+ * MPP directory -> one service per host, with up to three addresses whose price can be asked for: GET before
+ * POST, a fixed price before an open one. Addresses with a placeholder can't be called as listed.
+ * Many entries are run by somebody else than the brand they name, and then the name says through whom.
+ */
+export function groupDirectory(list, now) {
+  const hosts = new Map()
+  for (const s of list) {
+    if (s?.status === 'deprecated') continue
+    const address = normalizeAddress(s?.serviceUrl)?.split('/')[0]
+    if (!address || !/^https:/.test(s.serviceUrl)) continue
+    const h = hosts.get(address) || { services: [], ways: [], endpoints: 0 }
+    h.services.push(s)
+    for (const e of s.endpoints || []) {
+      h.endpoints++
+      const method = String(e.method).toUpperCase()
+      if (!e.payment || String(e.payment.amount) === '0' || !['GET', 'POST'].includes(method)) continue
+      if (/[:{}*[\]<>]/.test(e.path) || (method === 'POST' && ACTS_PATH.test(e.path)) || ACTS_TEXT.test(e.description || '')) continue
+      h.ways.push({ url: s.serviceUrl.replace(/\/+$/, '') + e.path, method, open: e.payment.amount == null })
+    }
+    hosts.set(address, h)
+  }
+  return [...hosts].map(([address, { services, ways, endpoints }]) => {
+    const [first] = services
+    const host = address.split(':')[0]
+    const via = mainDomain(host)
+    const brand = services.length > 1 ? `${host} (${services.length} services)` : clip(first.name, 160) || host
+    // "DeepL" at reseller.com is somebody else's brand, also when the directory names Reseller as its provider.
+    const slug = (t) => String(t || '').toLowerCase().replace(/\W/g, '')
+    const own = [brand, first.provider?.name].map(slug).some((n) => n && slug(via).includes(n) && slug(brand).includes(n))
+    const resold = services.length === 1 && first.integration === 'third-party' && !own
+    const best = ways.sort((a, b) => (a.method === 'POST') - (b.method === 'POST') || a.open - b.open).slice(0, 3)
+    return {
+      service_key: `mpp:${address}`, kind: 'mpp', address, host,
+      name: resold ? `${brand}, through ${via}` : brand,
+      description: services.length > 1 ? clip(`${services.length} services: ${services.map((s) => s.name).join(', ')}`, 500) : clip(first.description, 500),
+      website: null, repository: null, transport: null, probe_urls: best.map((w) => w.url),
+      stats: { methods: best.map((w) => w.method), offers: endpoints, services: services.length, reported_by: 'MPP directory' },
+      last_listed_at: now, delisted_at: null,
+    }
+  })
+}
+
+async function syncMpp() {
+  const list = (await getJson(MPP)).services
+  const last = db && must(await db.from('service_sources').select('*').eq('source', 'mpp-directory'))[0]
+  if (!Array.isArray(list) || !list.length || (last && list.length < last.entries * 0.8)) throw new Error(`the MPP directory returned ${list?.length ?? 'no'} services, last time ${last?.entries ?? 'unknown'}: nothing changed`)
+  const now = new Date().toISOString()
+  const all = groupDirectory(list, now)
+  const known = new Set(db ? must(await db.from('service_registry').select('address').eq('kind', 'x402').is('delisted_at', null).in('address', all.map((r) => r.address))).map((r) => r.address) : [])
+  const rows = all.filter((r) => !known.has(r.address))
+  await save(new Map(rows.map((r) => [r.service_key, r])), new Map(rows.map((r) => [r.service_key, { source: 'mpp-directory', native_id: r.address, service_key: r.service_key, listed_at: null, last_listed_at: now, gone_at: null }])))
+  await delist('mpp', now)
+  if (db) must(await db.from('service_sources').upsert({ source: 'mpp-directory', read_at: now, full_read_at: now, entries: list.length }))
+  console.log(`[services] mpp directory: ${list.length} services on ${all.length} hosts, ${known.size} of them already listed for x402, ${rows.filter((r) => !r.probe_urls.length).length} without an address whose price we can ask for`)
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (mode()) db = connect()
   const only = arg('source')
   let failed = false
-  for (const [name, fn] of [['mcp', syncMcp], ['makers', () => db && syncMakers(db, { write: true })], ['x402', syncX402]]) {
+  for (const [name, fn] of [['mcp', syncMcp], ['makers', () => db && syncMakers(db, { write: true })], ['x402', syncX402], ['mpp', syncMpp]]) {
     if (only && only !== name) continue
     try { await fn() } catch (e) { failed = true; console.error(`[services] ${name} sync FAILED: ${e.message}`) }
   }

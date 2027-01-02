@@ -16,7 +16,7 @@
 
 import { request } from '../../runtime/services/http.mjs'
 import { REASON_NAMES, REASONS, STATE_NAMES, STATES } from './serviceRecord.js'
-import { DISCOVER, isDiscovery, namedVersion, signInInWords, stateOf } from '../../runtime/services/probes.mjs'
+import { challengeOf, DISCOVER, isDiscovery, namedVersion, signInInWords, stateOf } from '../../runtime/services/probes.mjs'
 import { normalizeAddress } from './agent-address.js'
 import { MAX_PACKAGES, packageOf, packagesIn, releaseReports } from './release-reports.js'
 import { startTestOf } from './start-tests.js'
@@ -26,6 +26,7 @@ const OFFICIAL = 'io.modelcontextprotocol.registry/official'
 const REGISTRY_PAGE = 100
 const PROTOCOL_VERSION = '2025-11-25'
 const USDC_ON_BASE = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913'
+const USDC_ON_TEMPO = '0x20c000000000000000000000b9537d11c60e8b50' // bridged, 6 decimals as well
 const BUDGET_MS = 5000
 const SHOWN_TOOLS = 30
 const SHOWN_MATCHES = 5
@@ -116,16 +117,16 @@ function toolsIn(r) {
   }
 }
 
-// ── Paid services (x402) ─────────────────────────────────────────────────────
+// ── Paid services (x402 and MPP) ─────────────────────────────────────────────────────
 
-/** First payment option of a 402 answer: in a header since x402 v2, in the body before. */
+/** First payment option of a 402 answer: in a header since x402 v2, in the body before. MPP has its own header. */
 export function readQuote(r) {
   const quote = [parse(Buffer.from(r.headers['payment-required'] || '', 'base64').toString('utf8')), parse(r.body)]
     .find((q) => Array.isArray(q?.accepts) && isObject(q.accepts[0]))
-  if (!quote) return null
-  const option = quote.accepts[0]
+  const option = quote ? quote.accepts[0] : challengeOf(r)?.[0]
+  if (!option) return null
   const amount = String(option.amount ?? option.maxAmountRequired ?? '')
-  const inUsdc = String(option.asset).toLowerCase() === USDC_ON_BASE && /^\d{1,15}$/.test(amount)
+  const inUsdc = [USDC_ON_BASE, USDC_ON_TEMPO].includes(String(option.asset).toLowerCase()) && /^\d{1,15}$/.test(amount)
   return { price_usd: inUsdc ? Number(amount) / 1e6 : null, network: only(TOKEN, option.network), pay_to: only(TOKEN, option.payTo) }
 }
 
@@ -252,12 +253,14 @@ async function recordOf(url, lookup) {
 
 /** The nightly result that belongs to what answers now. None when several share the address: we can't tell which is meant. */
 function trackRecord({ services, covers }, live) {
-  const type = { tool_server: 'mcp_server', paid_service: 'x402_service' }[live.type]
-  const fitting = services.filter((s) => (type ? s.type === type : covers === 'address'))
+  const types = { tool_server: ['mcp_server'], paid_service: ['x402_service', 'mpp_service'] }[live.type]
+  const all = services.filter((s) => (types ? types.includes(s.type) : covers === 'address'))
+  // A service that moved from one list to the other has two entries, and only one of them is current.
+  const fitting = all.length > 1 ? all.filter((s) => s.listed.now) : all
   if (fitting.length !== 1 || !fitting[0].checked) return null
   const { last_day, result, same_result_since, last_working_day, days_checked, days_working, check_changed } = fitting[0].checked
   // A paid service is checked once for the whole site, so its record is not about this one page.
-  return { covers: fitting[0].type === 'x402_service' ? 'site' : 'address', last_day, result, same_result_since, last_working_day, days_checked, days_working, ...(check_changed && { check_changed }) }
+  return { covers: fitting[0].type === 'mcp_server' ? 'address' : 'site', last_day, result, same_result_since, last_working_day, days_checked, days_working, ...(check_changed && { check_changed }) }
 }
 
 const provenFirst = (a, b) => b.runs_on_publisher_domain - a.runs_on_publisher_domain
@@ -329,7 +332,7 @@ function inWords(live) {
   }
   if (live.type === 'paid_service') {
     if (!live.quote) return 'It asks for payment, but without a price we can read.'
-    return live.quote.price_usd === null ? 'It answers and asks for payment in something other than USDC on Base.' : `It answers and asks for $${live.quote.price_usd} per call.`
+    return live.quote.price_usd === null ? 'It answers and asks for payment in something other than USDC.' : `It answers and asks for $${live.quote.price_usd} per call.`
   }
   return live.type === 'website' ? 'It answers as a normal web page, not as a tool server or paid service.' : 'Something answers, but not as a tool server or paid service.'
 }
