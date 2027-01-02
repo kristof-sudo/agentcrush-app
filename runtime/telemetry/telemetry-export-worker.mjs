@@ -22,6 +22,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { writeFileSync, mkdirSync, readFileSync } from 'fs';
 import path from 'path';
+import { pages } from '../services/db.mjs';
+import { recordState, submissionText } from './record-checks.mjs';
 
 const SB_URL  = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const SB_KEY  = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
@@ -171,7 +173,27 @@ let submissions = null;
       oldest_at: oldest.data?.[0]?.created_at ?? null,
       newest_at: newest.data?.[0]?.created_at ?? null,
     };
+    // For the weekly review. The submitter's address is never read.
+    const { data: texts, error: textError } = await sb.from('submissions').select('id, created_at, payload_json')
+      .eq('status', 'pending').order('created_at', { ascending: false }).limit(50);
+    if (textError) console.error('[telemetry-export] submission texts not readable:', textError.message);
+    submissions.written_by_strangers = textError ? null : texts.map(submissionText);
   }
+}
+
+// Faults in our own record. null = could not be read (never a false zero).
+let record = null;
+try {
+  const all = async (...args) => { const rows = []; for await (const page of pages(sb, ...args)) rows.push(...page); return rows; };
+  const [agents, readings] = await Promise.all([
+    all('agents', 'id, handle, github_url, github_full_name, created_at, tier', { filter: (q) => q.eq('status', 'active') }),
+    all('agent_evidence_latest', 'agent_id, read_at, repo_asked', { by: 'agent_id' }),
+  ]);
+  const listed = agents.filter((a) => a.tier !== 'archived');
+  if (!listed.length) throw new Error('no agents');
+  record = recordState(listed, readings, Date.now());
+} catch (e) {
+  console.error('[telemetry-export] record not readable:', e.message);
 }
 
 const payload = {
@@ -183,6 +205,7 @@ const payload = {
   by_endpoint: byEndpoint,
   pro_key_usage: keyUsage,
   submissions,
+  record,
   // Post-dispatch MCP outcomes: {tool: {ua_class: {outcome: count}}}. 'internal' = our own probes.
   mcp_outcomes: outcomeRows.reduce((acc, r) => {
     const tool = r.endpoint.slice(OUTCOME_PREFIX.length);
